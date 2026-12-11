@@ -245,7 +245,11 @@ export default function Home() {
             {WORKSPACES.map((ws) => (
               <li key={ws.id}>
                 <Link
-                  href={ws.tools[0]?.href ?? hrefOf(ws)}
+                  href={
+                    ws.formats.length === 0 && ws.tools.length === 1
+                      ? ws.tools[0]!.href
+                      : hrefOf(ws)
+                  }
                   className="recast-motion block h-full rounded-control border border-separator bg-surface p-4 hover:border-control"
                 >
                   <div className="flex items-center gap-3">

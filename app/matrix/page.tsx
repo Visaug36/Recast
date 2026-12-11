@@ -7,8 +7,12 @@ import { FORMATS, FORMAT_LABEL } from '@/lib/registry';
 import { matrix, totals } from '@/lib/registry/matrix';
 import { unsupported } from '@/lib/registry/unsupported';
 import type { Cell } from '@/lib/registry/matrix';
+import { WORKSPACES } from '@/lib/workspaces';
 
 const counts = totals();
+
+/** Tools that take something other than one file in and one file out. */
+const tools = WORKSPACES.flatMap((ws) => ws.tools);
 
 /**
  * `title` is the page's own name only; the layout's template appends
@@ -60,6 +64,25 @@ export default function MatrixPage() {
           {counts.refused} more are refused on purpose, with the reason for each below.
           Every number on this page is counted from the registry rather than written down.
         </p>
+
+        {tools.length > 0 && (
+          <p className="mt-3 max-w-[640px] text-[16px]/[1.6] text-secondary">
+            The matrix covers one file becoming another. Photos are outside it, with{' '}
+            {tools.length === 1 ? 'a tool' : `${tools.length} tools`} of their own:{' '}
+            {tools.map((tool, i) => (
+              <span key={tool.id}>
+                {i > 0 && (i === tools.length - 1 ? ' and ' : ', ')}
+                <Link
+                  href={tool.href}
+                  className="recast-motion font-medium text-plum-text underline decoration-plum-edge underline-offset-4 hover:decoration-plum-text"
+                >
+                  {tool.name}
+                </Link>
+              </span>
+            ))}
+            .
+          </p>
+        )}
 
         <div className="mt-8 overflow-x-auto">
           <table className="border-collapse text-[13px]">

@@ -87,7 +87,8 @@ describe('the screen', () => {
       .filter((href) => href?.startsWith('/w/'));
     expect(hrefs).toHaveLength(8);
     // The build adds the trailing slash (`trailingSlash: true`); tests run without it.
-    expect(hrefs.map((h) => h!.replace(/\/$/, ''))).toContain('/w/images/to-pdf');
+    // Images has two tools now, so its tile opens the workspace that lists them.
+    expect(hrefs.map((h) => h!.replace(/\/$/, ''))).toContain('/w/images');
   });
 
   it('has no job list until a file arrives', () => {
@@ -273,8 +274,6 @@ describe('nothing on the page leads nowhere', () => {
       .filter((href): href is string => Boolean(href))
       .map((href) => (href.startsWith('/w/') ? href.replace(/\/?$/, '/') : href));
 
-    // A language switcher and a conversion guide were both cut rather than
-    // shipped dead. If either comes back, it comes back with a page behind it.
     // Every destination the interface offers, and nothing that leads nowhere.
     // A language switcher and a conversion guide are both in the design and
     // both deliberately absent: see DECISIONS.md.
@@ -285,7 +284,7 @@ describe('nothing on the page leads nowhere', () => {
         '/#about',
         '/matrix',
         '/w/pdf/',
-        '/w/images/to-pdf/',
+        '/w/images/',
         '/w/word/',
         '/w/powerpoint/',
         '/w/data/',

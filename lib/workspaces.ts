@@ -10,6 +10,10 @@ export interface Tool {
   name: string;
   href: string;
   icon: TileKind;
+  /** One line on what it is for, shown on the workspace page. */
+  blurb: string;
+  /** Extra words the palette should find it by. */
+  keywords: string;
 }
 
 export interface Workspace {
@@ -33,6 +37,18 @@ export const IMAGES_TO_PDF: Tool = {
   name: 'Images to PDF',
   href: '/w/images/to-pdf/',
   icon: 'img',
+  blurb: 'Photos into pages: crop, turn, straighten and put them in order.',
+  keywords: 'jpg jpeg png webp heic .jpg .jpeg .png .webp .heic photo camera',
+};
+
+export const SCAN_TO_PDF: Tool = {
+  id: 'scan-to-pdf',
+  name: 'Scan to PDF',
+  href: '/w/images/scan/',
+  icon: 'img',
+  blurb: 'Photos of notes and sheets, flattened and cleaned into a PDF.',
+  keywords:
+    'scan scanner document paper notes handwritten exam sheet camera photo flatten',
 };
 
 /**
@@ -56,7 +72,7 @@ export const WORKSPACES: readonly Workspace[] = [
     name: 'Images',
     formats: [],
     icon: 'img',
-    tools: [IMAGES_TO_PDF],
+    tools: [IMAGES_TO_PDF, SCAN_TO_PDF],
     accent: {
       text: 'text-accent-images',
       border: 'border-accent-images',
@@ -169,7 +185,12 @@ export function pairsInto(ws: Workspace): Pair[] {
 
 /** How a workspace's pairs read on the home ledger: "To PDF, Markdown and 3 more". */
 export function summary(ws: Workspace): string {
-  if (ws.formats.length === 0) return ws.tools.map((t) => t.name).join(', ');
+  if (ws.formats.length === 0) {
+    const names = ws.tools.map((t) => t.name);
+    return names.length > 1
+      ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+      : (names[0] ?? '');
+  }
   const targets = FORMATS.filter(
     (f) => !ws.formats.includes(f) && pairsFrom(ws).some((p) => p.to === f),
   );
