@@ -277,6 +277,16 @@ export function workspace(id: string): Workspace | undefined {
   return WORKSPACES.find((w) => w.id === id);
 }
 
+/** A PDF tool's slug: `merge` for `/w/pdf/merge/`. */
+export function pdfToolSlug(tool: Tool): string {
+  return tool.id.replace(/^pdf-/, '');
+}
+
+/** The PDF tool at `/w/pdf/<slug>/`. */
+export function pdfTool(slug: string): Tool | undefined {
+  return PDF_TOOLS.find((tool) => pdfToolSlug(tool) === slug);
+}
+
 /** The workspace that owns a format. */
 export function workspaceOf(format: Format): Workspace {
   const found = WORKSPACES.find((w) => w.formats.includes(format));
@@ -316,9 +326,12 @@ export function summary(ws: Workspace): string {
   );
   const named = targets.slice(0, 3).map((f) => FORMAT_LABEL[f]);
   const rest = targets.length - named.length;
-  return rest > 0
-    ? `To ${named.join(', ')} and ${rest} more`
-    : `To ${named.slice(0, -1).join(', ')}${named.length > 1 ? ' and ' : ''}${named.at(-1) ?? ''}`;
+  const to =
+    rest > 0
+      ? `To ${named.join(', ')} and ${rest} more`
+      : `To ${named.slice(0, -1).join(', ')}${named.length > 1 ? ' and ' : ''}${named.at(-1) ?? ''}`;
+  if (ws.tools.length === 0) return to;
+  return `${to}, plus ${ws.tools.length === 1 ? 'one tool' : `${ws.tools.length} tools`}`;
 }
 
 /** The href for a workspace, with the trailing slash the static export serves. */

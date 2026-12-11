@@ -77,12 +77,15 @@ export async function thumbnails(
   const renderer = await openRenderer(bytes, file.name);
   const out: Blob[] = [];
   try {
-    for (let index = 0; index < renderer.pageCount; index += 1) {
+    const wanted = pages
+      ? pages.filter((p) => Number.isInteger(p) && p >= 0 && p < renderer.pageCount)
+      : Array.from({ length: renderer.pageCount }, (_, i) => i);
+    for (const [done, index] of wanted.entries()) {
       onProgress?.({
         phase: 'reading',
         unit: 'page',
-        done: index + 1,
-        total: renderer.pageCount,
+        done: done + 1,
+        total: wanted.length,
       });
       const size = await renderer.size(index);
       const canvas = await renderer.render(index, width / Math.max(1, size.width));

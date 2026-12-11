@@ -12,16 +12,14 @@ describe('the matrix page', () => {
     expect(document.body).toHaveTextContent(`${refused} more are refused on purpose`);
   });
 
-  it('names every photo tool, counted from the workspaces', () => {
+  it('counts the tools outside the matrix and links each workspace that has them', () => {
     render(<MatrixPage />);
     const tools = WORKSPACES.flatMap((ws) => ws.tools);
-    expect(document.body).toHaveTextContent(`with ${tools.length} tools of their own`);
-    for (const tool of tools) {
-      const link = screen.getByRole('link', { name: tool.name });
+    expect(document.body).toHaveTextContent(`${tools.length} more tools work on files`);
+    for (const ws of WORKSPACES.filter((w) => w.tools.length > 0)) {
+      const link = screen.getByRole('link', { name: `${ws.tools.length} in ${ws.name}` });
       // The build adds the trailing slash; tests run without it.
-      expect(link.getAttribute('href')?.replace(/\/$/, '')).toBe(
-        tool.href.replace(/\/$/, ''),
-      );
+      expect(link.getAttribute('href')?.replace(/\/$/, '')).toBe(`/w/${ws.id}`);
     }
   });
 });
