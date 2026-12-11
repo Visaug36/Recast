@@ -10,6 +10,86 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 
 ---
 
+## 2026-12-11 — Recast 2, Stage A: workspaces and Images to PDF
+
+### Recast is MIT licensed, and every new dependency says its licence here
+
+Copyright (c) 2026 Naram Nadim Awar. A dependency must be MIT-compatible.
+Added in this stage, as `pnpm licenses` reports them:
+
+| Package                 | Version | Licence      | Why                             |
+| ----------------------- | ------- | ------------ | ------------------------------- |
+| pdf-lib                 | 1.17.1  | MIT          | Writes the PDF in the worker    |
+| pako                    | 1.0.11  | MIT AND Zlib | pdf-lib's deflate               |
+| tslib                   | 2.8.1   | 0BSD         | pdf-lib's runtime helpers       |
+| @pdf-lib/upng           | 1.0.1   | MIT          | pdf-lib's PNG reader            |
+| @pdf-lib/standard-fonts | 1.0.0   | MIT          | pdf-lib's built-in font metrics |
+
+**Rejected:** libheif compiled to WASM, for HEIC everywhere. It is LGPL, and
+shipping it as a single bundled blob would put Recast's own licence in
+question. HEIC is decoded natively or not at all.
+
+### HEIC opens where the browser decodes it, which today means Safari
+
+A HEIC photo is recognised by its bytes in every browser. Where decoding
+fails, the screen says the browser does not decode HEIC and that Safari does,
+rather than a generic error. Whether Safari decodes HEIC inside a worker's
+`createImageBitmap` is not yet confirmed on a device (see `OPEN.md`).
+
+### Each workspace has an accent; plum stays the brand
+
+The design rule was "plum is the only hue". It is now "plum is the brand hue":
+the hero, primary buttons and focus ring stay plum, and each workspace's accent
+marks only that workspace's icon, rule and active tab. Light and dark values
+are in `globals.css` and `tokens.md`, held equal by the tokens test. The image
+tile is raspberry `#a3306b`, distinct from the PDF red.
+
+**Rejected:** one accent for every workspace. Eight identical cards make the
+launcher read as a list, and the format tiles already teach that colour means
+kind.
+
+### Images stay outside the converter registry for now
+
+The registry describes one file in and one file out, between document formats.
+Images to PDF takes many photos and an edit per photo. It has its own engine
+(`lib/images/`), worker message and runner entry (`makePdf`), sharing the one
+job line so it never runs beside a conversion. Image formats join the registry
+when there are image-to-image edges to route.
+
+### A photo nobody edited goes into the PDF untouched
+
+An unedited JPEG with no EXIF turn, and an unedited PNG, are embedded as their
+original bytes: no re-encode, so no generation loss. Anything else is drawn on
+an OffscreenCanvas and encoded as JPEG at 0.92, or PNG when it has
+transparency.
+
+### 25 megapixels is the most a page is drawn at
+
+A 6000 × 4000 photo prints sharp on A4 several times over, and past that a
+phone's tab runs out of memory. Larger photos are drawn at 25 MP and the
+result says so as a `changed` warning. `photoCaution` warns before a batch
+whose estimate is over the browser's budget, and never blocks.
+
+### Workspaces are static routes, and the home page lists only tools that exist
+
+`/w/<workspace>/` is written at build time for each of the eight, and
+`/w/images/to-pdf/` beside them; both work under the GitHub Pages basePath.
+Nothing says "coming soon": a workspace lists what its formats can become
+today, from the registry.
+
+### The real-browser checks run in CI on every pull request
+
+`verify:images` drives Images to PDF in Chromium and fails on any request
+that leaves the origin, is anything but a GET or HEAD, or carries a body.
+Next.js checks routes with HEAD before prefetching them, which is a read. With `verify:browser`
+it runs in `.github/workflows/browser-checks.yml`.
+
+**Rejected:** routing around the development container's block on browser
+downloads. The block is the environment's policy; the checks run where a
+browser can be installed.
+
+---
+
 ## 2026-09-20 — The promises are checked
 
 ### A caveat is split into sentences, and every sentence must be written down

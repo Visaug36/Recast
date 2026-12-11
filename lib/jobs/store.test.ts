@@ -180,3 +180,54 @@ describe('content that disagrees with the extension', () => {
     expect(useJobs.getState().jobs[0]?.detectedAs).toBe('docx');
   });
 });
+
+describe('remove', () => {
+  it('takes a waiting, finished or failed job off the list', () => {
+    const { addJob, setResult, setError, remove } = useJobs.getState();
+    const waiting = addJob({ file: file('a.docx'), from: 'docx', to: 'pdf' });
+    const done = addJob({ file: file('b.docx'), from: 'docx', to: 'pdf' });
+    const failed = addJob({ file: file('c.docx'), from: 'docx', to: 'pdf' });
+    setResult(done, result('b.pdf'));
+    setError(failed, 'Recast could not read this file.');
+
+    remove(waiting);
+    remove(done);
+    remove(failed);
+
+    expect(useJobs.getState().jobs).toEqual([]);
+  });
+
+  it('leaves a job the worker is holding, so its result has somewhere to land', () => {
+    const { addJob, setState, remove } = useJobs.getState();
+    const id = addJob({ file: file('a.docx'), from: 'docx', to: 'pdf' });
+    setState(id, 'converting');
+
+    remove(id);
+
+    expect(useJobs.getState().jobs.map((job) => job.id)).toEqual([id]);
+  });
+});
+
+describe('retry', () => {
+  it('puts a failed job back in the queue with its error cleared', () => {
+    const { addJob, setError, retry } = useJobs.getState();
+    const id = addJob({ file: file('a.docx'), from: 'docx', to: 'pdf' });
+    setError(id, 'Recast could not read this file.');
+
+    retry(id);
+
+    const job = useJobs.getState().jobs[0]!;
+    expect(job.state).toBe('queued');
+    expect(job.error).toBeUndefined();
+  });
+
+  it('does nothing to a job that has not failed', () => {
+    const { addJob, setResult, retry } = useJobs.getState();
+    const id = addJob({ file: file('a.docx'), from: 'docx', to: 'pdf' });
+    setResult(id, result('a.pdf'));
+
+    retry(id);
+
+    expect(useJobs.getState().jobs[0]?.state).toBe('done');
+  });
+});

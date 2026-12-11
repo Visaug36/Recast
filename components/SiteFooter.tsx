@@ -18,14 +18,17 @@ export default function SiteFooter() {
         aria-label="About Recast"
         className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-4 sm:px-10"
       >
-        <Link href="/#formats" className={link}>
-          Formats
+        <Link href="/#workspaces" className={link}>
+          Workspaces
         </Link>
         <Link href="/matrix" className={link}>
           The full matrix
         </Link>
         <a href={REPO_URL} className={link}>
           Source code
+        </a>
+        <a href={`${REPO_URL}/blob/main/LICENSE`} className={link}>
+          MIT licence
         </a>
         <a href={ISSUES_URL} className={link}>
           Report a problem

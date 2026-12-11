@@ -15,6 +15,10 @@ interface JobRowProps {
   onTarget: (to: Format) => void;
   onStart: () => void;
   onDownload: () => void;
+  /** Takes the row off the queue. Not offered while it is converting. */
+  onRemove?: () => void;
+  /** Puts a failed row back in the queue. */
+  onRetry?: () => void;
 }
 
 /**
@@ -24,7 +28,14 @@ interface JobRowProps {
  * so the eye lands on the job that is actually running. Everything finished
  * goes back to a plain surface card.
  */
-export default function JobRow({ job, onTarget, onStart, onDownload }: JobRowProps) {
+export default function JobRow({
+  job,
+  onTarget,
+  onStart,
+  onDownload,
+  onRemove,
+  onRetry,
+}: JobRowProps) {
   const targets = targetsFor(job.from);
   // A route is one converter or two, and every step's caveat comes with it —
   // converting through an intermediate format should show both reasons, not
@@ -119,7 +130,30 @@ export default function JobRow({ job, onTarget, onStart, onDownload }: JobRowPro
           )}
 
           {job.state === 'failed' && (
-            <span className="text-[15px] font-semibold text-label">Failed</span>
+            <>
+              <span className="text-[15px] font-semibold text-label">Failed</span>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  aria-label={`Try ${job.file.name} again`}
+                  className="recast-motion h-11 rounded-control border border-control px-4 text-[15px] font-semibold text-label hover:border-plum"
+                >
+                  Retry
+                </button>
+              )}
+            </>
+          )}
+
+          {onRemove && !running && (
+            <button
+              type="button"
+              onClick={onRemove}
+              aria-label={`Remove ${job.file.name} from the queue`}
+              className="recast-motion flex h-11 w-11 items-center justify-center rounded-control text-secondary hover:bg-fill hover:text-label"
+            >
+              <CrossMark />
+            </button>
           )}
         </div>
       </div>
@@ -198,6 +232,20 @@ function ProgressBar({ job }: { job: Job }) {
       />
       <div className="recast-sheen absolute inset-y-0 left-0 w-[14%] bg-on-plum opacity-50" />
     </div>
+  );
+}
+
+function CrossMark() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M6 6l12 12M18 6 6 18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }
 

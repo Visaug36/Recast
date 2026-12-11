@@ -5,6 +5,14 @@ target format, download the result. Recast handles fourteen formats — PDF, Wor
 OpenDocument, RTF, HTML, EPUB, Markdown, plain text, PowerPoint, Excel, CSV and
 JSON — in 114 combinations.
 
+Recast 2 organises them into eight workspaces (PDF, Images, Word, PowerPoint,
+Data, Text, Ebooks, OpenDocument), each at its own page, with a "Just convert"
+lane on the home page for anything dropped there and a Ctrl or Cmd with K
+palette to jump to any tool. The first v2 tool is **Images to PDF**: add photos
+from files or the camera, crop, rotate, flip, straighten and reorder them, and
+get one PDF or one per photo. JPEG, PNG and WebP open everywhere; HEIC opens
+where the browser decodes it, which today is Safari.
+
 ## The constraint
 
 **Every conversion runs client-side. No file is ever uploaded anywhere.**
@@ -67,7 +75,11 @@ pnpm fixtures        # regenerate the binary test fixtures
 pnpm check:bundle    # fail if the initial JS exceeds its budget
 pnpm analyze         # bundle analyzer
 pnpm verify:browser  # run every converter through the real UI in Chromium
+pnpm verify:images   # Images to PDF in Chromium, failing on any upload
 ```
+
+Both browser checks also run on every pull request, in
+`.github/workflows/browser-checks.yml`.
 
 `pnpm verify:browser` is the one that matters most. It serves the built export
 the way a static host would — same MIME rules, same paths — then drops each
@@ -655,22 +667,34 @@ interface, with reasons, and there is no waitlist.
 ```
 app/
   layout.tsx          Fonts, metadata, the theme colour
-  page.tsx            The one screen
+  page.tsx            Home: Just convert, the shared queue, the workspaces
+  w/[workspace]/      One static page per workspace
+  w/images/to-pdf/    Images to PDF
   globals.css         Design tokens and motion
 components/
   DropZone.tsx        Page-wide drop target plus the visible frame
-  JobRow.tsx          One document, one line
-  JobList.tsx         The list and its footer
+  JobRow.tsx          One document, one line, with Retry and Remove
+  JobList.tsx         The list, Convert all and Download all as ZIP
   FormatPicker.tsx    Target formats, read from the registry
+  WorkspaceScreen.tsx From and To tabs for one workspace
+  CommandPalette.tsx  Ctrl or Cmd with K, loaded on first use
+  images/             The Images to PDF screen: crop stage, page strip
 lib/
   registry/           The converter table and its contract
+  workspaces.ts       The eight workspaces and their tools
+  images/             Images to PDF: detection, EXIF, geometry, layout, engine
   jobs/               Zustand store, job types, the sequential runner
-  files/              Extension detection and blob downloads
+  files/              Byte detection, memory pre-flight and downloads
 ```
 
 **Job state** lives in `lib/jobs/store.ts` and is deliberately not persisted.
 Jobs hold real `File` handles, which cannot be serialised meaningfully; a refresh
 clears the page and the files with it. That is the intended behaviour.
+
+**Images to PDF keeps its own engine** in `lib/images/`, outside the registry,
+because it takes many photos and an edit per photo rather than one file in and
+one out. It runs in the same worker and the same one-at-a-time line, so a batch
+of photos never runs beside a conversion.
 
 **Conversions run in a Web Worker**, one at a time, serialised through a promise
 chain in `lib/jobs/runner.ts`. The page stays interactive while a large file is
@@ -701,11 +725,19 @@ through `@theme inline` so they follow the live theme. There are no hardcoded
 colours in component files. Dark mode follows `prefers-color-scheme` and can be
 forced with a `.dark` or `.light` class on `<html>`.
 
-Ink-plum is the only hue: the hero field, primary buttons, the converting card
-and the focus ring. Everything else is a neutral carrying a trace of it. The one
-exception is the fourteen format tiles, which are each format's own colour so a
-row is identifiable before its label is read.
+Ink-plum is the brand hue: the hero field, primary buttons, the converting card
+and the focus ring. Everything else is a neutral carrying a trace of it, with two
+exceptions. The format tiles are each format's own colour, so a row is
+identifiable before its label is read, and each workspace has an accent of its
+own that marks only that workspace (its icon, the rule under its name and its
+active tab). `design/v2/` holds the approved v2 screens.
 
 `design/Recast.dc.html` is the approved design and the source of every value.
 `app/globals.css` implements it, `.claude/skills/recast-design/references/tokens.md`
 writes it down, and `test/tokens.test.ts` fails if those two disagree.
+
+## Licence
+
+Recast is released under the [MIT licence](LICENSE). Copyright (c) 2026 Naram
+Nadim Awar. Every library it ships is MIT-compatible; `docs/DECISIONS.md` lists each
+one added since the licence was set, with its own licence.

@@ -1,5 +1,6 @@
 import type { ConvertResponse, WorkerRequest } from '@/lib/workers/convert.worker';
-import type { Format } from '@/lib/registry/types';
+import type { ConversionResult, Format, Progress } from '@/lib/registry/types';
+import type { PageRequest, PdfSettings } from '@/lib/images/types';
 import { useJobs } from './store';
 
 /** A conversion that has not finished in this long is treated as wedged. */
@@ -59,7 +60,25 @@ function replaceWorker() {
  */
 let queue: Promise<void> = Promise.resolve();
 
-function runOne(request: WorkerRequest): Promise<void> {
+/** Where one round's messages go. A queued conversion reports to the store. */
+interface Sink {
+  progress: (progress: Progress) => void;
+  result: (result: ConversionResult) => void;
+  error: (message: string) => void;
+}
+
+function storeSink(jobId: string): Sink {
+  return {
+    progress: (progress) => useJobs.getState().setProgress(jobId, progress),
+    result: (result) => useJobs.getState().setResult(jobId, result),
+    error: (message) => useJobs.getState().setError(jobId, message),
+  };
+}
+
+function runOne(
+  request: WorkerRequest,
+  sink: Sink = storeSink(request.jobId),
+): Promise<void> {
   return new Promise<void>((resolve) => {
     const active = getWorker();
     let settled = false;
@@ -88,18 +107,17 @@ function runOne(request: WorkerRequest): Promise<void> {
       // not wedged, and killing it at sixty seconds because a long PDF is still
       // on page 300 would be the wrong answer.
       if ('progress' in event.data) {
-        useJobs.getState().setProgress(request.jobId, event.data.progress);
+        sink.progress(event.data.progress);
         timer = restartTimer();
         return;
       }
 
       if (finish()) return;
 
-      const store = useJobs.getState();
       if ('error' in event.data) {
-        store.setError(request.jobId, event.data.error);
+        sink.error(event.data.error);
       } else if ('result' in event.data) {
-        store.setResult(request.jobId, event.data.result);
+        sink.result(event.data.result);
       }
     };
 
@@ -108,12 +126,9 @@ function runOne(request: WorkerRequest): Promise<void> {
     const onError = () => {
       if (finish()) return;
       replaceWorker();
-      useJobs
-        .getState()
-        .setError(
-          request.jobId,
-          'Something went wrong while converting this file. Try a different target format.',
-        );
+      sink.error(
+        'Something went wrong while converting this file. Try a different target format.',
+      );
     };
 
     // A wedged engine would otherwise hold the queue forever, so the worker is
@@ -123,12 +138,9 @@ function runOne(request: WorkerRequest): Promise<void> {
       return setTimeout(() => {
         if (finish()) return;
         replaceWorker();
-        useJobs
-          .getState()
-          .setError(
-            request.jobId,
-            'This file took more than a minute without reporting any progress and was stopped. It may be very large or unusually complex, or this browser may have run out of memory holding it.',
-          );
+        sink.error(
+          'This file took more than a minute without reporting any progress and was stopped. It may be very large or unusually complex, or this browser may have run out of memory holding it.',
+        );
       }, TIMEOUT_MS);
     }
 
@@ -164,6 +176,41 @@ export function enqueue(id: string): void {
           .setError(id, 'Something went wrong while converting this file.');
       }
     });
+}
+
+let pdfCounter = 0;
+
+export type PdfOutcome = { result: ConversionResult } | { error: string };
+
+/**
+ * Turns photos into a PDF in the worker, in the same line as conversions.
+ *
+ * One job at a time holds here too: a batch of photos is the heaviest thing
+ * Recast does, and running it beside a conversion would double the peak.
+ */
+export function makePdf(
+  pages: PageRequest[],
+  settings: PdfSettings,
+  onProgress?: (progress: Progress) => void,
+): Promise<PdfOutcome> {
+  const jobId = `pdf-${pdfCounter++}`;
+  return new Promise((resolve) => {
+    queue = queue
+      .then(() =>
+        runOne(
+          { kind: 'images-pdf', jobId, pages, settings },
+          {
+            progress: (progress) => onProgress?.(progress),
+            result: (result) => resolve({ result }),
+            error: (error) => resolve({ error }),
+          },
+        ),
+      )
+      .catch((cause) => {
+        console.error('[recast] job runner failed', cause);
+        resolve({ error: 'Something went wrong while making the PDF.' });
+      });
+  });
 }
 
 /**

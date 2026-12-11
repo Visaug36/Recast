@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { FORMATS, allRoutes } from '@/lib/registry';
+import {
+  WORKSPACES,
+  pairsFrom,
+  pairsInto,
+  summary,
+  workspace,
+  workspaceOf,
+} from './workspaces';
+
+describe('the workspaces', () => {
+  it('give every registry format exactly one home', () => {
+    for (const format of FORMATS) {
+      const owners = WORKSPACES.filter((w) => w.formats.includes(format));
+      expect(
+        owners.map((w) => w.id),
+        format,
+      ).toHaveLength(1);
+    }
+    expect(WORKSPACES.flatMap((w) => w.formats).sort()).toEqual([...FORMATS].sort());
+  });
+
+  it('are the eight the brief names, each with its own accent', () => {
+    expect(WORKSPACES.map((w) => w.id).sort()).toEqual(
+      [
+        'data',
+        'ebooks',
+        'images',
+        'opendocument',
+        'pdf',
+        'powerpoint',
+        'text',
+        'word',
+      ].sort(),
+    );
+    for (const w of WORKSPACES) {
+      expect(w.accent.text).toBe(`text-accent-${w.id}`);
+      expect(w.accent.border).toBe(`border-accent-${w.id}`);
+    }
+  });
+
+  it('offer only pairs the registry declares, and every one of them', () => {
+    const offered = WORKSPACES.flatMap(pairsFrom).map((p) => `${p.from}>${p.to}`);
+    const declared = allRoutes().map((r) => `${r.from}>${r.to}`);
+    expect(offered.sort()).toEqual(declared.sort());
+  });
+
+  it('list pairs coming in from other workspaces separately', () => {
+    const word = workspace('word')!;
+    expect(pairsInto(word).every((p) => !word.formats.includes(p.from))).toBe(true);
+    expect(pairsInto(word).some((p) => p.to === 'docx')).toBe(true);
+  });
+
+  it('give the Images workspace its tool and no conversions', () => {
+    const images = workspace('images')!;
+    expect(pairsFrom(images)).toEqual([]);
+    expect(images.tools.map((t) => t.href)).toEqual(['/w/images/to-pdf/']);
+    expect(summary(images)).toBe('Images to PDF');
+  });
+
+  it('describe a workspace by what it converts to', () => {
+    expect(summary(workspaceOf('docx'))).toMatch(/^To /);
+    expect(workspace('nope')).toBeUndefined();
+  });
+});

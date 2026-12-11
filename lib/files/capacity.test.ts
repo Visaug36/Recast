@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  photoCaution,
   EDGE_COST,
   capacity,
   footprintFor,
@@ -209,5 +210,39 @@ describe('the caution itself', () => {
 
     expect(sizeCaution(file(8), 'md', 'txt', { limits: ios })).toBeUndefined();
     expect(sizeCaution(file(8), 'md', 'pdf', { limits: ios })).toBeDefined();
+  });
+});
+
+describe('photoCaution', () => {
+  const phone = { budget: 350 * 1024 * 1024, webkitMobile: true, basis: 'ios' as const };
+  const desk = {
+    budget: 1024 * 1024 * 1024,
+    webkitMobile: false,
+    basis: 'assumed' as const,
+  };
+
+  it('says nothing for a few phone photos on a desktop', () => {
+    const photos = Array.from({ length: 5 }, () => ({
+      width: 4032,
+      height: 3024,
+      bytes: 3e6,
+    }));
+    expect(photoCaution(photos, desk)).toBeUndefined();
+  });
+
+  it('warns on an iPhone when many large photos add up', () => {
+    const photos = Array.from({ length: 60 }, () => ({
+      width: 8000,
+      height: 6000,
+      bytes: 4e6,
+    }));
+    const caution = photoCaution(photos, phone);
+    expect(caution?.message).toMatch(/iPhone or iPad/);
+    expect(caution?.message).not.toMatch(/!/);
+  });
+
+  it('counts only one photo decoded at a time, and caps it at what the engine draws', () => {
+    const huge = [{ width: 20000, height: 20000, bytes: 1e6 }];
+    expect(photoCaution(huge, { ...desk, budget: 25_000_000 * 8 + 2e6 })).toBeUndefined();
   });
 });

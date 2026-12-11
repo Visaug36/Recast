@@ -6,6 +6,7 @@ import { runRoute } from '@/lib/registry/run-route';
 import { installPolyfills } from './polyfills';
 import { describeFailure } from '@/lib/registry/shared';
 import type { Format, OutputFile, Progress, Warning } from '@/lib/registry/types';
+import type { PageRequest, PdfSettings } from '@/lib/images/types';
 
 installPolyfills();
 
@@ -30,7 +31,18 @@ export interface DetectRequest {
   file: File;
 }
 
-export type WorkerRequest = ConvertRequest | DetectRequest;
+/**
+ * Several photos in, one PDF or one each out. Not a registry edge: see
+ * `lib/images/types.ts` for why images sit outside the registry for now.
+ */
+export interface ImagesPdfRequest {
+  kind: 'images-pdf';
+  jobId: string;
+  pages: PageRequest[];
+  settings: PdfSettings;
+}
+
+export type WorkerRequest = ConvertRequest | DetectRequest | ImagesPdfRequest;
 
 export type ConvertResponse =
   | { jobId: string; result: { files: OutputFile[]; warnings?: Warning[] } }
@@ -69,6 +81,11 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     } catch {
       reply({ jobId, detected: undefined });
     }
+    return;
+  }
+
+  if (request.kind === 'images-pdf') {
+    await imagesPdf(request, reply);
     return;
   }
 
@@ -115,3 +132,53 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     reply({ jobId, error: describeFailure(cause, from) });
   }
 };
+
+/** Throttles progress the same way a conversion does. */
+function throttled(send: (progress: Progress) => void) {
+  let lastSent = 0;
+  let last: Progress | undefined;
+  return (progress: Progress) => {
+    const now = Date.now();
+    const shape = (p: Progress) => `${p.phase}/${p.unit ?? ''}`;
+    const changed = !last || shape(last) !== shape(progress);
+    last = progress;
+    if (changed || now - lastSent >= PROGRESS_MS) {
+      lastSent = now;
+      send(progress);
+    }
+  };
+}
+
+async function imagesPdf(
+  request: ImagesPdfRequest,
+  reply: (message: ConvertResponse) => void,
+) {
+  const { jobId } = request;
+  try {
+    // Loaded on first use, so pdf-lib is fetched only by someone making a PDF.
+    const { imagesToPdf, ImageDecodeError } = await import('@/lib/images/engine');
+    try {
+      const { files, warnings } = await imagesToPdf(
+        request.pages,
+        request.settings,
+        throttled((progress) => reply({ jobId, progress })),
+      );
+      reply({ jobId, result: { files, warnings } });
+    } catch (cause) {
+      console.error('[recast] images → pdf failed', cause);
+      reply({
+        jobId,
+        error:
+          cause instanceof ImageDecodeError
+            ? `Recast could not open ${cause.filename}. The photo may be damaged, or in a format this browser cannot decode. HEIC photos open in Safari only.`
+            : 'Recast could not make the PDF. Try fewer or smaller photos, and if it happens again, the console has the details.',
+      });
+    }
+  } catch (cause) {
+    console.error('[recast] images engine failed to load', cause);
+    reply({
+      jobId,
+      error: 'The PDF engine did not load. Reload the page and try again.',
+    });
+  }
+}

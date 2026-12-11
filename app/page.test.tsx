@@ -4,7 +4,11 @@ import { fixture } from '@/test/fixtures';
 import { useJobs } from '@/lib/jobs/store';
 import { resetWorker } from '@/lib/jobs/runner';
 import { sniffOoxml } from '@/lib/files/archive';
+import { takeHandOff } from '@/lib/images/handoff';
 import Home from './page';
+
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
 /**
  * Identifying a dropped Office file now happens in the worker, so that the
@@ -65,13 +69,25 @@ describe('the screen', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'Convert documents without uploading them.',
+        name: 'Convert, combine and fix files without uploading them.',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Nothing is uploaded')).toBeInTheDocument();
+    expect(screen.getByText('uploads')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Just convert' })).toBeInTheDocument();
     // Derived from the registry, so it cannot fall behind the format list.
-    expect(screen.getByText(/^\.pdf \.docx \.odt /)).toBeInTheDocument();
-    expect(screen.getByText(/\.csv \.json$/)).toBeInTheDocument();
+    expect(screen.getByText(/^\.pdf \.docx \.odt /).textContent).toMatch(/\.csv \.json$/);
+  });
+
+  it('lists the eight workspaces, each leading to its own page', () => {
+    render(<Home />);
+    const ledger = document.getElementById('workspaces')!;
+    const hrefs = within(ledger)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'))
+      .filter((href) => href?.startsWith('/w/'));
+    expect(hrefs).toHaveLength(8);
+    // The build adds the trailing slash (`trailingSlash: true`); tests run without it.
+    expect(hrefs.map((h) => h!.replace(/\/$/, ''))).toContain('/w/images/to-pdf');
   });
 
   it('has no job list until a file arrives', () => {
@@ -154,6 +170,45 @@ describe('reading the bytes rather than the name', () => {
   });
 });
 
+describe('photos', () => {
+  it('go to Images to PDF instead of the queue', async () => {
+    push.mockClear();
+    const { container } = render(<Home />);
+    const input = container.querySelector('input[type="file"]')!;
+    fireEvent.change(input, { target: { files: [fixture('photo.jpg')] } });
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/w/images/to-pdf/'));
+    expect(useJobs.getState().jobs).toEqual([]);
+    expect(takeHandOff().map((f) => f.name)).toEqual(['photo.jpg']);
+  });
+
+  it('can come from the camera', () => {
+    const { container } = render(<Home />);
+    const camera = container.querySelector('input[capture]');
+    expect(camera).toHaveAttribute('accept', 'image/*');
+    expect(screen.getByRole('button', { name: 'Take a photo' })).toBeInTheDocument();
+  });
+});
+
+describe('the queue', () => {
+  it('lets a waiting row be removed', async () => {
+    const { container } = render(<Home />);
+    await dropFiles(container, [fixture('sample.docx')]);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Remove sample.docx from the queue' }),
+    );
+    expect(useJobs.getState().jobs).toEqual([]);
+  });
+
+  it('offers to convert everything waiting at once', async () => {
+    const { container } = render(<Home />);
+    await dropFiles(container, [fixture('sample.docx'), fixture('sample.md')]);
+    await waitFor(() => expect(useJobs.getState().jobs).toHaveLength(2));
+    expect(screen.getByRole('button', { name: 'Convert all 2' })).toBeInTheDocument();
+  });
+});
+
 describe('the unsupported list', () => {
   it('is reachable from the row and names the missing pairs', async () => {
     const { container } = render(<Home />);
@@ -209,13 +264,14 @@ describe('nothing on the page leads nowhere', () => {
     expect(document.getElementById('about')).not.toBeNull();
   });
 
-  it('offers only the three destinations that exist', () => {
+  it('offers only destinations that exist', () => {
     render(<Home />);
 
     const hrefs = screen
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'))
-      .filter((href): href is string => Boolean(href));
+      .filter((href): href is string => Boolean(href))
+      .map((href) => (href.startsWith('/w/') ? href.replace(/\/?$/, '/') : href));
 
     // A language switcher and a conversion guide were both cut rather than
     // shipped dead. If either comes back, it comes back with a page behind it.
@@ -225,10 +281,19 @@ describe('nothing on the page leads nowhere', () => {
     expect(new Set(hrefs)).toEqual(
       new Set([
         '/',
-        '/#formats',
+        '/#workspaces',
         '/#about',
         '/matrix',
+        '/w/pdf/',
+        '/w/images/to-pdf/',
+        '/w/word/',
+        '/w/powerpoint/',
+        '/w/data/',
+        '/w/text/',
+        '/w/ebooks/',
+        '/w/opendocument/',
         'https://github.com/Visaug36/Recast',
+        'https://github.com/Visaug36/Recast/blob/main/LICENSE',
         'https://github.com/Visaug36/Recast/issues',
       ]),
     );

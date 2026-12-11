@@ -35,6 +35,10 @@ export interface JobsStore {
   setResult: (id: string, result: ConversionResult) => void;
   /** Recording an error also moves the job to 'failed'. */
   setError: (id: string, error: string) => void;
+  /** Takes a job off the list. A job the worker is holding stays put. */
+  remove: (id: string) => void;
+  /** Puts a failed job back in the queue, as it was before it ran. */
+  retry: (id: string) => void;
   clear: () => void;
 }
 
@@ -95,6 +99,20 @@ export const useJobs = create<JobsStore>((set) => ({
         result: undefined,
         progress: undefined,
       }),
+    })),
+
+  remove: (id) =>
+    set((s) => ({
+      jobs: s.jobs.filter((job) => job.id !== id || job.state === 'converting'),
+    })),
+
+  retry: (id) =>
+    set((s) => ({
+      jobs: s.jobs.map((job) =>
+        job.id === id && job.state === 'failed'
+          ? { ...job, state: 'queued', error: undefined, progress: undefined }
+          : job,
+      ),
     })),
 
   clear: () => set({ jobs: [] }),

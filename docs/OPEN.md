@@ -10,7 +10,7 @@ a future session needs in order not to reopen it.
 
 ## Yours
 
-One thing nothing in this repo can do. The default branch flip and the
+Things nothing in this repo can do. The default branch flip and the
 `github-pages` branch policy are both done — see `DECISIONS.md` for what they
 cost and what now guards against a repeat.
 
@@ -26,6 +26,20 @@ whether the tab survives.
 It matters because iOS does not throw when a tab runs out of memory; it kills the
 tab. There is no error to catch and nothing to report, which is why the check is
 a pre-flight rather than a recovery.
+
+### Try a HEIC photo in Safari on a phone
+
+Images to PDF decodes HEIC with the browser's own decoder, in the worker. It
+should work in Safari, but whether `createImageBitmap` in a worker accepts
+HEIC there has not been tried on a device. If it fails, the photo gets a plain
+notice and the rest of the batch still makes its PDF.
+
+### Make a PDF from a dozen phone photos on an iPhone
+
+`photoCaution` estimates a batch's memory from the largest photo and the pages
+already written, against the same 350 MB guess as above. A real batch of
+12-megapixel photos on an iPhone would show whether the warning comes early
+enough.
 
 ---
 

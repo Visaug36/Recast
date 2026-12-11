@@ -2,6 +2,7 @@
   "name": "recast",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "homepage": "https://visaug36.github.io/Recast/",
   "packageManager": "pnpm@10.33.0",
   "scripts": {
@@ -21,7 +22,9 @@
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:links": "node scripts/check-links.mjs",
     "site:path": "node scripts/site-path.mjs",
-    "verify:browser": "node scripts/verify-browser.mjs"
+    "verify:browser": "node scripts/verify-browser.mjs",
+    "verify:images": "node scripts/verify-images.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@e965/xlsx": "^0.20.3",
@@ -30,6 +33,7 @@
     "mammoth": "^1.12.3",
     "marked": "^18.0.13",
     "next": "16.3.5",
+    "pdf-lib": "1.17.1",
     "pdfjs-dist": "^6.3.289",
     "pdfmake": "^0.3.11",
     "pptxgenjs": "^4.0.1",
