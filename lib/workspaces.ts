@@ -52,6 +52,126 @@ export const SCAN_TO_PDF: Tool = {
 };
 
 /**
+ * The PDF workspace's tools, in the order its page lists them. Each has a page
+ * at `/w/pdf/<id>/`, and its id is the tool's name in the worker.
+ */
+export const PDF_TOOLS: readonly Tool[] = [
+  {
+    id: 'pdf-organize',
+    name: 'Organize pages',
+    href: '/w/pdf/organize/',
+    icon: 'pdf',
+    blurb: 'Put pages in order, turn them, take some out or add blank ones.',
+    keywords:
+      'reorder rotate delete remove extract insert blank pages thumbnails arrange',
+  },
+  {
+    id: 'pdf-merge',
+    name: 'Merge PDFs',
+    href: '/w/pdf/merge/',
+    icon: 'pdf',
+    blurb: 'Join several PDFs into one, in the order you choose.',
+    keywords: 'combine join append concatenate',
+  },
+  {
+    id: 'pdf-split',
+    name: 'Split a PDF',
+    href: '/w/pdf/split/',
+    icon: 'pdf',
+    blurb: 'Cut a PDF into several: by page range, every few pages, or one per page.',
+    keywords: 'split separate extract ranges burst',
+  },
+  {
+    id: 'pdf-compress',
+    name: 'Compress a PDF',
+    href: '/w/pdf/compress/',
+    icon: 'pdf',
+    blurb: 'Make a PDF smaller by saving its photos at a lower quality.',
+    keywords: 'compress shrink reduce size smaller optimize',
+  },
+  {
+    id: 'pdf-to-images',
+    name: 'PDF to images',
+    href: '/w/pdf/to-images/',
+    icon: 'pdf',
+    blurb: 'Each page as a JPEG or PNG picture, at the resolution you choose.',
+    keywords: 'jpg jpeg png image picture export dpi render',
+  },
+  {
+    id: 'pdf-stamp',
+    name: 'Page numbers and watermark',
+    href: '/w/pdf/stamp/',
+    icon: 'pdf',
+    blurb: 'Number the pages, add a header or footer, or a watermark.',
+    keywords: 'page numbers header footer watermark stamp draft confidential bates',
+  },
+  {
+    id: 'pdf-crop',
+    name: 'Crop pages',
+    href: '/w/pdf/crop/',
+    icon: 'pdf',
+    blurb: 'Trim the margins of every page, or just some.',
+    keywords: 'crop trim margins',
+  },
+  {
+    id: 'pdf-sign',
+    name: 'Sign a PDF',
+    href: '/w/pdf/sign/',
+    icon: 'pdf',
+    blurb: 'Draw, type or upload your signature and place it on the page.',
+    keywords: 'signature sign initials draw',
+  },
+  {
+    id: 'pdf-fill',
+    name: 'Fill a form',
+    href: '/w/pdf/fill/',
+    icon: 'pdf',
+    blurb: 'Type into a PDF form, then lock the answers in if you like.',
+    keywords: 'form fill fields acroform flatten',
+  },
+  {
+    id: 'pdf-redact',
+    name: 'Redact a PDF',
+    href: '/w/pdf/redact/',
+    icon: 'pdf',
+    blurb: 'Remove text and pictures for good, not just cover them.',
+    keywords: 'redact remove black out censor hide privacy',
+  },
+  {
+    id: 'pdf-metadata',
+    name: 'Document details',
+    href: '/w/pdf/metadata/',
+    icon: 'pdf',
+    blurb: 'Change a PDF’s title and author, or remove every detail for privacy.',
+    keywords: 'metadata properties title author strip privacy exif xmp',
+  },
+  {
+    id: 'pdf-protect',
+    name: 'Add a password',
+    href: '/w/pdf/protect/',
+    icon: 'pdf',
+    blurb: 'Lock a PDF so it needs a password to open.',
+    keywords: 'password protect encrypt lock aes',
+  },
+  {
+    id: 'pdf-unlock',
+    name: 'Remove a password',
+    href: '/w/pdf/unlock/',
+    icon: 'pdf',
+    blurb: 'Take the password off a PDF you can already open.',
+    keywords: 'unlock decrypt remove password',
+  },
+  {
+    id: 'pdf-compare',
+    name: 'Compare PDFs',
+    href: '/w/pdf/compare/',
+    icon: 'pdf',
+    blurb: 'See which lines of text changed between two versions.',
+    keywords: 'compare diff difference versions changes',
+  },
+];
+
+/**
  * The workspaces, in the order the home ledger shows them.
  *
  * This is a map from the registry, not a second registry: the formats are the
@@ -64,7 +184,7 @@ export const WORKSPACES: readonly Workspace[] = [
     name: 'PDF',
     formats: ['pdf'],
     icon: 'pdf',
-    tools: [],
+    tools: PDF_TOOLS,
     accent: { text: 'text-accent-pdf', border: 'border-accent-pdf', bg: 'bg-accent-pdf' },
   },
   {

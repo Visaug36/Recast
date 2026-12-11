@@ -8,6 +8,7 @@ import type {
   ScanPageRequest,
   ScanSettings,
 } from '@/lib/scan/types';
+import type { PdfInfo, PdfToolRequest, PdfToolResult } from '@/lib/pdf/types';
 import { useJobs } from './store';
 
 /** A conversion that has not finished in this long is treated as wedged. */
@@ -74,6 +75,9 @@ interface Sink {
   error: (message: string) => void;
   detection?: (detection: ScanDetection) => void;
   preview?: (preview: Blob) => void;
+  pdf?: (result: PdfToolResult) => void;
+  info?: (info: PdfInfo) => void;
+  thumbs?: (thumbs: Blob[]) => void;
 }
 
 function storeSink(jobId: string): Sink {
@@ -131,6 +135,12 @@ function runOne(
         sink.detection?.(event.data.detection);
       } else if ('preview' in event.data) {
         sink.preview?.(event.data.preview);
+      } else if ('pdf' in event.data) {
+        sink.pdf?.(event.data.pdf);
+      } else if ('info' in event.data) {
+        sink.info?.(event.data.info);
+      } else if ('thumbs' in event.data) {
+        sink.thumbs?.(event.data.thumbs);
       }
     };
 
@@ -353,4 +363,63 @@ export function detectArchive(file: File): Promise<ArchiveAnswer> {
 /** Test seam: forget the current worker so the next job builds a fresh one. */
 export function resetWorker(): void {
   replaceWorker();
+}
+
+let pdfToolCounter = 0;
+
+function queuePdf<T>(
+  request: WorkerRequest,
+  pick: (resolve: (value: T | { error: string }) => void) => Partial<Sink>,
+  onProgress?: (progress: Progress) => void,
+): Promise<T | { error: string }> {
+  return new Promise((resolve) => {
+    queue = queue
+      .then(() =>
+        runOne(request, {
+          progress: (progress) => onProgress?.(progress),
+          result: () =>
+            resolve({ error: 'The PDF tools sent back something unexpected.' }),
+          error: (error) => resolve({ error }),
+          ...pick(resolve),
+        }),
+      )
+      .catch((cause) => {
+        console.error('[recast] job runner failed', cause);
+        resolve({ error: 'Something went wrong in the PDF tools.' });
+      });
+  });
+}
+
+/** Runs one PDF tool in the worker. */
+export function runPdfTool(
+  request: PdfToolRequest,
+  onProgress?: (progress: Progress) => void,
+): Promise<{ result: PdfToolResult } | { error: string }> {
+  return queuePdf(
+    { kind: 'pdf-tool', jobId: `pdft-${pdfToolCounter++}`, request },
+    (resolve) => ({ pdf: (result) => resolve({ result }) }),
+    onProgress,
+  );
+}
+
+/** Page sizes, form fields and details of a PDF. */
+export function inspectPdf(file: File): Promise<{ info: PdfInfo } | { error: string }> {
+  return queuePdf(
+    { kind: 'pdf-info', jobId: `pdft-${pdfToolCounter++}`, file },
+    (resolve) => ({ info: (info) => resolve({ info }) }),
+  );
+}
+
+/** A small picture of every page of a PDF, `width` pixels across. */
+export function pdfThumbnails(
+  file: File,
+  width: number,
+  pages?: number[],
+  onProgress?: (progress: Progress) => void,
+): Promise<{ thumbs: Blob[] } | { error: string }> {
+  return queuePdf(
+    { kind: 'pdf-thumbs', jobId: `pdft-${pdfToolCounter++}`, file, width, pages },
+    (resolve) => ({ thumbs: (thumbs) => resolve({ thumbs }) }),
+    onProgress,
+  );
 }

@@ -14,6 +14,7 @@ import type {
   ScanPageRequest,
   ScanSettings,
 } from '@/lib/scan/types';
+import type { PdfInfo, PdfToolRequest, PdfToolResult } from '@/lib/pdf/types';
 
 installPolyfills();
 
@@ -73,8 +74,35 @@ export interface ScanPdfRequest {
   settings: ScanSettings;
 }
 
+/** The PDF workspace: one tool run on one or more PDFs. */
+export interface PdfToolWorkerRequest {
+  kind: 'pdf-tool';
+  jobId: string;
+  request: PdfToolRequest;
+}
+
+/** The PDF workspace: page sizes, form fields and details, before a tool runs. */
+export interface PdfInfoRequest {
+  kind: 'pdf-info';
+  jobId: string;
+  file: File;
+}
+
+/** The PDF workspace: a small picture of every page. */
+export interface PdfThumbsRequest {
+  kind: 'pdf-thumbs';
+  jobId: string;
+  file: File;
+  width: number;
+  /** Which pages, counted from 0; all of them when left out. */
+  pages?: number[];
+}
+
 export type WorkerRequest =
   | ConvertRequest
+  | PdfToolWorkerRequest
+  | PdfInfoRequest
+  | PdfThumbsRequest
   | DetectRequest
   | ImagesPdfRequest
   | ScanDetectRequest
@@ -85,6 +113,9 @@ export type ConvertResponse =
   | { jobId: string; result: { files: OutputFile[]; warnings?: Warning[] } }
   | { jobId: string; detection: ScanDetection }
   | { jobId: string; preview: Blob }
+  | { jobId: string; pdf: PdfToolResult }
+  | { jobId: string; info: PdfInfo }
+  | { jobId: string; thumbs: Blob[] }
   | { jobId: string; error: string }
   | { jobId: string; progress: Progress }
   | { jobId: string; detected: Format | undefined; expanded?: number };
@@ -125,6 +156,15 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 
   if (request.kind === 'images-pdf') {
     await imagesPdf(request, reply);
+    return;
+  }
+
+  if (
+    request.kind === 'pdf-tool' ||
+    request.kind === 'pdf-info' ||
+    request.kind === 'pdf-thumbs'
+  ) {
+    await pdfWorkspace(request, reply);
     return;
   }
 
@@ -310,6 +350,64 @@ async function scan(
         (request.kind === 'scan-detect'
           ? 'Recast could not read this photo. Try taking it again.'
           : 'Recast could not draw this page. Try moving a corner.'),
+    });
+  }
+}
+
+/**
+ * The PDF workspace. Its engine is one dynamic import, so nobody who only
+ * converts documents downloads it, and qpdf's WebAssembly is fetched only when
+ * a password tool actually runs.
+ */
+async function pdfWorkspace(
+  request: PdfToolWorkerRequest | PdfInfoRequest | PdfThumbsRequest,
+  reply: (message: ConvertResponse) => void,
+) {
+  const { jobId } = request;
+  const progress = throttled((p) => reply({ jobId, progress: p }));
+  let shared: typeof import('@/lib/registry/shared');
+  let engine: typeof import('@/lib/pdf/engine');
+  let browser: typeof import('@/lib/pdf/browser');
+  try {
+    [shared, engine, browser] = await Promise.all([
+      import('@/lib/registry/shared'),
+      import('@/lib/pdf/engine'),
+      import('@/lib/pdf/browser'),
+    ]);
+  } catch (cause) {
+    console.error('[recast] pdf engine failed to load', cause);
+    reply({ jobId, error: 'The PDF tools did not load. Reload the page and try again.' });
+    return;
+  }
+  try {
+    if (request.kind === 'pdf-info') {
+      reply({ jobId, info: await engine.inspect(request.file) });
+    } else if (request.kind === 'pdf-thumbs') {
+      reply({
+        jobId,
+        thumbs: await browser.thumbnails(
+          request.file,
+          request.width,
+          request.pages,
+          progress,
+        ),
+      });
+    } else {
+      const result = await engine.runPdfTool(
+        request.request,
+        browser.browserDeps,
+        progress,
+      );
+      reply({ jobId, pdf: result });
+    }
+  } catch (cause) {
+    console.error(`[recast] pdf ${request.kind} failed`, cause);
+    reply({
+      jobId,
+      error:
+        cause instanceof shared.RecastError
+          ? cause.message
+          : 'Recast could not finish this. The file may be damaged, or too large for this browser. The console has the details.',
     });
   }
 }
