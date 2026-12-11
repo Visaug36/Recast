@@ -709,3 +709,9 @@ row is identifiable before its label is read.
 `design/Recast.dc.html` is the approved design and the source of every value.
 `app/globals.css` implements it, `.claude/skills/recast-design/references/tokens.md`
 writes it down, and `test/tokens.test.ts` fails if those two disagree.
+
+## Licence
+
+Recast is released under the [MIT licence](LICENSE). Copyright (c) 2026 Naram
+Nadim Awar. Every library it ships is MIT-compatible; `docs/DECISIONS.md` lists each
+one added since the licence was set, with its own licence.
