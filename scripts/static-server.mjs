@@ -14,6 +14,10 @@ const outDir = join(root, 'out');
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  // pdf.js's worker. Browsers refuse a module script with any type but a
+  // JavaScript one, and GitHub Pages serves .mjs as JavaScript, so this does.
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json',
   '.svg': 'image/svg+xml',
