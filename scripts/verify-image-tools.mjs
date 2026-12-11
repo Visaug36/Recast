@@ -260,9 +260,11 @@ try {
   for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowRight');
   await page.getByRole('button', { name: 'Done' }).click();
   await run('Crop', 1);
-  seen = await look((await single()).bytes, [[5, 5]]);
+  // The red quarter spans x 0 to 199. Centred, the crop starts at x 50, so its
+  // x 105 is red; at the right edge it starts at x 100, so its x 105 is blue.
+  seen = await look((await single()).bytes, [[105, 5]]);
   check(
-    'moving the crop to the right edge with the keyboard leaves the red behind',
+    'moving the crop to the right edge with the keyboard moves what it keeps',
     seen.width === 300 && blue(seen.at[0]),
     JSON.stringify(seen.at),
   );
