@@ -204,10 +204,9 @@ try {
   await page.setInputFiles('input[type=file]', [
     { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('plain words') },
   ]);
-  check(
-    'a text file is refused with a reason',
-    (await page.getByText(/notes\.txt is not a photo or a PDF/).count()) === 1,
-  );
+  const refusal = page.getByText(/notes\.txt is not a photo or a PDF/);
+  await refusal.waitFor({ timeout: 10000 }).catch(() => {});
+  check('a text file is refused with a reason', (await refusal.count()) === 1);
 } catch (error) {
   check(
     'the run finished',
