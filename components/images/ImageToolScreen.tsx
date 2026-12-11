@@ -181,7 +181,13 @@ async function readWhatShows(src: string): Promise<ImageBitmap | undefined> {
     const img = new Image();
     img.src = src;
     await img.decode();
-    return await createImageBitmap(img);
+    // Chrome will not make a bitmap straight from a picture it could only
+    // partly decode, but it draws what it has, so the bitmap is made from that.
+    const canvas = new OffscreenCanvas(img.naturalWidth, img.naturalHeight);
+    const context = canvas.getContext('2d');
+    if (!context) return undefined;
+    context.drawImage(img, 0, 0);
+    return await createImageBitmap(canvas);
   } catch {
     return undefined;
   }
