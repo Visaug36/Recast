@@ -13,6 +13,8 @@ declare module 'pdfmake/build/pdfmake' {
     createPdf(documentDefinition: unknown): PdfDocumentHandle;
     addVirtualFileSystem(vfs: Record<string, unknown>): void;
     addFonts(fonts: Record<string, Record<string, string>>): void;
+    /** Called with the share drawn so far, 0 to 1, for each item drawn. */
+    setProgressCallback(callback: ((fraction: number) => void) | undefined): void;
   }
   const pdfMake: PdfMake;
   export default pdfMake;
