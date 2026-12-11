@@ -10,6 +10,82 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 
 ---
 
+## 2026-12-11 — Recast 2, Stage F: install it, use it offline
+
+### The service worker is written by hand, not with Workbox
+
+About 300 lines in `lib/pwa/sw-core.ts`, tested in Node against a fake cache
+and a fake server, and 38 KB built. What it has to do is small and specific:
+keep a list of files, check each against a hash, copy unchanged files across
+versions, serve them, and catch one form post. Workbox (MIT) would have meant
+a new dependency, its own precache format and a build step to wire into a
+static export, for the same job with less control over the one part that
+matters, which is what happens when a file is wrong.
+
+**Rejected:** `next-pwa` and `@serwist/next`. Both work from Next's own build
+output, and the bulk of what has to work offline is the converter worker and
+its engines, which Recast builds separately into `public/`. A list made from
+`out/` itself, after the build, cannot miss a file.
+
+### Four groups, kept at different times
+
+The pages and the app (about 3.6 MB) are kept at install, and the install
+fails if any is missing or does not match its hash, so a half-kept site never
+takes over. The conversion engines (about 9 MB) are kept just after, unless
+the browser asks to save data. The text reader (about 9 MB) and the CJK fonts
+(about 7 MB) are kept the first time they are used, or on "Keep them now",
+because most people use neither and 16 MB on a phone is not nothing. The
+footer says which is which, in megabytes.
+
+### Every kept file is checked against its build hash
+
+Each file in `out/` is hashed at build time and the hash goes into `sw.js`.
+A response that does not match is fetched again once past the HTTP cache and
+then refused. A CDN serving yesterday's file under today's name is exactly how
+a site breaks offline with no way to recover, and this stops it at install.
+An unchanged file is copied from the last version's cache, so an update
+fetches only what changed.
+
+### A shared file stays in the browser
+
+The share target is a form post to `/share/`. The service worker answers it
+itself: the files go into the browser's own Cache Storage, and the page is
+redirected to `/open/?shared=N`, which takes them out and deletes them. The
+post never reaches a server, and the browser check proves it by shutting the
+door: the static server logs every request and the check fails on anything
+but a read. GitHub Pages would refuse a post anyway, so without the service
+worker a share would fail rather than leak.
+
+### "Open with" uses the launch queue, and iOS gets what iOS allows
+
+`file_handlers` and `launchQueue` are Chromium's; Safari has neither, and iOS
+gives web apps no share target. So on an iPhone Recast installs and works
+offline, and the copy says the rest is Android and Chrome or Edge. Nothing is
+faked with a Safari-only fallback.
+
+### Updates wait for a Reload
+
+A new version installs in the background and waits. The page shows "A new
+version of Recast is ready." with a Reload button, and only the button swaps
+it. Swapping a page under someone with a file half-converted would lose the
+file, so the page is never reloaded by itself.
+
+### The offline claim's exception, again
+
+The 2026-09-19 exception (CJK fonts fetched at conversion time) now has a
+second half: once fetched, they are kept, and "Keep them now" fetches them
+ahead. The home page says Recast keeps a copy of itself, and that the copy is
+only of the site.
+
+### The icons are drawn by a script, not exported
+
+`scripts/make-pwa-icons.mjs` draws the 192 and maskable 512 icons from the same
+shapes as the existing icon, with its own PNG writer, so no image tool or
+dependency is needed. The maskable one fills the square and keeps the mark
+inside the safe circle.
+
+---
+
 ## 2026-12-11 — Recast 2, Stage E: a good result at the edges
 
 ### Every picture that holds a picture comes out as one

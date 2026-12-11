@@ -46,6 +46,18 @@ picture shows its size before and after, can be retried or removed on its own,
 and the batch downloads as one ZIP. A picture already as asked is kept byte for
 byte.
 
+**Install it, and use it offline.** Recast is a progressive web app. After the
+first visit it keeps a copy of itself on the device, checked file by file, so it
+opens and converts with no connection; the footer says how far along that is.
+The English text reader and the Chinese, Japanese and Korean fonts are kept the
+first time they are used, or all at once with "Keep them now". It can be added
+to a phone's home screen or installed on a computer with its own icon and
+window. On Android and in desktop Chrome or Edge, a file can be shared to
+Recast from another app or opened with it from the file manager; the open page
+then offers the tools that take it. On an iPhone it installs and works offline,
+but iOS lets no web app receive shared files. A new version is announced with
+a Reload button and never replaces the page while a file is open.
+
 ## The constraint
 
 **Every conversion runs client-side. No file is ever uploaded anywhere.**
@@ -116,9 +128,10 @@ pnpm verify:pdf      # all 14 PDF tools, each download read back, failing on any
 pnpm verify:ocr      # Read text on a photo and a scanned PDF, all three outputs read back
 pnpm verify:mobile   # photo and PDF tools as an iPhone (WebKit) and a Pixel (Chromium)
 pnpm verify:a11y     # Tab, focus rings, names, AA contrast and reduced motion
+pnpm verify:pwa      # install, update, share to, open with, then offline with the server shut
 ```
 
-All nine browser checks also run on every pull request, in
+All ten browser checks also run on every pull request, in
 `.github/workflows/browser-checks.yml`.
 
 `pnpm verify:browser` is the one that matters most. It serves the built export
@@ -714,6 +727,8 @@ app/
   w/images/read-text/ Read text (OCR), also listed in the PDF workspace
   w/pdf/[tool]/       One static page for each of the 14 PDF tools
   matrix/             Every pair and refusal, counted from the registry
+  open/               Where a shared or opened file lands, with the tools that take it
+  manifest.ts         The web app manifest, built from lib/pwa/manifest.ts
   globals.css         Design tokens and motion
 components/
   DropZone.tsx        Page-wide drop target plus the visible frame
@@ -726,6 +741,7 @@ components/
   scan/               The Scan to PDF screen: corner stage, looks, pages
   ocr/                The Read text screen: outputs, progress, confidence
   pdf/                The PDF tools: page grid, box editor, signature pad, panels
+  pwa/                The update notice, the offline line, the open screen
 lib/
   registry/           The converter table and its contract
   workspaces.ts       The eight workspaces and their tools
@@ -735,7 +751,19 @@ lib/
   ocr/                Read text: Tesseract, the text layer, Word and text output
   jobs/               Zustand store, job types, the sequential runner
   files/              Byte detection, memory pre-flight and downloads
+  pwa/                The service worker, its client, the manifest, shared files
+  handoff.ts          Files carried from one page to the tool that takes them
 ```
+
+**The service worker** is written by hand in `lib/pwa/`, with no dependency.
+`scripts/build-sw.mjs` runs after `next build`, hashes every file in `out/`,
+and writes the list into `out/sw.js`. The pages and the app are kept at
+install, and the install fails rather than keeping a wrong or missing file;
+the conversion engines are kept straight after; the text reader and the CJK
+fonts when first used. A file whose hash has not changed is copied from the
+last version instead of fetched again. A shared file is posted to `/share/`,
+caught by the service worker and kept in the browser's own cache only until
+the open page takes it, so it reaches no server.
 
 **Job state** lives in `lib/jobs/store.ts` and is deliberately not persisted.
 Jobs hold real `File` handles, which cannot be serialised meaningfully; a refresh

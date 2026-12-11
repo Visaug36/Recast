@@ -104,6 +104,12 @@ jobs:
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
           pnpm verify:a11y
 
+      - name: Install, offline, open with and share to
+        if: always()
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          pnpm verify:pwa
+
       # After-screenshots of the stage, light and dark, desktop and phone
       # width, for the pull request. Uploaded even when a check above failed,
       # because a picture of the failure is the fastest way to read it.

@@ -11,6 +11,34 @@ would be two places to keep true, and the numbers below are the link.
 
 ---
 
+## Stage F (v2) — Install it, use it offline · 11 Dec
+
+**Shipped.** Recast is a progressive web app. A manifest with three icons
+(192, 512 and a maskable 512) makes it installable; a hand-written service
+worker keeps every page and the app at install, checking each file against the
+hash it was built with, then keeps the conversion engines, and keeps the text
+reader and the CJK fonts on first use or on "Keep them now". The footer says
+how far along it is. Pages open offline, a folder without its slash is
+redirected, and an unknown page is the 404 page. A new version is announced
+with a Reload button and never swaps the page by itself. On Android and in
+desktop Chrome or Edge, "Share to Recast" and "Open with Recast" land on a new
+open page that lists the files and offers the tools that take them; the file
+goes to the chosen tool through the hand-off Images to PDF already used, now
+shared by every screen. A tenth browser check, `verify:pwa`, installs it,
+shares and opens a file, publishes a new version, then shuts the server and
+converts, merges, converts a picture and reads text offline. No new
+dependency.
+
+**Broke.** In development: a Word file was called unreadable on the open page,
+because detection only says "look inside the zip" for it. The open page now
+treats that as a document.
+
+**Taught.** Offline is a promise about every file, not most of them. The
+install refuses to finish rather than keep one file that does not match its
+hash, because a half-kept app fails later, offline, where nothing can be done.
+
+---
+
 ## Stage E, a good result at the edges (v2) · 11 Dec
 
 **Shipped.** Every edge case that holds a picture now gives a full one. Big

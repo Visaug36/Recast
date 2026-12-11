@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Schibsted_Grotesk, Spline_Sans_Mono } from 'next/font/google';
+import UpdateNotice from '@/components/pwa/UpdateNotice';
 import { THEME_COLOR } from '@/lib/theme';
 import { totals } from '@/lib/registry/matrix';
 import './globals.css';
@@ -62,6 +63,8 @@ export const metadata: Metadata = {
   },
   description: `Convert between ${counts.formats} document formats — ${counts.pairs} pairs — without uploading anything. Every conversion runs in your browser; there is no server to send a file to.`,
   applicationName: 'Recast',
+  // Added to an iPhone's home screen, it opens in its own window, named Recast.
+  appleWebApp: { capable: true, title: 'Recast', statusBarStyle: 'default' },
   ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
   openGraph: {
     type: 'website',
@@ -94,7 +97,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${grotesk.variable} ${splineMono.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <UpdateNotice />
+      </body>
     </html>
   );
 }

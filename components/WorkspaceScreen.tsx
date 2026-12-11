@@ -9,7 +9,7 @@ import FormatIcon from '@/components/FormatIcon';
 import FormatPicker from '@/components/FormatPicker';
 import JobList from '@/components/JobList';
 import { downloadBlob, downloadResult, zipFiles } from '@/lib/files/download';
-import { handOff } from '@/lib/images/handoff';
+import { handOff } from '@/lib/handoff';
 import { intake } from '@/lib/jobs/intake';
 import { enqueue } from '@/lib/jobs/runner';
 import { useJobs } from '@/lib/jobs/store';

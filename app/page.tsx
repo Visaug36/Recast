@@ -12,7 +12,7 @@ import SiteHeader from '@/components/SiteHeader';
 import StaffMark from '@/components/StaffMark';
 import { REPO_URL } from '@/lib/site';
 import { downloadBlob, downloadResult, zipFiles } from '@/lib/files/download';
-import { handOff } from '@/lib/images/handoff';
+import { handOff, useHandOff } from '@/lib/handoff';
 import { intake } from '@/lib/jobs/intake';
 import { enqueue } from '@/lib/jobs/runner';
 import { useJobs } from '@/lib/jobs/store';
@@ -55,6 +55,9 @@ export default function Home() {
     },
     [addJob, router],
   );
+
+  // Documents opened with Recast, or shared to it, arrive here to convert.
+  useHandOff(onFiles);
 
   const onDownload = useCallback(
     (id: string) => {
@@ -312,6 +315,13 @@ export default function Home() {
                 reader, about {OCR_DOWNLOAD_MB} MB, the first time you read text from a
                 photo or scan. Everything else is already in the page, which is why the
                 request count at the top of this page stays at zero.
+              </p>
+              <p className="mt-2.5 text-prose text-ink">
+                After the first visit Recast keeps a copy of itself on this device, so it
+                opens and works with no connection. It can be added to a phone&apos;s home
+                screen or installed on a computer like an app, and on Android and in
+                Chrome or Edge a file can be shared to it or opened with it. Files still
+                never leave the device; the copy is only of the site.
               </p>
               <a
                 href={REPO_URL}

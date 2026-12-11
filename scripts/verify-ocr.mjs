@@ -35,7 +35,7 @@ async function scannedPdf(png, pages) {
   return Buffer.from(await doc.save());
 }
 
-const { origin, base, missing, close } = await serve(4178);
+const { origin, base, missing, requests, close } = await serve(4178);
 const preinstalled = '/opt/pw-browsers/chromium';
 const browser = await chromium.launch(
   existsSync(preinstalled) ? { executablePath: preinstalled } : {},
@@ -45,12 +45,15 @@ const page = await context.newPage();
 const net = watchNetwork(page, origin);
 const { check, finish } = checker();
 
+// What reached the server. With the service worker in front, the page's own
+// requests are answered from its cache, so the server's log is the only honest
+// count of what was downloaded.
+const served = (path) => requests.filter((r) => r.endsWith(path)).length;
+
 // The worker's requests, counted at the context so none can be missed.
-const fetched = [];
 context.on('request', (request) => {
   const url = request.url();
   if (url.startsWith('data:') || url.startsWith('blob:')) return;
-  fetched.push(url);
   if (!url.startsWith(origin)) net.offOrigin.push(`${request.method()} ${url}`);
   if (!['GET', 'HEAD'].includes(request.method()))
     net.notRead.push(`${request.method()} ${url}`);
@@ -94,7 +97,7 @@ try {
   check('Images, then Read text', true);
 
   const png = await drawPage(page);
-  const before = fetched.length;
+  const ocrBefore = requests.filter((r) => r.includes('/recast-worker/ocr/')).length;
 
   // 2. A photo to editable text.
   await page.setInputFiles('input[type=file]', [
@@ -137,10 +140,11 @@ try {
     edited.name,
   );
 
-  const models = fetched
-    .slice(before)
-    .filter((u) => u.endsWith('/ocr/eng.traineddata.gz')).length;
-  const engines = fetched.slice(before).filter((u) => u.endsWith('.wasm')).length;
+  const ocrServed = requests
+    .filter((r) => r.includes('/recast-worker/ocr/'))
+    .slice(ocrBefore);
+  const models = ocrServed.filter((r) => r.endsWith('/eng.traineddata.gz')).length;
+  const engines = ocrServed.filter((r) => r.endsWith('.wasm')).length;
   check(
     'the model and engine came from this site',
     models === 1 && engines === 1,
@@ -175,7 +179,7 @@ try {
   );
   check(
     'the second reading did not fetch the model again',
-    fetched.filter((u) => u.endsWith('/ocr/eng.traineddata.gz')).length === 1,
+    served('/ocr/eng.traineddata.gz') === 1,
   );
 
   // 4. The same scan to Word.

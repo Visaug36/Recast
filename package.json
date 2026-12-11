@@ -7,7 +7,7 @@
   "packageManager": "pnpm@10.33.0",
   "scripts": {
     "dev": "NEXT_TELEMETRY_DISABLED=1 pnpm build:worker && NEXT_TELEMETRY_DISABLED=1 next dev",
-    "build": "NEXT_TELEMETRY_DISABLED=1 pnpm build:worker && NEXT_TELEMETRY_DISABLED=1 next build",
+    "build": "NEXT_TELEMETRY_DISABLED=1 pnpm build:worker && NEXT_TELEMETRY_DISABLED=1 next build && node scripts/build-sw.mjs",
     "build:worker": "node scripts/build-worker.mjs",
     "start": "npx serve out",
     "lint": "eslint .",
@@ -31,6 +31,7 @@
     "verify:ocr": "node scripts/verify-ocr.mjs",
     "verify:mobile": "node scripts/verify-mobile.mjs",
     "verify:a11y": "node scripts/verify-a11y.mjs",
+    "verify:pwa": "node scripts/verify-pwa.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
