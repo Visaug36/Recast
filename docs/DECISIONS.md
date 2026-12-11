@@ -58,6 +58,15 @@ Edge finding, previews and the PDF are worker messages queued behind
 conversions, like Images to PDF. A preview waits 180 ms after the last corner
 move, and an older preview that comes back late is dropped.
 
+### Hint text is darker in light mode and lighter in dark mode
+
+The automated contrast check (`pnpm verify:a11y`) found the `tertiary` text
+colour at 3.3:1 in light mode and 3.2:1 in dark mode, under the 4.5:1 that WCAG
+AA asks of body text. It is used only for text: the Ctrl K hint, the matrix's
+"no" and "—", and quiet notes. It moved from `#8b8497` to `#726c7d` (4.5:1 or
+better on every light surface) and from `#6b6577` to `#968fa3` (4.6:1 or better
+on every dark one), still a step quieter than `secondary` in both.
+
 ---
 
 ## 2026-12-11 — Recast 2, Stage A: workspaces and Images to PDF

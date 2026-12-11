@@ -177,7 +177,12 @@ function tabbable() {
       const r = el.getBoundingClientRect();
       return r.width > 0 && r.height > 0;
     })
-    .map((el) => el.outerHTML.slice(0, 120));
+    .map((el, i) => {
+      // Tagged, so two controls with the same markup (a header link and the
+      // footer's copy of it) are still two stops.
+      el.dataset.a11yStop = String(i);
+      return `${i} ${el.outerHTML.slice(0, 100)}`;
+    });
 }
 
 /** Tabs through the page, checking each stop shows a ring. */
@@ -207,7 +212,7 @@ async function tabThrough(page, limit = 150) {
       const visible =
         r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
       return {
-        id: el.outerHTML.slice(0, 120),
+        id: `${el.dataset.a11yStop ?? 'untagged'} ${el.outerHTML.slice(0, 100)}`,
         label: (el.getAttribute('aria-label') || el.textContent || el.tagName)
           .trim()
           .slice(0, 40),
