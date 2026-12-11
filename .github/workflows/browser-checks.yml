@@ -48,3 +48,20 @@ jobs:
         run: |
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
           pnpm verify:images
+
+      # After-screenshots of the stage, light and dark, desktop and phone
+      # width, for the pull request. Uploaded even when a check above failed,
+      # because a picture of the failure is the fastest way to read it.
+      - name: Screenshots
+        if: always()
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          pnpm screenshots
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: docs/screenshots/after/
+          if-no-files-found: warn
+          retention-days: 14
