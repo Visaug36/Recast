@@ -80,6 +80,15 @@ jobs:
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
           pnpm verify:image-tools
 
+      # The same tools at the edges: one pixel, a 16,384-pixel line, 48 and
+      # 144 megapixels, CMYK, every EXIF turn, animation, damaged and
+      # misnamed files, the 100 MB limit, sizes typed wrong, a batch of sixty.
+      - name: Image tools at the edges
+        if: always()
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          pnpm verify:image-edges
+
       # An iPhone on WebKit and a Pixel on Chromium, each with its screen,
       # touch and user agent: both photo tools, the camera buttons, a corner
       # dragged by touch, the iOS memory warning, and the PDF tools.
