@@ -80,7 +80,8 @@ today, from the registry.
 ### The real-browser checks run in CI on every pull request
 
 `verify:images` drives Images to PDF in Chromium and fails on any request
-that leaves the origin, is not a GET, or carries a body. With `verify:browser`
+that leaves the origin, is anything but a GET or HEAD, or carries a body.
+Next.js checks routes with HEAD before prefetching them, which is a read. With `verify:browser`
 it runs in `.github/workflows/browser-checks.yml`.
 
 **Rejected:** routing around the development container's block on browser

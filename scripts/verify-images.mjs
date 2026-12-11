@@ -8,8 +8,8 @@
  * that it arrives here.
  *
  * Every request the page makes is recorded. The check fails if any of them
- * leaves this origin, carries a body, or asks for something the export does
- * not contain: photos are the most personal files Recast handles, so "they
+ * leaves this origin, is anything but a read (GET or HEAD), carries a body,
+ * or asks for something the export does not contain: photos are the most personal files Recast handles, so "they
  * stay in the tab" is asserted here rather than promised.
  */
 import { createServer } from 'node:http';
@@ -81,7 +81,10 @@ page.on('request', (request) => {
   const url = request.url();
   if (url.startsWith('data:') || url.startsWith('blob:')) return;
   if (!url.startsWith(origin)) offOrigin.push(`${request.method()} ${url}`);
-  if (request.method() !== 'GET') notGet.push(`${request.method()} ${url}`);
+  // Reads only. Next.js checks a route with HEAD before it prefetches it, and
+  // HEAD carries no body by definition, so it counts as a read.
+  if (!['GET', 'HEAD'].includes(request.method()))
+    notGet.push(`${request.method()} ${url}`);
   const body = request.postData();
   if (body && body.length > 0)
     uploads.push(`${request.method()} ${url} (${body.length} bytes)`);
@@ -178,7 +181,7 @@ try {
 
 const notFound = [...new Set(missing)];
 check('no request left this origin', offOrigin.length === 0, offOrigin.join(', '));
-check('every request was a GET', notGet.length === 0, notGet.join(', '));
+check('every request was a read (GET or HEAD)', notGet.length === 0, notGet.join(', '));
 check('no request carried a body', uploads.length === 0, uploads.join(', '));
 check('every asset was found', notFound.length === 0, notFound.slice(0, 5).join(', '));
 if (consoleErrors.length > 0)
