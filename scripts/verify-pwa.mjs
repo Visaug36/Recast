@@ -149,7 +149,9 @@ try {
 
   /* 3. Share to Recast ---------------------------------------------------- */
   const pdfBytes = [...readFileSync(join(fixtures, 'sample.pdf'))];
-  const postsBefore = server.requests.filter((r) => !r.startsWith('GET')).length;
+  const writes = () =>
+    server.requests.filter((r) => !r.startsWith('GET ') && !r.startsWith('HEAD '));
+  const writesBefore = writes().length;
   await page.evaluate(
     ({ action, bytes }) => {
       // The share sheet's request: a multipart form posted as a navigation.
@@ -186,7 +188,10 @@ try {
   check('the service worker answered the share, not a server', answeredBy === true);
   check(
     'the server received nothing but reads',
-    server.requests.filter((r) => !r.startsWith('GET')).length === postsBefore,
+    writes().length === writesBefore,
+    writes()
+      .slice(writesBefore, writesBefore + 3)
+      .join(', '),
   );
   const leftover = await page.evaluate(
     async () => (await (await caches.open('recast-shared')).keys()).length,
@@ -199,17 +204,22 @@ try {
     await page
       .getByText('Shared lease.pdf')
       .first()
-      .isVisible({ timeout: 15000 })
+      .waitFor({ timeout: 15000 })
+      .then(() => true)
       .catch(() => false),
   );
 
   /* 4. Open with Recast --------------------------------------------------- */
   await page.addInitScript(() => {
-    window.launchQueue = {
-      setConsumer(fn) {
-        window.__launch = fn;
+    // Chromium has its own launchQueue, and assigning over it does nothing.
+    Object.defineProperty(window, 'launchQueue', {
+      configurable: true,
+      value: {
+        setConsumer(fn) {
+          window.__launch = fn;
+        },
       },
-    };
+    });
   });
   await page.goto(`${base}/open/`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => typeof window.__launch === 'function');
@@ -227,7 +237,8 @@ try {
     await page
       .getByText('minutes.md')
       .first()
-      .isVisible({ timeout: 15000 })
+      .waitFor({ timeout: 15000 })
+      .then(() => true)
       .catch(() => false),
   );
 
@@ -291,7 +302,8 @@ try {
       (await page
         .getByRole('heading', { name: heading })
         .first()
-        .isVisible()
+        .waitFor({ timeout: 10000 })
+        .then(() => true)
         .catch(() => false));
     check(`offline: ${path} opens`, ok);
   }
