@@ -9,6 +9,7 @@ import type {
   ScanSettings,
 } from '@/lib/scan/types';
 import type { PdfInfo, PdfToolRequest, PdfToolResult } from '@/lib/pdf/types';
+import type { OcrRequest, OcrResult } from '@/lib/ocr/types';
 import { useJobs } from './store';
 
 /** A conversion that has not finished in this long is treated as wedged. */
@@ -78,6 +79,7 @@ interface Sink {
   pdf?: (result: PdfToolResult) => void;
   info?: (info: PdfInfo) => void;
   thumbs?: (thumbs: Blob[]) => void;
+  ocr?: (result: OcrResult) => void;
 }
 
 function storeSink(jobId: string): Sink {
@@ -141,6 +143,8 @@ function runOne(
         sink.info?.(event.data.info);
       } else if ('thumbs' in event.data) {
         sink.thumbs?.(event.data.thumbs);
+      } else if ('ocr' in event.data) {
+        sink.ocr?.(event.data.ocr);
       }
     };
 
@@ -420,6 +424,24 @@ export function pdfThumbnails(
   return queuePdf(
     { kind: 'pdf-thumbs', jobId: `pdft-${pdfToolCounter++}`, file, width, pages },
     (resolve) => ({ thumbs: (thumbs) => resolve({ thumbs }) }),
+    onProgress,
+  );
+}
+
+let ocrCounter = 0;
+
+/**
+ * Reads the text in photos, scans or PDFs. It waits its turn behind other PDF
+ * work, and reports each page as it goes, so a long scan is never mistaken for
+ * a stuck one.
+ */
+export function readText(
+  request: OcrRequest,
+  onProgress?: (progress: Progress) => void,
+): Promise<{ result: OcrResult } | { error: string }> {
+  return queuePdf(
+    { kind: 'ocr', jobId: `ocr-${ocrCounter++}`, request },
+    (resolve) => ({ ocr: (result) => resolve({ result }) }),
     onProgress,
   );
 }

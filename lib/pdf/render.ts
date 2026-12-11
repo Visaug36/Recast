@@ -79,6 +79,8 @@ export interface Renderer {
   render(index: number, scale: number): Promise<OffscreenCanvas>;
   /** The visible size of a page in points. */
   size(index: number): Promise<{ width: number; height: number }>;
+  /** The page's own text, as a reader would select it. */
+  text(index: number): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -116,6 +118,12 @@ export async function openRenderer(bytes: Uint8Array, name: string): Promise<Ren
       const page = await doc.getPage(index + 1);
       const viewport = page.getViewport({ scale: 1 });
       return { width: viewport.width, height: viewport.height };
+    },
+    async text(index) {
+      const page = await doc.getPage(index + 1);
+      const content = await page.getTextContent();
+      page.cleanup();
+      return content.items.map((item) => ('str' in item ? item.str : '')).join(' ');
     },
     async render(index, scale) {
       const page = await doc.getPage(index + 1);

@@ -52,6 +52,21 @@ export const SCAN_TO_PDF: Tool = {
 };
 
 /**
+ * Reading text from photos, scans and scanned PDFs. It belongs to Images and
+ * is listed in PDF as well, where someone with a scanned PDF looks for it;
+ * anything that counts tools counts it once.
+ */
+export const READ_TEXT: Tool = {
+  id: 'read-text',
+  name: 'Read text (OCR)',
+  href: '/w/images/read-text/',
+  icon: 'img',
+  blurb: 'Text from photos, scans and scanned PDFs, as text, a searchable PDF or Word.',
+  keywords:
+    'ocr text recognition extract copy searchable scanned scan photo picture tesseract editable word docx txt',
+};
+
+/**
  * The PDF workspace's tools, in the order its page lists them. Each has a page
  * at `/w/pdf/<id>/`, and its id is the tool's name in the worker.
  */
@@ -184,7 +199,7 @@ export const WORKSPACES: readonly Workspace[] = [
     name: 'PDF',
     formats: ['pdf'],
     icon: 'pdf',
-    tools: PDF_TOOLS,
+    tools: [...PDF_TOOLS, READ_TEXT],
     accent: { text: 'text-accent-pdf', border: 'border-accent-pdf', bg: 'bg-accent-pdf' },
   },
   {
@@ -192,7 +207,7 @@ export const WORKSPACES: readonly Workspace[] = [
     name: 'Images',
     formats: [],
     icon: 'img',
-    tools: [IMAGES_TO_PDF, SCAN_TO_PDF],
+    tools: [IMAGES_TO_PDF, SCAN_TO_PDF, READ_TEXT],
     accent: {
       text: 'text-accent-images',
       border: 'border-accent-images',
@@ -272,6 +287,24 @@ export const WORKSPACES: readonly Workspace[] = [
     },
   },
 ];
+
+/**
+ * Every tool once, in workspace order. A tool listed in two workspaces, such
+ * as Read text, is one tool, so this is what a count should use.
+ */
+export function allTools(): Tool[] {
+  const seen = new Map<string, Tool>();
+  for (const ws of WORKSPACES)
+    for (const tool of ws.tools) seen.set(tool.id, seen.get(tool.id) ?? tool);
+  return [...seen.values()];
+}
+
+/** The tools listed in more than one workspace. */
+export function sharedTools(): Tool[] {
+  return allTools().filter(
+    (tool) => WORKSPACES.filter((ws) => ws.tools.includes(tool)).length > 1,
+  );
+}
 
 export function workspace(id: string): Workspace | undefined {
   return WORKSPACES.find((w) => w.id === id);

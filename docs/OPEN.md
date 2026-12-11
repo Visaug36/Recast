@@ -34,6 +34,13 @@ Pixel, and checks a big PDF is warned about. A real phone would show how long
 a 100-page PDF takes to draw, and whether the 80 MB warning comes early
 enough.
 
+### Read a real photo and a long scan on a phone
+
+`verify:ocr` reads a drawn page on desktop Chromium and `verify:mobile` reads
+one on an iPhone (WebKit) and a Pixel. A real photo of a page on a desk, and a
+30-page scan on an iPhone, would show how long it takes there and whether the
+200 MB estimate warns early enough.
+
 ### Try a HEIC photo in Safari on a phone
 
 Images to PDF decodes HEIC with the browser's own decoder, in the worker. It
@@ -64,6 +71,23 @@ fares against the 16 MP read limit, and how a drag feels under a thumb.
 
 Open because of a decision, not an oversight. Each one names what would have to
 change.
+
+### Reading text is English only, and printed text only
+
+The reader loads one model, English. Other Latin-script languages read with
+accents missing or wrong, and handwriting reads poorly, which the confidence
+figure and its warning usually show. More languages would be a model each,
+1 to 4 MB, fetched on choice; right-to-left scripts would also need the bidi
+work below before a searchable PDF could hold them.
+
+**What would change it:** someone asking for a language, then a language
+picker and that model's licence checked.
+
+### A searchable PDF's text is Western European letters only
+
+The hidden layer uses Helvetica, a standard PDF font, so a character outside
+its set is left out of the layer (the text output keeps it). With English
+only, that is rare: curly quotes and dashes are in the set.
 
 ### PDF text tools take Western European letters only
 
@@ -108,8 +132,9 @@ false pages. Worth doing if people often drag corners.
 
 ### Right-to-left has no PDF path
 
-Arabic and Hebrew are reported, not rendered. fontkit can shape Arabic, but
-nothing in the stack implements the Unicode bidirectional algorithm.
+Arabic and Hebrew are reported, not rendered, and Read text does not read
+them (Stage D is English only). fontkit can shape Arabic, but nothing in the
+stack implements the Unicode bidirectional algorithm.
 
 **Why it stays open:** a bidi bug looks entirely correct to anyone who does not
 read the script. This is the one failure mode Recast cannot self-verify.

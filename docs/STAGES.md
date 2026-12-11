@@ -11,6 +11,41 @@ would be two places to keep true, and the numbers below are the link.
 
 ---
 
+## Stage D (v2) — Read text (OCR) · 11 Dec
+
+**Shipped.** Read text, listed in both the PDF and Images workspaces and
+counted once. A photo, a scan or a scanned PDF becomes English text to check,
+edit and copy, a searchable PDF (the same pages with the text laid invisibly
+over them, so search and selection work in any PDF reader), or a Word
+document with a paragraph for each block. A confidence figure shows on every
+result, per page when there are several, and a page the reader was unsure of
+gets a warning to check it against the original. Pages that already have text
+are kept as they are. The engine is Tesseract compiled to WebAssembly, with
+the English model, about 6 MB fetched from Recast's own site the first time and
+kept for the rest of the visit. Progress shows the download, then the page and
+how far through it the reader is. The home page now counts tools and says the
+reader is the third thing fetched while you work. Two new dependencies,
+tesseract.js-core and the English model.
+
+Shipped with it, the ebook stall fix: a long Markdown book made into a PDF
+went quiet for over a minute while the PDF was laid out and was stopped as
+stuck. pdfmake now reports each page it lays out, and a loop that stripped
+markers forever on one input stops when the text stops shrinking.
+
+**Broke.** Nothing that shipped. In development: the hidden text read back
+scrambled ("the The brown fox"), because each word sat on its own box and
+words with descenders sat lower; every word on a line now shares the line's
+baseline and size. pdf.js then joined words at a gap ("Friday,12"), fixed by
+stretching each word with its space to reach the next word. Recast's own PDF
+reader had the same gap blind spot and now adds a space where words are
+apart. On a page with /Rotate 90 the text layer first lay sideways.
+
+**Taught.** Read the hidden layer back the way a person's PDF reader does,
+with pdf.js, not by checking that operators were written. Every bug above
+looked fine in the file and wrong in the reader.
+
+---
+
 ## Stage C (v2) — The PDF workspace · 11 Dec
 
 **Shipped.** Fourteen PDF tools, each at its own page under `/w/pdf/`:

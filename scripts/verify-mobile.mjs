@@ -1,5 +1,5 @@
 /**
- * Images to PDF, Scan to PDF and the PDF tools on phones: an iPhone on WebKit (Safari's
+ * Images to PDF, Scan to PDF, Read text and the PDF tools on phones: an iPhone on WebKit (Safari's
  * engine, which every iOS browser uses) and a Pixel on Chromium (Chrome on
  * Android), each with the phone's screen, touch and user agent.
  *
@@ -7,7 +7,7 @@
  * phone half of "works on mobile Safari and Chrome Android". It checks the
  * pages fit the screen, the camera buttons open a chooser that asks for the
  * back camera, both tools make a PDF that reads back, a scan's corners are
- * found and can be dragged, a PDF can be organized and redacted with the
+ * found and can be dragged, a photo's text is read by the real engine, a PDF can be organized and redacted with the
  * page drawn on the phone's screen, and, on the iPhone, that a batch of
  * photos or a PDF too big for an iOS tab is warned about before it is made. The network is watched the
  * whole time, as in the other checks.
@@ -22,6 +22,7 @@ import { PDFDocument } from 'pdf-lib';
 import { chromium, devices, webkit } from 'playwright';
 import { SECRET, SECRET_BOX, bigPdf, letterPdf, pageTexts } from './pdf-scene.mjs';
 import { TRUE_CORNERS, drawPhoto } from './scan-scene.mjs';
+import { drawPage, found } from './ocr-scene.mjs';
 import { checker, root, serve, watchNetwork } from './static-server.mjs';
 
 const fixtures = join(root, 'test', 'fixtures');
@@ -97,6 +98,7 @@ for (const phone of PHONES) {
       '/w/images/',
       '/w/images/to-pdf/',
       '/w/images/scan/',
+      '/w/images/read-text/',
       '/w/pdf/',
       '/w/pdf/organize/',
       '/w/pdf/redact/',
@@ -231,7 +233,26 @@ for (const phone of PHONES) {
       scanPdf.name,
     );
 
-    // 4. A PDF organized on the phone: a page removed with a tap.
+    // 4. Read text on the phone: the real engine, from the chooser a tap opens.
+    await page.goto(`${base}/w/images/read-text/`, { waitUntil: 'networkidle' });
+    const reading = await choose(page, 'Choose files', [
+      { name: 'letter.png', mimeType: 'image/png', buffer: await drawPage(page) },
+    ]);
+    check(
+      tag('Read text takes photos and PDFs, several at once'),
+      reading.multiple && /pdf/.test(reading.accept ?? ''),
+    );
+    await page.getByRole('button', { name: 'Read the text' }).tap();
+    await page.getByText(/ is ready\.$/).waitFor({ timeout: 240000 });
+    const read = await page.getByLabel('The text, to check and edit').inputValue();
+    check(
+      tag('Read text reads a photo word for word'),
+      found(read) === 1,
+      `${Math.round(found(read) * 100)}% of words`,
+    );
+    check(tag('Read text fits the screen with its result'), await fits(page));
+
+    // 5. A PDF organized on the phone: a page removed with a tap.
     await page.goto(`${base}/w/pdf/organize/`, { waitUntil: 'networkidle' });
     await page.locator('input[type=file]').setInputFiles(asPdf(letter));
     await page.getByRole('button', { name: 'Remove page 2' }).tap();
@@ -240,7 +261,7 @@ for (const phone of PHONES) {
     const organized = await readPdf(page, page.getByRole('button', { name: 'Download' }));
     check(tag('Organize makes a PDF without the removed page'), organized.pages === 2);
 
-    // 5. Redaction on the phone: the box drawn over the account number.
+    // 6. Redaction on the phone: the box drawn over the account number.
     await page.goto(`${base}/w/pdf/redact/`, { waitUntil: 'networkidle' });
     await page.locator('input[type=file]').setInputFiles(asPdf(letter));
     const sheet = page.locator('[data-box-stage]');
@@ -270,7 +291,7 @@ for (const phone of PHONES) {
       texts.length === 3 && texts.every((t) => !t.includes(digits)),
     );
 
-    // 6. iPhone only: a batch too big for an iOS tab is warned about first.
+    // 7. iPhone only: a batch too big for an iOS tab is warned about first.
     if (phone.ios) {
       await page.goto(`${base}/w/images/to-pdf/`, { waitUntil: 'networkidle' });
       // One 25-megapixel photo of noise, which JPEG cannot shrink, added four

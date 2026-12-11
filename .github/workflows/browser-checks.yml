@@ -2,9 +2,10 @@
 #
 # These drive the built site in Chromium: every conversion pair through the
 # interface (verify:browser), Images to PDF with the network watched
-# (verify:images), Scan to PDF the same way (verify:scan), and every PDF
-# tool with its output read back (verify:pdf). All four fail if any request
-# leaves the origin or carries a body. They run here rather than only locally because a development
+# (verify:images), Scan to PDF the same way (verify:scan), every PDF tool
+# with its output read back (verify:pdf), and Read text on a photo and a
+# scanned PDF (verify:ocr). All five fail if any request leaves the origin or
+# carries a body. They run here rather than only locally because a development
 # container may not be able to download a browser, and a check that only runs
 # where it happens to be possible is one nobody can rely on.
 name: Browser checks
@@ -62,6 +63,14 @@ jobs:
         run: |
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
           pnpm verify:pdf
+
+      # Read text (OCR): the real engine and English model, fetched from this
+      # site, on a photo and a scanned PDF, with all three results read back.
+      - name: Read text with the network watched
+        if: always()
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          pnpm verify:ocr
 
       # An iPhone on WebKit and a Pixel on Chromium, each with its screen,
       # touch and user agent: both photo tools, the camera buttons, a corner

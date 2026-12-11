@@ -28,3 +28,17 @@ declare module 'pdfmake/build/fonts/Roboto' {
   };
   export default fontContainer;
 }
+
+/**
+ * Tesseract's Emscripten builds are CommonJS with no types. Each exports one
+ * factory; `lib/ocr/reader.ts` declares the few calls Recast makes on what it
+ * builds.
+ */
+declare module 'tesseract.js-core/tesseract-core-simd-lstm.js' {
+  const factory: (options?: Record<string, unknown>) => Promise<unknown>;
+  export default factory;
+}
+declare module 'tesseract.js-core/tesseract-core-lstm.js' {
+  const factory: (options?: Record<string, unknown>) => Promise<unknown>;
+  export default factory;
+}

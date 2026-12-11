@@ -34,6 +34,8 @@ export function paletteItems(): PaletteItem[] {
       keywords: ws.formats.join(' '),
     });
     for (const tool of ws.tools) {
+      // A tool in two workspaces is listed once, under the first.
+      if (items.some((item) => item.id === tool.id)) continue;
       items.push({
         id: tool.id,
         name: tool.name,

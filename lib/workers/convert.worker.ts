@@ -15,6 +15,7 @@ import type {
   ScanSettings,
 } from '@/lib/scan/types';
 import type { PdfInfo, PdfToolRequest, PdfToolResult } from '@/lib/pdf/types';
+import type { OcrRequest, OcrResult } from '@/lib/ocr/types';
 
 installPolyfills();
 
@@ -98,8 +99,16 @@ export interface PdfThumbsRequest {
   pages?: number[];
 }
 
+/** Reading text: photos, scans or PDFs into text, a searchable PDF or Word. */
+export interface OcrWorkerRequest {
+  kind: 'ocr';
+  jobId: string;
+  request: OcrRequest;
+}
+
 export type WorkerRequest =
   | ConvertRequest
+  | OcrWorkerRequest
   | PdfToolWorkerRequest
   | PdfInfoRequest
   | PdfThumbsRequest
@@ -116,6 +125,7 @@ export type ConvertResponse =
   | { jobId: string; pdf: PdfToolResult }
   | { jobId: string; info: PdfInfo }
   | { jobId: string; thumbs: Blob[] }
+  | { jobId: string; ocr: OcrResult }
   | { jobId: string; error: string }
   | { jobId: string; progress: Progress }
   | { jobId: string; detected: Format | undefined; expanded?: number };
@@ -174,6 +184,11 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     request.kind === 'scan-pdf'
   ) {
     await scan(request, reply);
+    return;
+  }
+
+  if (request.kind === 'ocr') {
+    await ocr(request, reply);
     return;
   }
 
@@ -414,6 +429,56 @@ async function pdfWorkspace(
         cause instanceof shared.RecastError
           ? cause.message
           : 'Recast could not finish this. The file may be damaged, or too large for this browser. The console has the details.',
+    });
+  }
+}
+
+/**
+ * Reading text. Tesseract and its model are only fetched by someone who runs
+ * it: about 3 MB of WebAssembly and 3 MB of English, from Recast itself.
+ */
+async function ocr(request: OcrWorkerRequest, reply: (message: ConvertResponse) => void) {
+  const { jobId } = request;
+  let shared: typeof import('@/lib/registry/shared');
+  let engine: typeof import('@/lib/ocr/engine');
+  let browser: typeof import('@/lib/ocr/browser');
+  let images: typeof import('@/lib/images/engine');
+  try {
+    [shared, engine, browser, images] = await Promise.all([
+      import('@/lib/registry/shared'),
+      import('@/lib/ocr/engine'),
+      import('@/lib/ocr/browser'),
+      import('@/lib/images/engine'),
+    ]);
+  } catch (cause) {
+    console.error('[recast] ocr engine failed to load', cause);
+    reply({
+      jobId,
+      error: 'The text reader did not load. Reload the page and try again.',
+    });
+    return;
+  }
+  try {
+    const result = await engine.runOcr(
+      request.request,
+      browser.browserOcrDeps,
+      throttled((progress) => reply({ jobId, progress })),
+    );
+    reply({ jobId, ocr: result });
+  } catch (cause) {
+    console.error(
+      '[recast] ocr failed',
+      cause,
+      cause instanceof Error && cause.cause !== undefined ? cause.cause : '',
+    );
+    reply({
+      jobId,
+      error:
+        cause instanceof shared.RecastError
+          ? cause.message
+          : cause instanceof images.ImageDecodeError
+            ? `Recast could not open ${cause.filename}. The photo may be damaged, or in a format this browser cannot decode. HEIC photos open in Safari only.`
+            : 'Recast could not read the text. Try fewer or smaller pages, and if it happens again, the console has the details.',
     });
   }
 }

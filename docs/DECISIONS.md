@@ -10,6 +10,79 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 
 ---
 
+## 2026-12-11 — Recast 2, Stage D: reading text
+
+### Tesseract's core is used directly, not tesseract.js
+
+`tesseract.js-core` 7.0.0 (Apache-2.0), the Emscripten build of Tesseract 5.
+tesseract.js wraps it with its own worker and, by default, fetches the core
+and the language data from a CDN; turning that off means overriding every
+path anyway. Recast already has a worker, so it loads the core there with
+`locateFile` pointing at our own copy of the `.wasm`, and drives the API
+itself (Init, SetImageFile, Recognize, GetJSONText). The SIMD build is used
+where the browser validates SIMD, the plain one elsewhere. Both are copied
+beside the worker at build time.
+
+**Rejected:** tesseract.js (another worker inside ours, and CDN defaults that
+one missed option would turn back on), and any hosted OCR API (the file would
+leave the tab).
+
+### English only, from the `best_int` model
+
+`@tesseract.js-data/eng` 1.0.0 (MIT package; the model is Google's tessdata,
+Apache-2.0), file `4.0.0_best_int/eng.traineddata.gz`. `best_int` is the
+accurate LSTM model quantised to integers: 2.95 MB gzipped against about
+12 MB for `best`, and about as accurate on printed text. It is fetched as
+gzip and unpacked with the browser's own `DecompressionStream`, so no gzip
+library ships. Only English, as the stage asks; right-to-left stays out (see
+`OPEN.md`). `OCR_DOWNLOAD_MB` is what the page says the first reading costs,
+and a test sums the real files so it cannot drift.
+
+### A page that already has text is kept, not read
+
+A PDF page with selectable text (20 characters or more) is copied unchanged
+into a searchable PDF and its own text is used, with a `note` saying so.
+Reading it again would replace exact text with a guess. For text and Word,
+its text is taken as it is.
+
+### The invisible layer: one baseline per line, each word stretched to the next
+
+The searchable PDF keeps the page as it was and draws the text over it in
+render mode 3 (invisible), in Helvetica. Each line uses one size, from
+Tesseract's baseline to the top of the line, and one baseline; a line within
+half a degree of level is set level. Each word with its trailing space is
+scaled horizontally (Tz) to reach the next word's left edge, so readers see
+the gap as a space and selection covers the word on the page. The layer
+follows `/Rotate` and the page's crop box through `visibleFrame`. A photo
+becomes a page with its long side 842 pt (A4's), in its own proportions.
+
+**Rejected:** placing each word on its own box (scrambles reading order) and
+a single text run per line (selection and search highlights drift).
+
+### Confidence is shown, and below 70 it is a warning
+
+Tesseract's word confidences, averaged by word count across all pages, show
+on every result. Under 70, a `changed` warning names the file and says some
+words may be wrong. 70 is where clean prints sit comfortably above and
+blurred or low-resolution pages fall below in the tests (a page drawn at 40
+DPI reads in the 40s).
+
+### Memory: 200 MB for the reader, warned about first
+
+Measured in Node, Tesseract holds about 180 MB after reading a 2550 by 3300
+page. `ocrCaution` adds that to a page canvas and four times the files, and
+warns before reading when that passes what the browser looks able to spare,
+or what an iPhone tab is assumed to have.
+
+### Recast's PDF reader adds a space where words are apart
+
+`readPdf` (PDF to text and the formats after it) joined words that a PDF
+places apart without a space character, as Tesseract-made PDFs and many
+others do. It now adds a space when the gap is more than 0.15 of the font
+size and neither side already has one.
+
+---
+
 ## 2026-12-11 — Recast 2, Stage C: the PDF workspace
 
 ### Code stays MIT-compatible; font and data files may carry a font exception

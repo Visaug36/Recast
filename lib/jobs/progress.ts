@@ -24,6 +24,7 @@ export function describeProgress(progress: Progress | undefined, to: Format): st
 
 function describePhase(progress: Progress, to: Format): string {
   if (progress.phase === 'writing') return `Writing the .${to}`;
+  if (progress.phase === 'preparing') return 'Getting ready';
 
   const { unit, done, total } = progress;
   if (!unit || !done || !total) return 'Reading the file';

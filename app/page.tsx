@@ -19,7 +19,8 @@ import { useJobs } from '@/lib/jobs/store';
 import { parseRecent, recentRaw } from '@/lib/recent';
 import { FORMATS } from '@/lib/registry';
 import { totals } from '@/lib/registry/matrix';
-import { IMAGES_TO_PDF, WORKSPACES, hrefOf, summary } from '@/lib/workspaces';
+import { OCR_DOWNLOAD_MB } from '@/lib/ocr/types';
+import { IMAGES_TO_PDF, WORKSPACES, allTools, hrefOf, summary } from '@/lib/workspaces';
 
 const FORMAT_LINE = FORMATS.map((f) => `.${f}`).join(' ');
 
@@ -106,6 +107,7 @@ export default function Home() {
                 {[
                   [String(counts.formats), 'formats'],
                   [String(counts.pairs), 'pairs'],
+                  [String(allTools().length), 'tools'],
                   ['0', 'uploads'],
                 ].map(([value, label]) => (
                   <li key={label} className="flex items-baseline gap-2">
@@ -304,11 +306,12 @@ export default function Home() {
                 says which pairs those are and why.
               </p>
               <p className="mt-2.5 text-prose text-ink">
-                Two things are still fetched while you work, both from this site: the
-                engine for a pair the first time you convert with it, and a Chinese or
-                Japanese font the first time a document needs one. Everything else is
-                already in the page, which is why the request count at the top of this
-                page stays at zero.
+                Three things are still fetched while you work, all from this site: the
+                engine for a pair the first time you convert with it, a Chinese or
+                Japanese font the first time a document needs one, and the English text
+                reader, about {OCR_DOWNLOAD_MB} MB, the first time you read text from a
+                photo or scan. Everything else is already in the page, which is why the
+                request count at the top of this page stays at zero.
               </p>
               <a
                 href={REPO_URL}

@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { OCR_DOWNLOAD_MB } from '@/lib/ocr/types';
+import { allTools } from '@/lib/workspaces';
 import { fixture } from '@/test/fixtures';
 import { useJobs } from '@/lib/jobs/store';
 import { resetWorker } from '@/lib/jobs/runner';
@@ -73,6 +75,13 @@ describe('the screen', () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText('uploads')).toBeInTheDocument();
+    // Counted once though Read text is listed in two workspaces.
+    expect(screen.getByText('tools').previousElementSibling).toHaveTextContent(
+      String(allTools().length),
+    );
+    expect(document.getElementById('about')).toHaveTextContent(
+      `the English text reader, about ${OCR_DOWNLOAD_MB} MB`,
+    );
     expect(screen.getByRole('heading', { name: 'Just convert' })).toBeInTheDocument();
     // Derived from the registry, so it cannot fall behind the format list.
     expect(screen.getByText(/^\.pdf \.docx \.odt /).textContent).toMatch(/\.csv \.json$/);
@@ -87,7 +96,7 @@ describe('the screen', () => {
       .filter((href) => href?.startsWith('/w/'));
     expect(hrefs).toHaveLength(8);
     // The build adds the trailing slash (`trailingSlash: true`); tests run without it.
-    // Images has two tools now, so its tile opens the workspace that lists them.
+    // Images has three tools now, so its tile opens the workspace that lists them.
     expect(hrefs.map((h) => h!.replace(/\/$/, ''))).toContain('/w/images');
   });
 

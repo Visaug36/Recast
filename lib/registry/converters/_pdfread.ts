@@ -2,6 +2,9 @@ import { describeFailure, fail, lost, readArrayBuffer } from '../shared';
 import type { ProgressFn, Warning } from '../types';
 import type { Block } from './_md';
 
+/** A gap wider than this share of the type size between two runs is a space. */
+const WORD_GAP = 0.15;
+
 export interface PdfLine {
   text: string;
   /** Transformed glyph height, used to guess headings. */
@@ -105,7 +108,7 @@ export async function readPdf(input: File, onProgress?: ProgressFn): Promise<Pdf
     const content = await page.getTextContent();
 
     // Group glyph runs into visual lines by their baseline.
-    const byBaseline = new Map<number, { text: string; size: number }>();
+    const byBaseline = new Map<number, { text: string; size: number; end?: number }>();
 
     for (const item of content.items) {
       if (!('str' in item) || typeof item.str !== 'string') continue;
@@ -115,13 +118,25 @@ export async function readPdf(input: File, onProgress?: ProgressFn): Promise<Pdf
       const transform = item.transform as number[];
       const y = Math.round((transform[5] ?? 0) * 2) / 2;
       const size = Math.abs(transform[3] ?? transform[0] ?? 10);
+      // Where a level run ends, so the next one on the line can tell whether
+      // a gap separates them. Turned text has no meaningful x order here.
+      const level = !transform[1] && !transform[2];
+      const x = transform[4] ?? 0;
+      const end = level && typeof item.width === 'number' ? x + item.width : undefined;
 
       const existing = byBaseline.get(y);
       if (existing) {
+        // Two runs with a visible gap between them are two words, even when
+        // the file carries no space for it: PDFs written word by word, such as
+        // the ones a text reader makes from a scan, often do not.
+        const gap = level && existing.end !== undefined ? x - existing.end : 0;
+        const spaced = /\s$/.test(existing.text) || /^\s/.test(str);
+        if (!spaced && gap > size * WORD_GAP) existing.text += ' ';
         existing.text += str;
         existing.size = Math.max(existing.size, size);
+        existing.end = end;
       } else {
-        byBaseline.set(y, { text: str, size });
+        byBaseline.set(y, { text: str, size, end });
       }
     }
 
