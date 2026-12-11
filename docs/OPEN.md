@@ -117,20 +117,6 @@ read the script. This is the one failure mode Recast cannot self-verify.
 **What would change it:** a UAX #9 implementation _and_ someone who reads the
 script to check the output. The second is the binding constraint.
 
-### x2t: build size unmeasured, licence undecided
-
-The write-up is at `docs/x2t-spike.md` on branch `spike/x2t-wasm`.
-
-**Why it stays open:** two blockers. The build needs Docker and roughly 20 GB, so
-the `.wasm` size is unknown and a figure from memory would be worse than none.
-And CryptPad's vendored ONLYOFFICE core is **AGPL-3.0**, which would reach Recast's
-own source — the only irreversible part of adopting it.
-
-**What would change it:** one afternoon with Docker for the numbers, then your
-answer on the licence. If the licence is unacceptable this is a _reject_, and the
-refused pairs stay honestly unsupported, which is already how the interface
-explains itself.
-
 ### Merged table cells flatten, and the layout does not survive
 
 A cell spanning two columns becomes one cell in a plain grid. The text survives

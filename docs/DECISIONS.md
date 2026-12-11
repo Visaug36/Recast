@@ -12,6 +12,20 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 
 ## 2026-12-11 — Recast 2, Stage C: the PDF workspace
 
+### Code stays MIT-compatible; font and data files may carry a font exception
+
+Naram narrowed the licence rule on 2026-12-11. Every library and every line of
+code Recast ships, in the page or the worker, must still be MIT-compatible, so
+no GPL, LGPL or AGPL code. Fonts and other files that are only data, never run,
+may come under the GPL with a font exception or a similar licence, provided
+they are served unchanged as separate files beside their licence and listed in
+this file with it. Today that is pdf.js's Liberation fonts (below).
+
+**Rejected:** dropping the rule entirely, which would let GPL or AGPL code in
+and pull all of Recast off MIT. That settles x2t: CryptPad's ONLYOFFICE core is
+AGPL-3.0 code, so it is rejected on licence, and the pairs it would have added
+stay honestly unsupported (`docs/x2t-spike.md` on branch `spike/x2t-wasm`).
+
 ### Redaction redraws the page as a picture
 
 A black box drawn over text leaves the text in the file, where copy and paste
@@ -51,7 +65,7 @@ with their licence files: the Foxit fonts (BSD-style), the Liberation fonts
 (BSD-style, Apache-2.0 and MIT). QuickJS, which pdf.js uses only for form
 scripts, is not copied.
 
-### The Liberation fonts stay, as a licence exception
+### The Liberation fonts stay, under the font-file rule
 
 Naram chose on 2026-12-11 to keep pdf.js's Liberation fonts. Without them, a
 PDF that names Helvetica or Arial but does not embed it draws in a substitute
@@ -61,7 +75,7 @@ documents falling under the GPL. They are served unchanged as separate files,
 beside `LICENSE_LIBERATION`, and are not compiled into Recast's MIT code; they
 add about 570 KB to the site and download only when a PDF needs them.
 
-**Rejected:** leaving them out to keep every shipped file MIT-compatible, which
+**Rejected:** leaving them out to keep every shipped file MIT-licensed, which
 trades the look of a common kind of PDF for a stricter licence line.
 
 ### Compression re-encodes pictures, and only safe ones
@@ -158,7 +172,8 @@ on every dark one), still a step quieter than `secondary` in both.
 
 ### Recast is MIT licensed, and every new dependency says its licence here
 
-Copyright (c) 2026 Naram Nadim Awar. A dependency must be MIT-compatible.
+Copyright (c) 2026 Naram Nadim Awar. A dependency must be MIT-compatible (narrowed
+in Stage C: font and data files may carry a font exception; see above).
 Added in this stage, as `pnpm licenses` reports them:
 
 | Package                 | Version | Licence      | Why                             |

@@ -785,5 +785,7 @@ writes it down, and `test/tokens.test.ts` fails if those two disagree.
 ## Licence
 
 Recast is released under the [MIT licence](LICENSE). Copyright (c) 2026 Naram
-Nadim Awar. Every library it ships is MIT-compatible; `docs/DECISIONS.md` lists each
-one added since the licence was set, with its own licence.
+Nadim Awar. Every library and every line of code it ships is MIT-compatible. A few
+font files, pdf.js's Liberation fonts, come unchanged under GPL-2.0 with a font
+exception, beside their licence. `docs/DECISIONS.md` lists each dependency and data
+file added since the licence was set, with its own licence.
