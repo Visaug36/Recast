@@ -1,8 +1,9 @@
 # Runs the real-browser checks on every pull request.
 #
 # These drive the built site in Chromium: every conversion pair through the
-# interface (verify:browser), and Images to PDF with the network watched
-# (verify:images). Both fail if any request leaves the origin or carries a
+# interface (verify:browser), Images to PDF with the network watched
+# (verify:images), and Scan to PDF the same way (verify:scan). All three fail
+# if any request leaves the origin or carries a
 # body. They run here rather than only locally because a development
 # container may not be able to download a browser, and a check that only runs
 # where it happens to be possible is one nobody can rely on.
@@ -49,6 +50,11 @@ jobs:
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
           pnpm verify:images
 
+      - name: Scan to PDF with the network watched
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          pnpm verify:scan
+
       # After-screenshots of the stage, light and dark, desktop and phone
       # width, for the pull request. Uploaded even when a check above failed,
       # because a picture of the failure is the fastest way to read it.
@@ -56,6 +62,9 @@ jobs:
         if: always()
         run: |
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          # The folder is named for the stage branch: v2/stage-b saves to stage-b.
+          branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          export STAGE="${branch#v2/}"
           pnpm screenshots
 
       - uses: actions/upload-artifact@v7
