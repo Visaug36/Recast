@@ -339,14 +339,13 @@ try {
 
   // A PDF tool.
   await page.goto(`${base}/w/pdf/merge/`);
-  await page.locator('input[type=file]').setInputFiles([
-    join(fixtures, 'sample.pdf'),
-    {
-      name: 'second.pdf',
+  await page.locator('input[type=file]').setInputFiles(
+    ['first.pdf', 'second.pdf'].map((name) => ({
+      name,
       mimeType: 'application/pdf',
       buffer: readFileSync(join(fixtures, 'sample.pdf')),
-    },
-  ]);
+    })),
+  );
   await page.getByRole('button', { name: 'Merge 2 PDFs' }).click();
   const merged = await page
     .getByRole('button', { name: /^Download/ })
