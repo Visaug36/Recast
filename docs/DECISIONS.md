@@ -51,6 +51,19 @@ with their licence files: the Foxit fonts (BSD-style), the Liberation fonts
 (BSD-style, Apache-2.0 and MIT). QuickJS, which pdf.js uses only for form
 scripts, is not copied.
 
+### The Liberation fonts stay, as a licence exception
+
+Naram chose on 2026-12-11 to keep pdf.js's Liberation fonts. Without them, a
+PDF that names Helvetica or Arial but does not embed it draws in a substitute
+sans serif, so previews and pictures stop looking like the original. They are
+GPL-2.0 with a font exception, which lets documents use them without the
+documents falling under the GPL. They are served unchanged as separate files,
+beside `LICENSE_LIBERATION`, and are not compiled into Recast's MIT code; they
+add about 570 KB to the site and download only when a PDF needs them.
+
+**Rejected:** leaving them out to keep every shipped file MIT-compatible, which
+trades the look of a common kind of PDF for a stricter licence line.
+
 ### Compression re-encodes pictures, and only safe ones
 
 Text and vector art are already small, so the levels set a picture's longest

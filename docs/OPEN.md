@@ -27,16 +27,6 @@ It matters because iOS does not throw when a tab runs out of memory; it kills th
 tab. There is no error to catch and nothing to report, which is why the check is
 a pre-flight rather than a recovery.
 
-### Decide on pdf.js's Liberation fonts
-
-The PDF tools serve pdf.js's standard fonts from our origin. The Foxit fonts
-are BSD-style; the Liberation fonts, which pdf.js draws Helvetica and Arial
-with, are GPL-2.0 with a font exception. They are served unchanged, as
-separate files with their licence, and are not part of Recast's code, but the
-licence is not MIT. If that is not acceptable, they can be left out: pages
-that use a font they do not embed would then draw with the browser's own sans
-serif, and `verify:pdf` would need to show that still reads.
-
 ### Redact and sign a long PDF on a phone
 
 `verify:mobile` organizes and redacts a three-page PDF as an iPhone and a
