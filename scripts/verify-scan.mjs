@@ -179,11 +179,24 @@ try {
     .waitFor({ timeout: 30000 });
   check('the flattened preview is drawn', true);
 
-  // 5. Every look, then Document on every page.
-  for (const look of ['Original', 'Grayscale', 'Enhance', 'Document']) {
+  // 5. Every look, ending on Enhance, then Enhance on every page. Both pages
+  // start on Document, so the button is only enabled once the looks differ.
+  const allPages = page.getByRole('button', { name: 'Use this look on every page' });
+  check(
+    'one look everywhere is off while every page matches',
+    await allPages.isDisabled(),
+  );
+  for (const look of ['Original', 'Grayscale', 'Document', 'Enhance']) {
     await page.getByRole('radio', { name: look, exact: true }).click();
   }
-  await page.getByRole('button', { name: 'Use this look on every page' }).click();
+  await allPages.click();
+  await page.getByRole('button', { name: /^Page 2, desk\.jpg/ }).click();
+  check(
+    'the other page takes the same look',
+    (await page
+      .getByRole('radio', { name: 'Enhance', exact: true })
+      .getAttribute('aria-checked')) === 'true',
+  );
   await page.getByRole('radio', { name: 'Letter', exact: true }).click();
 
   // 6. The PDF, read back.
