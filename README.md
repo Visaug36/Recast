@@ -21,6 +21,17 @@ Original, Grayscale, Document (black ink on white, shadows gone) and Enhance
 one PDF on A4 or Letter. Like everything else here, the photos never leave the
 tab.
 
+**The PDF workspace** has 14 tools for working on a PDF rather than turning it
+into something else: organize pages (reorder, turn, remove, extract, add blank
+pages), merge, split (by ranges, every N pages or every page), compress with
+the sizes before and after, PDF to JPG or PNG at 72, 150 or 300 DPI, page
+numbers with a header, footer and text or picture watermark, crop, sign (draw,
+type or upload a signature, then place it), fill and flatten forms, redact,
+edit or remove the document's details, add a password, remove a known
+password, and compare the text of two PDFs. Redaction removes, rather than
+covers: a page with a redaction is redrawn as a picture with the black boxes
+burned in, so the hidden words are in neither the page's text nor the file.
+
 ## The constraint
 
 **Every conversion runs client-side. No file is ever uploaded anywhere.**
@@ -85,11 +96,12 @@ pnpm analyze         # bundle analyzer
 pnpm verify:browser  # run every converter through the real UI in Chromium
 pnpm verify:images   # Images to PDF in Chromium, failing on any upload
 pnpm verify:scan     # Scan to PDF in Chromium, failing on any upload
-pnpm verify:mobile   # both photo tools as an iPhone (WebKit) and a Pixel (Chromium)
+pnpm verify:pdf      # all 14 PDF tools, each download read back, failing on any upload
+pnpm verify:mobile   # photo and PDF tools as an iPhone (WebKit) and a Pixel (Chromium)
 pnpm verify:a11y     # Tab, focus rings, names, AA contrast and reduced motion
 ```
 
-All five browser checks also run on every pull request, in
+All six browser checks also run on every pull request, in
 `.github/workflows/browser-checks.yml`.
 
 `pnpm verify:browser` is the one that matters most. It serves the built export
@@ -682,6 +694,7 @@ app/
   w/[workspace]/      One static page per workspace
   w/images/to-pdf/    Images to PDF
   w/images/scan/      Scan to PDF
+  w/pdf/[tool]/       One static page for each of the 14 PDF tools
   matrix/             Every pair and refusal, counted from the registry
   globals.css         Design tokens and motion
 components/
@@ -693,11 +706,13 @@ components/
   CommandPalette.tsx  Ctrl or Cmd with K, loaded on first use
   images/             The Images to PDF screen: crop stage, page strip
   scan/               The Scan to PDF screen: corner stage, looks, pages
+  pdf/                The PDF tools: page grid, box editor, signature pad, panels
 lib/
   registry/           The converter table and its contract
   workspaces.ts       The eight workspaces and their tools
   images/             Images to PDF: detection, EXIF, geometry, layout, engine
   scan/               Scan to PDF: edge finding, flattening, looks, engine
+  pdf/                The PDF tools' engine: pdf-lib, pdf.js and qpdf
   jobs/               Zustand store, job types, the sequential runner
   files/              Byte detection, memory pre-flight and downloads
 ```
@@ -718,6 +733,14 @@ dependency,
 rather than pulling in OpenCV's several-megabyte WebAssembly build. Finding the
 edges and drawing a preview load about 10 KB in the worker; the PDF writer loads
 only when a PDF is made.
+
+**The PDF tools** live in `lib/pdf/` and run in the same worker and the same
+line. pdf-lib edits the file; pdf.js draws pages for thumbnails, previews,
+PDF to images and redaction; qpdf, compiled to
+WebAssembly, adds and removes passwords. pdf.js's fonts and wasm and qpdf's
+wasm are copied beside the worker at build time and served from Recast's own
+origin. A PDF big enough to risk a phone's tab gets a warning before the tool
+starts (`pdfCaution` in `lib/files/capacity.ts`).
 
 **Conversions run in a Web Worker**, one at a time, serialised through a promise
 chain in `lib/jobs/runner.ts`. The page stays interactive while a large file is

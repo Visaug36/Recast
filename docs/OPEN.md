@@ -27,6 +27,23 @@ It matters because iOS does not throw when a tab runs out of memory; it kills th
 tab. There is no error to catch and nothing to report, which is why the check is
 a pre-flight rather than a recovery.
 
+### Decide on pdf.js's Liberation fonts
+
+The PDF tools serve pdf.js's standard fonts from our origin. The Foxit fonts
+are BSD-style; the Liberation fonts, which pdf.js draws Helvetica and Arial
+with, are GPL-2.0 with a font exception. They are served unchanged, as
+separate files with their licence, and are not part of Recast's code, but the
+licence is not MIT. If that is not acceptable, they can be left out: pages
+that use a font they do not embed would then draw with the browser's own sans
+serif, and `verify:pdf` would need to show that still reads.
+
+### Redact and sign a long PDF on a phone
+
+`verify:mobile` organizes and redacts a three-page PDF as an iPhone and a
+Pixel, and checks a big PDF is warned about. A real phone would show how long
+a 100-page PDF takes to draw, and whether the 80 MB warning comes early
+enough.
+
 ### Try a HEIC photo in Safari on a phone
 
 Images to PDF decodes HEIC with the browser's own decoder, in the worker. It
@@ -57,6 +74,40 @@ fares against the 16 MP read limit, and how a drag feels under a thumb.
 
 Open because of a decision, not an oversight. Each one names what would have to
 change.
+
+### PDF text tools take Western European letters only
+
+Page numbers, headers, footers, text watermarks and filled form answers use the
+PDF's built-in fonts, which cover Western European letters (WinAnsi). Other
+scripts are refused with a sentence, not drawn as boxes. Embedding a font per
+script, as conversion already does for CJK, would lift this.
+
+### Compare reads text only
+
+Compare diffs the text line by line. Moved pictures, changed layout and
+formatting do not show. A visual compare would draw both and diff the pixels.
+
+### Compression leaves some pictures alone
+
+CMYK, masked, indexed and unusual pictures are kept as they are and counted in
+a note, because re-encoding them risks the colours.
+
+### Very long PDFs draw every thumbnail at once
+
+Organize draws each page's thumbnail in turn without a window, so a PDF of
+several hundred pages takes a while and holds every thumbnail in memory.
+
+### pdf.js's CMaps are not shipped
+
+PDFs whose fonts need an external CMap (some older Chinese, Japanese and
+Korean files) may draw those characters wrongly in thumbnails, previews,
+images and redacted pages. The CMaps are about 1.7 MB; they can be copied
+beside the fonts when a file shows the need.
+
+### Signatures are pictures, not certified signatures
+
+A placed signature is an image. Certifying a PDF needs a certificate and a
+signing key, which is not something a browser tool should hold.
 
 ### Scan to PDF needs the paper lighter than what it sits on
 

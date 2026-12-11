@@ -11,6 +11,30 @@ would be two places to keep true, and the numbers below are the link.
 
 ---
 
+## Stage C (v2) — The PDF workspace · 11 Dec
+
+**Shipped.** Fourteen PDF tools, each at its own page under `/w/pdf/`:
+organize (thumbnails to reorder by drag or Alt and an arrow, turn, remove,
+extract, blank pages), merge, split three ways, compress at three levels with
+the sizes before and after, PDF to JPG or PNG at a chosen DPI as a ZIP, page
+numbers with a header, footer and watermark, crop, sign, fill and flatten
+forms, redact, edit or strip the details, add a password, remove a known one,
+and compare the text of two PDFs. Redaction removes the words: a marked page is
+redrawn as a picture, and a test reads the result's text and bytes to prove
+the account number is gone. The home, workspace and matrix pages count the
+tools from the workspaces. A PDF large enough to risk an iPhone's tab is
+warned about first. One new dependency, qpdf-wasm, for passwords.
+
+**Broke.** Nothing that shipped. In development: thumbnails drew every page
+when asked for a few, the iOS warning test used files too small to set it off,
+and two screens reset state inside an effect, which the lint rule caught. All
+fixed before the pull request.
+
+**Taught.** A redaction test has to check the original first. Proving a word
+is absent means nothing until the same check has found it in the file before.
+
+---
+
 ## Stage B (v2) — Scan to PDF · 11 Dec
 
 **Shipped.** A scanner in the Images workspace. Photograph a page, or add
