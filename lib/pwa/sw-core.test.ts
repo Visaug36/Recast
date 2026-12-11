@@ -390,4 +390,24 @@ describe('answering', () => {
     );
     expect(response.headers.get('location')).toBe(`${ORIGIN}/Recast/open/?shared=0`);
   });
+
+  it('ignores the empty part a form sends when nothing was chosen', async () => {
+    const { worker } = await installed();
+    const form = new FormData();
+    form.append('files', new File([], ''));
+    const response = await worker.share(
+      new Request(`${ORIGIN}/Recast/share/`, { method: 'POST', body: form }),
+    );
+    expect(response.headers.get('location')).toBe(`${ORIGIN}/Recast/open/?shared=0`);
+  });
+
+  it('still keeps an empty file that has a name, so the page can say it is empty', async () => {
+    const { worker } = await installed();
+    const form = new FormData();
+    form.append('files', new File([], 'empty.pdf', { type: 'application/pdf' }));
+    const response = await worker.share(
+      new Request(`${ORIGIN}/Recast/share/`, { method: 'POST', body: form }),
+    );
+    expect(response.headers.get('location')).toBe(`${ORIGIN}/Recast/open/?shared=1`);
+  });
 });
