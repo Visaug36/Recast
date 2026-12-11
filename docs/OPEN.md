@@ -41,12 +41,26 @@ already written, against the same 350 MB guess as above. A real batch of
 12-megapixel photos on an iPhone would show whether the warning comes early
 enough.
 
+### Scan a page with the camera on an iPhone and an Android phone
+
+Scan to PDF asks for the back camera with `capture="environment"`. Desktop
+Chromium is tested in CI with drawn photos; whether each phone opens the camera
+straight away, and how a 48 MP photo fares against the 16 MP read limit, needs
+a real device.
+
 ---
 
 ## Deferred, with reasons
 
 Open because of a decision, not an oversight. Each one names what would have to
 change.
+
+### Scan to PDF needs the paper lighter than what it sits on
+
+Edge finding looks for the largest bright region, so white paper on a white
+desk, or a dark page, gets corners to drag rather than found ones. Edges
+traced from gradients would cover more cases, at the cost of more code and more
+false pages. Worth doing if people often drag corners.
 
 ### Right-to-left has no PDF path
 

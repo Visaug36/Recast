@@ -13,6 +13,14 @@ from files or the camera, crop, rotate, flip, straighten and reorder them, and
 get one PDF or one per photo. JPEG, PNG and WebP open everywhere; HEIC opens
 where the browser decodes it, which today is Safari.
 
+**Scan to PDF** turns photos of notes and exam sheets into a clean PDF. It
+finds the page's edges in the photo, lets you drag the four corners where it
+missed, flattens the page square, and cleans it up with one of four looks:
+Original, Grayscale, Document (black ink on white, shadows gone) and Enhance
+(colour kept, shadows lifted). Scan page after page with the camera, then make
+one PDF on A4 or Letter. Like everything else here, the photos never leave the
+tab.
+
 ## The constraint
 
 **Every conversion runs client-side. No file is ever uploaded anywhere.**
@@ -76,9 +84,10 @@ pnpm check:bundle    # fail if the initial JS exceeds its budget
 pnpm analyze         # bundle analyzer
 pnpm verify:browser  # run every converter through the real UI in Chromium
 pnpm verify:images   # Images to PDF in Chromium, failing on any upload
+pnpm verify:scan     # Scan to PDF in Chromium, failing on any upload
 ```
 
-Both browser checks also run on every pull request, in
+All three browser checks also run on every pull request, in
 `.github/workflows/browser-checks.yml`.
 
 `pnpm verify:browser` is the one that matters most. It serves the built export
@@ -670,6 +679,8 @@ app/
   page.tsx            Home: Just convert, the shared queue, the workspaces
   w/[workspace]/      One static page per workspace
   w/images/to-pdf/    Images to PDF
+  w/images/scan/      Scan to PDF
+  matrix/             Every pair and refusal, counted from the registry
   globals.css         Design tokens and motion
 components/
   DropZone.tsx        Page-wide drop target plus the visible frame
@@ -679,10 +690,12 @@ components/
   WorkspaceScreen.tsx From and To tabs for one workspace
   CommandPalette.tsx  Ctrl or Cmd with K, loaded on first use
   images/             The Images to PDF screen: crop stage, page strip
+  scan/               The Scan to PDF screen: corner stage, looks, pages
 lib/
   registry/           The converter table and its contract
   workspaces.ts       The eight workspaces and their tools
   images/             Images to PDF: detection, EXIF, geometry, layout, engine
+  scan/               Scan to PDF: edge finding, flattening, looks, engine
   jobs/               Zustand store, job types, the sequential runner
   files/              Byte detection, memory pre-flight and downloads
 ```
@@ -695,6 +708,14 @@ clears the page and the files with it. That is the intended behaviour.
 because it takes many photos and an edit per photo rather than one file in and
 one out. It runs in the same worker and the same one-at-a-time line, so a batch
 of photos never runs beside a conversion.
+
+**Scan to PDF does the same** in `lib/scan/`, and shares Images to PDF's page
+layout and PDF writer. Finding a page's edges, flattening it and the four looks
+are written by hand in plain TypeScript, under 800 lines with comments and no
+dependency,
+rather than pulling in OpenCV's several-megabyte WebAssembly build. Finding the
+edges and drawing a preview load about 10 KB in the worker; the PDF writer loads
+only when a PDF is made.
 
 **Conversions run in a Web Worker**, one at a time, serialised through a promise
 chain in `lib/jobs/runner.ts`. The page stays interactive while a large file is
