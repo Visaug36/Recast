@@ -10,6 +10,7 @@ import type {
 } from '@/lib/scan/types';
 import type { PdfInfo, PdfToolRequest, PdfToolResult } from '@/lib/pdf/types';
 import type { OcrRequest, OcrResult } from '@/lib/ocr/types';
+import type { ImageEditRequest, ImageEditResult } from '@/lib/images/tools';
 import { useJobs } from './store';
 
 /** A conversion that has not finished in this long is treated as wedged. */
@@ -80,6 +81,7 @@ interface Sink {
   info?: (info: PdfInfo) => void;
   thumbs?: (thumbs: Blob[]) => void;
   ocr?: (result: OcrResult) => void;
+  edited?: (result: ImageEditResult) => void;
 }
 
 function storeSink(jobId: string): Sink {
@@ -145,6 +147,8 @@ function runOne(
         sink.thumbs?.(event.data.thumbs);
       } else if ('ocr' in event.data) {
         sink.ocr?.(event.data.ocr);
+      } else if ('edited' in event.data) {
+        sink.edited?.(event.data.edited);
       }
     };
 
@@ -382,14 +386,19 @@ function queuePdf<T>(
         runOne(request, {
           progress: (progress) => onProgress?.(progress),
           result: () =>
-            resolve({ error: 'The PDF tools sent back something unexpected.' }),
+            resolve({
+              error:
+                'Recast sent back something unexpected. Reload the page and try again.',
+            }),
           error: (error) => resolve({ error }),
           ...pick(resolve),
         }),
       )
       .catch((cause) => {
         console.error('[recast] job runner failed', cause);
-        resolve({ error: 'Something went wrong in the PDF tools.' });
+        resolve({
+          error: 'Something went wrong in this tab. Reload the page and try again.',
+        });
       });
   });
 }
@@ -443,5 +452,21 @@ export function readText(
     { kind: 'ocr', jobId: `ocr-${ocrCounter++}`, request },
     (resolve) => ({ ocr: (result) => resolve({ result }) }),
     onProgress,
+  );
+}
+
+let imageCounter = 0;
+
+/**
+ * One image through one of the Images workspace's tools. A batch is a run of
+ * these, one at a time on the shared line, so each row has its own outcome and
+ * can be tried again by itself.
+ */
+export function editImage(
+  request: ImageEditRequest,
+): Promise<{ result: ImageEditResult } | { error: string }> {
+  return queuePdf(
+    { kind: 'image-edit', jobId: `img-${imageCounter++}`, request },
+    (resolve) => ({ edited: (result) => resolve({ result }) }),
   );
 }

@@ -148,6 +148,36 @@ for (const scheme of ['light', 'dark']) {
     await page.getByText(/ is ready\.$/).waitFor({ timeout: 180000 });
     await save('read-text-done', true);
 
+    // The image tools: one empty, a batch converted, a crop being moved, a rotate.
+    await page.goto(`${base}/w/images/convert/`, { waitUntil: 'networkidle' });
+    await save('image-tools-empty');
+    await page.setInputFiles('input[type=file]', PHOTOS);
+    await page.getByRole('button', { name: 'Convert 3 pictures' }).click();
+    await page.getByText('3 pictures are ready.').waitFor({ timeout: 60000 });
+    await save('image-convert-done', true);
+
+    await page.goto(`${base}/w/images/compress/`, { waitUntil: 'networkidle' });
+    await page.setInputFiles('input[type=file]', PHOTOS);
+    await page.getByRole('button', { name: 'Compress 3 pictures' }).click();
+    await page.getByText('3 pictures are ready.').waitFor({ timeout: 60000 });
+    await save('image-compress-done', true);
+
+    await page.goto(`${base}/w/images/resize/`, { waitUntil: 'networkidle' });
+    await page.setInputFiles('input[type=file]', PHOTOS);
+    await page.getByRole('radio', { name: 'Fit in a box' }).click();
+    await page.getByLabel('Width in pixels').fill('1200');
+    await save('image-resize', true);
+
+    await page.goto(`${base}/w/images/crop/`, { waitUntil: 'networkidle' });
+    await page.setInputFiles('input[type=file]', PHOTOS);
+    await page.getByRole('button', { name: 'Adjust the crop of photo.jpg' }).click();
+    await save('image-crop-adjusting', true);
+
+    await page.goto(`${base}/w/images/rotate/`, { waitUntil: 'networkidle' });
+    await page.setInputFiles('input[type=file]', PHOTOS);
+    await page.getByRole('checkbox', { name: 'Flip across' }).check();
+    await save('image-rotate', true);
+
     // The PDF workspace and its tools.
     await page.goto(`${base}/w/pdf/`, { waitUntil: 'networkidle' });
     await save('workspace-pdf', true);

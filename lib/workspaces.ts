@@ -67,6 +67,53 @@ export const READ_TEXT: Tool = {
 };
 
 /**
+ * The Images workspace's batch tools. Each has a page at `/w/images/<slug>/`,
+ * and its slug is the tool's name in `lib/images/tools.ts`.
+ */
+export const IMAGE_TOOLS: readonly Tool[] = [
+  {
+    id: 'img-convert',
+    name: 'Convert images',
+    href: '/w/images/convert/',
+    icon: 'img',
+    blurb: 'JPEG, PNG and WebP into one another, a whole batch at once.',
+    keywords: 'convert change format jpg jpeg png webp heic .jpg .jpeg .png .webp .heic',
+  },
+  {
+    id: 'img-resize',
+    name: 'Resize images',
+    href: '/w/images/resize/',
+    icon: 'img',
+    blurb: 'A percentage, a box to fit in, or an exact size in pixels.',
+    keywords: 'resize scale smaller dimensions pixels width height shrink enlarge',
+  },
+  {
+    id: 'img-compress',
+    name: 'Compress images',
+    href: '/w/images/compress/',
+    icon: 'img',
+    blurb: 'Smaller files at a quality you pick, with the sizes before and after.',
+    keywords: 'compress reduce file size smaller optimise optimize quality kb mb',
+  },
+  {
+    id: 'img-crop',
+    name: 'Crop images',
+    href: '/w/images/crop/',
+    icon: 'img',
+    blurb: 'One shape for every picture, and each crop moved where it should be.',
+    keywords: 'crop trim cut square 4:3 16:9 aspect ratio',
+  },
+  {
+    id: 'img-rotate',
+    name: 'Rotate images',
+    href: '/w/images/rotate/',
+    icon: 'img',
+    blurb: 'Turn and flip a batch of pictures the right way round.',
+    keywords: 'rotate turn flip mirror sideways upside down orientation',
+  },
+];
+
+/**
  * The PDF workspace's tools, in the order its page lists them. Each has a page
  * at `/w/pdf/<id>/`, and its id is the tool's name in the worker.
  */
@@ -207,7 +254,7 @@ export const WORKSPACES: readonly Workspace[] = [
     name: 'Images',
     formats: [],
     icon: 'img',
-    tools: [IMAGES_TO_PDF, SCAN_TO_PDF, READ_TEXT],
+    tools: [IMAGES_TO_PDF, SCAN_TO_PDF, ...IMAGE_TOOLS, READ_TEXT],
     accent: {
       text: 'text-accent-images',
       border: 'border-accent-images',
@@ -320,6 +367,16 @@ export function pdfTool(slug: string): Tool | undefined {
   return PDF_TOOLS.find((tool) => pdfToolSlug(tool) === slug);
 }
 
+/** An image tool's slug: `resize` for `/w/images/resize/`. */
+export function imageToolSlug(tool: Tool): string {
+  return tool.id.replace(/^img-/, '');
+}
+
+/** The image tool at `/w/images/<slug>/`. */
+export function imageTool(slug: string): Tool | undefined {
+  return IMAGE_TOOLS.find((tool) => imageToolSlug(tool) === slug);
+}
+
 /** The workspace that owns a format. */
 export function workspaceOf(format: Format): Workspace {
   const found = WORKSPACES.find((w) => w.formats.includes(format));
@@ -350,6 +407,8 @@ export function pairsInto(ws: Workspace): Pair[] {
 export function summary(ws: Workspace): string {
   if (ws.formats.length === 0) {
     const names = ws.tools.map((t) => t.name);
+    if (names.length > 3)
+      return `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`;
     return names.length > 1
       ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
       : (names[0] ?? '');

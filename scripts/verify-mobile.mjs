@@ -99,6 +99,11 @@ for (const phone of PHONES) {
       '/w/images/to-pdf/',
       '/w/images/scan/',
       '/w/images/read-text/',
+      '/w/images/convert/',
+      '/w/images/resize/',
+      '/w/images/compress/',
+      '/w/images/crop/',
+      '/w/images/rotate/',
       '/w/pdf/',
       '/w/pdf/organize/',
       '/w/pdf/redact/',
@@ -251,6 +256,39 @@ for (const phone of PHONES) {
       `${Math.round(found(read) * 100)}% of words`,
     );
     check(tag('Read text fits the screen with its result'), await fits(page));
+
+    // 4b. A batch of photos made smaller on the phone, and the ZIP opened.
+    await page.goto(`${base}/w/images/compress/`, { waitUntil: 'networkidle' });
+    const batch = await choose(page, 'Choose pictures', [
+      join(fixtures, 'photo.jpg'),
+      join(fixtures, 'transparent.png'),
+      join(fixtures, 'sample.webp'),
+    ]);
+    check(tag('the image tools take several pictures at once'), batch.multiple);
+    await page.getByRole('button', { name: 'Compress 3 pictures' }).tap();
+    await page.getByText('3 pictures are ready.').waitFor({ timeout: 60000 });
+    check(tag('Compress images fits the screen with its results'), await fits(page));
+    const [zipped] = await Promise.all([
+      page.waitForEvent('download', { timeout: 60000 }),
+      page.getByRole('button', { name: 'Download all as ZIP' }).tap(),
+    ]);
+    check(
+      tag('the batch downloads as one ZIP'),
+      zipped.suggestedFilename() === 'recast-compress.zip',
+      zipped.suggestedFilename(),
+    );
+    await page.goto(`${base}/w/images/crop/`, { waitUntil: 'networkidle' });
+    await choose(page, 'Choose pictures', [join(fixtures, 'photo.jpg')]);
+    await page.getByRole('button', { name: 'Adjust the crop of photo.jpg' }).tap();
+    const cropBox = page.getByRole('group', { name: /Crop of photo\.jpg/ });
+    await cropBox.waitFor();
+    check(
+      tag('moving a crop does not scroll the page'),
+      (await cropBox.evaluate((el) => getComputedStyle(el.parentElement).touchAction)) ===
+        'none' ||
+        (await cropBox.evaluate((el) => getComputedStyle(el).touchAction)) === 'none',
+    );
+    check(tag('Crop images fits the screen while adjusting'), await fits(page));
 
     // 5. A PDF organized on the phone: a page removed with a tap.
     await page.goto(`${base}/w/pdf/organize/`, { waitUntil: 'networkidle' });

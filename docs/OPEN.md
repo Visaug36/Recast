@@ -48,6 +48,14 @@ should work in Safari, but whether `createImageBitmap` in a worker accepts
 HEIC there has not been tried on a device. If it fails, the photo gets a plain
 notice and the rest of the batch still makes its PDF.
 
+### Run the image tools on a batch of phone photos
+
+`verify:image-tools` checks kinds, sizes and colours in desktop Chromium, and
+`verify:mobile` compresses a batch and moves a crop as an iPhone (WebKit) and
+a Pixel. A real batch of thirty 12-megapixel photos on an iPhone would show
+how long it takes, and whether Safari's own downscaling looks soft next to
+Chrome's. Safari cannot write WebP, so it should not be offered there.
+
 ### Make a PDF from a dozen phone photos on an iPhone
 
 `photoCaution` estimates a batch's memory from the largest photo and the pages

@@ -72,6 +72,14 @@ jobs:
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
           pnpm verify:ocr
 
+      # Convert, resize, compress, crop and rotate on real pictures, every
+      # download opened again and measured: kind, size and colours in place.
+      - name: Image tools with the network watched
+        if: always()
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          pnpm verify:image-tools
+
       # An iPhone on WebKit and a Pixel on Chromium, each with its screen,
       # touch and user agent: both photo tools, the camera buttons, a corner
       # dragged by touch, the iOS memory warning, and the PDF tools.

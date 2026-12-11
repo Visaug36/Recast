@@ -38,6 +38,11 @@ confident the reader is, page by page, and warns when a page needs checking.
 The reader is Tesseract compiled to WebAssembly with the English model, about
 6 MB fetched from this site the first time and never from anywhere else.
 
+**The image tools** convert between JPEG, PNG and WebP, and resize, compress,
+crop and rotate, all in batches. Each picture shows its size before and after,
+can be retried or removed on its own, and the batch downloads as one ZIP. A
+picture already as asked is kept byte for byte.
+
 ## The constraint
 
 **Every conversion runs client-side. No file is ever uploaded anywhere.**
@@ -101,6 +106,7 @@ pnpm check:bundle    # fail if the initial JS exceeds its budget
 pnpm analyze         # bundle analyzer
 pnpm verify:browser  # run every converter through the real UI in Chromium
 pnpm verify:images   # Images to PDF in Chromium, failing on any upload
+pnpm verify:image-tools # the five image tools, each download measured, failing on any upload
 pnpm verify:scan     # Scan to PDF in Chromium, failing on any upload
 pnpm verify:pdf      # all 14 PDF tools, each download read back, failing on any upload
 pnpm verify:ocr      # Read text on a photo and a scanned PDF, all three outputs read back
@@ -108,7 +114,7 @@ pnpm verify:mobile   # photo and PDF tools as an iPhone (WebKit) and a Pixel (Ch
 pnpm verify:a11y     # Tab, focus rings, names, AA contrast and reduced motion
 ```
 
-All seven browser checks also run on every pull request, in
+All eight browser checks also run on every pull request, in
 `.github/workflows/browser-checks.yml`.
 
 `pnpm verify:browser` is the one that matters most. It serves the built export
