@@ -260,15 +260,19 @@ async function tabThrough(page, limit = 150) {
   const reached = new Set();
   const noRing = [];
   const offScreen = [];
+  // Start from the top of the document, as a keyboard user arriving does.
+  // Blurring is not enough: the browser keeps its place at whatever a setup
+  // step last clicked, and Tab would carry on from there. So focus moves to a
+  // marker at the very start of the page, which is taken away after the walk.
   await page.evaluate(() => {
     document.activeElement?.blur();
+    const start = document.createElement('span');
+    start.tabIndex = -1;
+    start.dataset.a11yStart = '';
+    document.body.prepend(start);
+    start.focus();
     window.scrollTo(0, 0);
   });
-  // Start from the top of the document, as a keyboard user arriving does.
-  await page
-    .locator('body')
-    .focus()
-    .catch(() => {});
   for (let i = 0; i < limit; i += 1) {
     await page.keyboard.press('Tab');
     const stop = await page.evaluate(() => {
@@ -296,6 +300,7 @@ async function tabThrough(page, limit = 150) {
     if (!stop.ring) noRing.push(stop.label);
     if (!stop.visible) offScreen.push(stop.label);
   }
+  await page.evaluate(() => document.querySelector('[data-a11y-start]')?.remove());
   return { reached, noRing, offScreen };
 }
 

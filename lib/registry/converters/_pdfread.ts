@@ -34,20 +34,32 @@ export interface PdfRead {
 export async function loadPdfjs() {
   const pdfjs = await import('pdfjs-dist');
 
-  // Where nested workers exist — every browser Recast runs in — pdfjs gets its
-  // own, so a malformed PDF cannot wedge the conversion worker itself. Where
-  // they do not (the test runner), pdfjs falls back to parsing inline, which
-  // is correct, just not isolated.
-  if (typeof Worker !== 'undefined') {
-    // pdf.worker.mjs sits beside this chunk, put there by build-worker.mjs.
-    //
-    // The path is assembled by hand rather than with `new URL(literal, ...)`
-    // because bundlers treat that literal as a module to resolve — and Next,
-    // which also bundles this file for the page, has no such file next to the
-    // source and fails the build. Plain string maths is unambiguous, and still
-    // resolves relative to whatever URL this chunk was served from.
-    const here = import.meta.url;
-    pdfjs.GlobalWorkerOptions.workerSrc = `${here.slice(0, here.lastIndexOf('/') + 1)}pdf.worker.mjs`;
+  // Where there are no workers (the test runner), pdf.js finds its own worker
+  // code beside itself and parses inline, which is correct, just not isolated.
+  if (typeof Worker === 'undefined') return pdfjs;
+
+  // pdf.worker.mjs sits beside this chunk, put there by build-worker.mjs.
+  //
+  // The path is assembled by hand rather than with `new URL(literal, ...)`
+  // because bundlers treat that literal as a module to resolve — and Next,
+  // which also bundles this file for the page, has no such file next to the
+  // source and fails the build. Plain string maths is unambiguous, and still
+  // resolves relative to whatever URL this chunk was served from.
+  const here = import.meta.url;
+  const src = `${here.slice(0, here.lastIndexOf('/') + 1)}pdf.worker.mjs`;
+  pdfjs.GlobalWorkerOptions.workerSrc = src;
+
+  // Inside Recast's own worker, pdf.js cannot start its worker by itself: it
+  // reads `window.location` first, a worker has no window, and it quietly
+  // falls back to running its worker code here, on the same thread. So the
+  // nested worker is started here and handed over as a port, which keeps a
+  // malformed PDF from wedging the conversion worker.
+  if (typeof window === 'undefined' && !pdfjs.GlobalWorkerOptions.workerPort) {
+    try {
+      pdfjs.GlobalWorkerOptions.workerPort = new Worker(src, { type: 'module' });
+    } catch {
+      // pdf.js falls back to parsing on this thread.
+    }
   }
 
   return pdfjs;
@@ -75,7 +87,7 @@ export async function readPdf(input: File, onProgress?: ProgressFn): Promise<Pdf
     if (/password/i.test(message)) {
       fail('This PDF is password-protected. Remove the password and try again.');
     }
-    fail(describeFailure(cause, 'pdf'));
+    fail(describeFailure(cause, 'pdf'), cause);
   }
 
   const lines: PdfLine[] = [];

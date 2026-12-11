@@ -401,7 +401,13 @@ async function pdfWorkspace(
       reply({ jobId, pdf: result });
     }
   } catch (cause) {
-    console.error(`[recast] pdf ${request.kind} failed`, cause);
+    // The cause is logged as well: a RecastError carries the plain sentence
+    // for the person, the cause carries what actually went wrong.
+    console.error(
+      `[recast] pdf ${request.kind} failed`,
+      cause,
+      cause instanceof Error && cause.cause !== undefined ? cause.cause : '',
+    );
     reply({
       jobId,
       error:

@@ -51,7 +51,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 const said = [];
 const listen = (where) => (message) => {
   if (message.type() === 'error' || message.type() === 'warning') {
-    said.push(`${where} ${message.type()}: ${message.text()}`.slice(0, 300));
+    said.push(`${where} ${message.type()}: ${message.text()}`.slice(0, 1500));
   }
 };
 page.on('console', listen('page'));
