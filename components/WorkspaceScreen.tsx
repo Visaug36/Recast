@@ -289,10 +289,17 @@ function ToolsOnly({ id }: { id: WorkspaceId }) {
           <li key={tool.id}>
             <Link
               href={tool.href}
-              className="recast-motion flex items-center gap-3 rounded-control border border-separator bg-surface p-4 hover:border-control"
+              className="recast-motion flex h-full items-start gap-3 rounded-control border border-separator bg-surface p-4 hover:border-control"
             >
               <FormatIcon format={tool.icon} size={30} />
-              <span className="text-[17px] font-bold text-label">{tool.name}</span>
+              <span>
+                <span className="block text-[17px] font-bold text-label">
+                  {tool.name}
+                </span>
+                <span className="mt-1 block text-[14px]/[1.45] text-secondary">
+                  {tool.blurb}
+                </span>
+              </span>
             </Link>
           </li>
         ))}

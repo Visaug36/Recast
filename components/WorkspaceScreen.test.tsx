@@ -52,7 +52,10 @@ describe('a workspace', () => {
 
   it('lists the tools of a workspace that has no formats of its own', () => {
     render(<WorkspaceScreen id="images" />);
-    const link = screen.getByRole('link', { name: 'Images to PDF' });
-    expect(link.getAttribute('href')?.replace(/\/$/, '')).toBe('/w/images/to-pdf');
+    const toPdf = screen.getByRole('link', { name: /^Images to PDF/ });
+    expect(toPdf.getAttribute('href')?.replace(/\/$/, '')).toBe('/w/images/to-pdf');
+    const scan = screen.getByRole('link', { name: /^Scan to PDF/ });
+    expect(scan.getAttribute('href')?.replace(/\/$/, '')).toBe('/w/images/scan');
+    expect(scan).toHaveTextContent('flattened and cleaned into a PDF');
   });
 });

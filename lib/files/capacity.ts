@@ -293,6 +293,8 @@ export interface PhotoSize {
 export function photoCaution(
   photos: readonly PhotoSize[],
   limits: Capacity = capacity(),
+  /** What to do about it, finishing "…is the way around it." */
+  remedy = 'choosing One per image, or fewer photos at a time,',
 ): SizeCaution | undefined {
   if (photos.length === 0) return undefined;
   const largest = Math.max(
@@ -313,6 +315,6 @@ export function photoCaution(
       `These photos may be too much for this browser at once. Making this PDF can ` +
       `need around ${readableSize(estimate)} of memory, and ${where}. That is an ` +
       `estimate rather than a measurement, so it may work anyway. If the page closes, ` +
-      `choosing One per image, or fewer photos at a time, is the way around it.`,
+      `${remedy} is the way around it.`,
   };
 }

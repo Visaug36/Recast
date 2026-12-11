@@ -1,0 +1,289 @@
+/**
+ * Images to PDF and Scan to PDF on phones: an iPhone on WebKit (Safari's
+ * engine, which every iOS browser uses) and a Pixel on Chromium (Chrome on
+ * Android), each with the phone's screen, touch and user agent.
+ *
+ * Desktop Chromium is covered by verify:images and verify:scan; this is the
+ * phone half of "works on mobile Safari and Chrome Android". It checks the
+ * pages fit the screen, the camera buttons open a chooser that asks for the
+ * back camera, both tools make a PDF that reads back, a scan's corners are
+ * found and can be dragged, and, on the iPhone, that a batch too big for an
+ * iOS tab is warned about before it is made. The network is watched the
+ * whole time, as in the other checks.
+ *
+ * What emulation cannot show: the phone's own camera app opening, real
+ * memory limits, and HEIC decoding (WebKit on Linux has no HEIC decoder).
+ * Those stay in docs/OPEN.md.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { PDFDocument } from 'pdf-lib';
+import { chromium, devices, webkit } from 'playwright';
+import { TRUE_CORNERS, drawPhoto } from './scan-scene.mjs';
+import { checker, root, serve, watchNetwork } from './static-server.mjs';
+
+const fixtures = join(root, 'test', 'fixtures');
+const downloads = join(process.env.SCRATCH ?? '/tmp', 'recast-verify-mobile');
+mkdirSync(downloads, { recursive: true });
+
+const PHONES = [
+  {
+    label: 'iPhone, Safari engine',
+    engine: webkit,
+    device: devices['iPhone 15'],
+    ios: true,
+  },
+  { label: 'Android, Chrome', engine: chromium, device: devices['Pixel 7'], ios: false },
+];
+
+const { origin, base, missing, close } = await serve(4177);
+const { check, finish } = checker();
+
+async function readPdf(page, button) {
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 60000 }),
+    button.click(),
+  ]);
+  const saved = join(downloads, `${Date.now()}-${download.suggestedFilename()}`);
+  await download.saveAs(saved);
+  const doc = await PDFDocument.load(readFileSync(saved), { updateMetadata: false });
+  return { name: download.suggestedFilename(), pages: doc.getPageCount() };
+}
+
+/** No sideways scrolling: the page is no wider than the phone. */
+async function fits(page) {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+  );
+}
+
+/** Opens a chooser from a visible button, as a tap on the phone would. */
+async function choose(page, buttonName, files) {
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser', { timeout: 15000 }),
+    page.getByRole('button', { name: buttonName, exact: true }).tap(),
+  ]);
+  const input = chooser.element();
+  const capture = await input.getAttribute('capture');
+  const accept = await input.getAttribute('accept');
+  await chooser.setFiles(files);
+  return { capture, accept, multiple: chooser.isMultiple() };
+}
+
+for (const phone of PHONES) {
+  console.log(`\n${phone.label}`);
+  const browser = await phone.engine.launch();
+  const context = await browser.newContext({ ...phone.device, acceptDownloads: true });
+  const page = await context.newPage();
+  const net = watchNetwork(page, origin);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const tag = (name) => `${phone.label}: ${name}`;
+
+  try {
+    // 1. Home, and every page the tools live on, fit the screen.
+    for (const path of [
+      '/',
+      '/w/images/',
+      '/w/images/to-pdf/',
+      '/w/images/scan/',
+      '/matrix/',
+    ]) {
+      await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+      check(tag(`${path} fits the screen without sideways scrolling`), await fits(page));
+    }
+
+    // 2. Images to PDF from the camera button.
+    await page.goto(`${base}/w/images/to-pdf/`, { waitUntil: 'networkidle' });
+    const shot = await choose(page, 'Take a photo', [join(fixtures, 'photo.jpg')]);
+    check(
+      tag('Take a photo asks for the back camera'),
+      shot.capture === 'environment' && /image/.test(shot.accept ?? ''),
+      `capture=${shot.capture}, accept=${shot.accept}`,
+    );
+    await page
+      .getByRole('button', { name: /^Page 1, photo\.jpg/ })
+      .waitFor({ timeout: 60000 });
+    await page.getByRole('button', { name: 'Make PDF' }).tap();
+    const photoPdf = await readPdf(
+      page,
+      page.getByRole('button', { name: 'Download PDF' }).first(),
+    );
+    check(
+      tag('Images to PDF makes a PDF that reads back'),
+      photoPdf.pages === 1,
+      photoPdf.name,
+    );
+    check(tag('Images to PDF still fits the screen with a page'), await fits(page));
+
+    // 3. Scan to PDF from the camera button.
+    await page.goto(`${base}/w/images/scan/`, { waitUntil: 'networkidle' });
+    const scan = await choose(page, 'Scan a page', [
+      { name: 'notes.jpg', mimeType: 'image/jpeg', buffer: await drawPhoto(page, true) },
+    ]);
+    check(
+      tag('Scan a page asks for the back camera'),
+      scan.capture === 'environment' && /image/.test(scan.accept ?? ''),
+      `capture=${scan.capture}, accept=${scan.accept}`,
+    );
+    await page
+      .getByRole('img', { name: /notes\.jpg, flattened/ })
+      .waitFor({ timeout: 60000 });
+    let worst = 0;
+    for (const [i, name] of [
+      'Top left',
+      'Top right',
+      'Bottom right',
+      'Bottom left',
+    ].entries()) {
+      const handle = page.getByRole('button', {
+        name: new RegExp(`^${name} corner of the page`),
+      });
+      const [x, y] = await handle.evaluate((el) => [
+        parseFloat(el.style.left) / 100,
+        parseFloat(el.style.top) / 100,
+      ]);
+      worst = Math.max(
+        worst,
+        Math.abs(x - TRUE_CORNERS[i][0]),
+        Math.abs(y - TRUE_CORNERS[i][1]),
+      );
+    }
+    check(
+      tag('every corner found within 2%'),
+      worst <= 0.02,
+      `worst ${(worst * 100).toFixed(2)}%`,
+    );
+
+    // The corner stage must not scroll the page while a finger drags on it.
+    const stage = page
+      .getByRole('button', { name: /^Top left corner of the page/ })
+      .locator('..');
+    check(
+      tag('dragging a corner does not scroll the page'),
+      (await stage.evaluate((el) => getComputedStyle(el).touchAction)) === 'none',
+    );
+
+    // Drag the top-left corner with the pointer, as a finger does.
+    const handle = page.getByRole('button', { name: /^Top left corner of the page/ });
+    const box = await handle.boundingBox();
+    const before = await handle.evaluate((el) => parseFloat(el.style.left));
+    if (box) {
+      const cx = box.x + box.width / 2;
+      const cy = box.y + box.height / 2;
+      await handle.dispatchEvent('pointerdown', {
+        pointerId: 1,
+        pointerType: 'touch',
+        isPrimary: true,
+        clientX: cx,
+        clientY: cy,
+        button: 0,
+        buttons: 1,
+      });
+      await handle.dispatchEvent('pointermove', {
+        pointerId: 1,
+        pointerType: 'touch',
+        isPrimary: true,
+        clientX: cx + 20,
+        clientY: cy + 10,
+        buttons: 1,
+      });
+      await handle.dispatchEvent('pointerup', {
+        pointerId: 1,
+        pointerType: 'touch',
+        isPrimary: true,
+        clientX: cx + 20,
+        clientY: cy + 10,
+        button: 0,
+        buttons: 0,
+      });
+    }
+    const after = await handle.evaluate((el) => parseFloat(el.style.left));
+    check(
+      tag('a corner follows a touch drag'),
+      after > before,
+      `${before.toFixed(1)}% to ${after.toFixed(1)}%`,
+    );
+
+    check(tag('Scan to PDF fits the screen while editing'), await fits(page));
+    await page.getByRole('button', { name: 'Make PDF' }).tap();
+    const scanPdf = await readPdf(
+      page,
+      page.getByRole('button', { name: 'Download PDF' }).first(),
+    );
+    check(
+      tag('Scan to PDF makes a PDF that reads back'),
+      scanPdf.pages === 1,
+      scanPdf.name,
+    );
+
+    // 4. iPhone only: a batch too big for an iOS tab is warned about first.
+    if (phone.ios) {
+      await page.goto(`${base}/w/images/to-pdf/`, { waitUntil: 'networkidle' });
+      // One 25-megapixel photo of noise, which JPEG cannot shrink, added four
+      // times: about 200 MB to draw plus the photos themselves, past the
+      // 350 MB an iOS tab is assumed to have.
+      const big = await page.evaluate(async () => {
+        const canvas = new OffscreenCanvas(5000, 5000);
+        const g = canvas.getContext('2d');
+        const tile = g.createImageData(500, 500);
+        for (let i = 0; i < tile.data.length; i += 1) tile.data[i] = Math.random() * 255;
+        for (let y = 0; y < 5000; y += 500)
+          for (let x = 0; x < 5000; x += 500) g.putImageData(tile, x, y);
+        const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.97 });
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        let s = '';
+        for (let i = 0; i < bytes.length; i += 0x8000)
+          s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        return btoa(s);
+      });
+      // Written to disk: Playwright will not pass a buffer this size directly.
+      const buffer = Buffer.from(big, 'base64');
+      const files = [1, 2, 3, 4].map((n) => {
+        const path = join(downloads, `big-${n}.jpg`);
+        writeFileSync(path, buffer);
+        return path;
+      });
+      await page.setInputFiles('input[type=file]:not([capture])', files);
+      await page.getByRole('button', { name: /^Page 4,/ }).waitFor({ timeout: 120000 });
+      const note = page
+        .getByRole('note')
+        .filter({ hasText: 'may be too much for this browser' });
+      const text = (await note.count()) > 0 ? await note.first().textContent() : '';
+      check(
+        tag('a batch too big for an iPhone is warned about before it is made'),
+        /iPhone or iPad gives a tab far less/.test(text ?? ''),
+        `${(buffer.length / 1e6).toFixed(1)} MB per photo`,
+      );
+      check(
+        tag('the warning does not stop the PDF'),
+        await page.getByRole('button', { name: 'Make PDF' }).isEnabled(),
+      );
+    }
+  } catch (error) {
+    check(
+      tag('the run finished'),
+      false,
+      error instanceof Error ? error.message.split('\n')[0] : String(error),
+    );
+  }
+
+  check(
+    tag('no request left this origin'),
+    net.offOrigin.length === 0,
+    net.offOrigin.join(', '),
+  );
+  check(
+    tag('every request was a read (GET or HEAD)'),
+    net.notRead.length === 0,
+    net.notRead.join(', '),
+  );
+  check(tag('no request carried a body'), net.bodies.length === 0, net.bodies.join(', '));
+  check(tag('no script errors'), errors.length === 0, errors.slice(0, 3).join(' | '));
+  await browser.close();
+}
+
+const notFound = [...new Set(missing)];
+check('every asset was found', notFound.length === 0, notFound.slice(0, 5).join(', '));
+close();
+if (finish() > 0) process.exit(1);

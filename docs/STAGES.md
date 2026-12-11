@@ -11,6 +11,32 @@ would be two places to keep true, and the numbers below are the link.
 
 ---
 
+## Stage B (v2) — Scan to PDF · 11 Dec
+
+**Shipped.** A scanner in the Images workspace. Photograph a page, or add
+photos, and Recast finds the paper's four corners, flattens it square and
+cleans it up. Corners it missed are dragged into place, or moved with the
+arrow keys (Shift for bigger steps); a corner that would fold the page over
+itself does not move. Four looks: Original, Grayscale, Document (black ink on
+white, shadows gone) and Enhance (colour kept, shadows lifted), with one button
+to give every page the same look. Pages scan one after another into one PDF,
+on A4 or Letter, named for the day. Images now has two tools, so its home tile
+opens the workspace, and the Matrix page names the photo tools, counted from
+the workspaces. No new dependency.
+
+**Broke.** Nothing that shipped. In development: edge finding first missed by
+about 3% on rounded corners and accepted pure noise as a page, fixed by
+fitting a line to each side and by refusing photos whose light and dark do not
+separate cleanly. A test of the new screen also found a Stage A bug: the
+joined-button control labelled itself with an id that held a space, so a
+screen reader could not find the label of Page size. It now uses `useId`.
+
+**Taught.** Write the browser check's photo as a unit test too. The scene the
+browser draws is copied into `detect.test.ts`, so the 2% target was proved in
+seconds before CI spent minutes on it.
+
+---
+
 ## Stage A (v2) — Images to PDF, and a home with workspaces · 11 Dec
 
 **Shipped.** Recast 2 begins. The home page is a launcher: a "Just convert"

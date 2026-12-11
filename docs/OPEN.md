@@ -41,12 +41,29 @@ already written, against the same 350 MB guess as above. A real batch of
 12-megapixel photos on an iPhone would show whether the warning comes early
 enough.
 
+### Scan a page with the camera on an iPhone and an Android phone
+
+Scan to PDF asks for the back camera with `capture="environment"`. CI now runs
+both photo tools as an iPhone 15 on WebKit and a Pixel 7 on Chromium
+(`pnpm verify:mobile`): the pages fit the screen, both camera buttons ask for
+the back camera, a touch drag moves a corner, both PDFs read back, and a batch
+too big for an iOS tab is warned about. What emulation cannot show is the phone
+itself: whether the camera app opens straight away, how a real 48 MP photo
+fares against the 16 MP read limit, and how a drag feels under a thumb.
+
 ---
 
 ## Deferred, with reasons
 
 Open because of a decision, not an oversight. Each one names what would have to
 change.
+
+### Scan to PDF needs the paper lighter than what it sits on
+
+Edge finding looks for the largest bright region, so white paper on a white
+desk, or a dark page, gets corners to drag rather than found ones. Edges
+traced from gradients would cover more cases, at the cost of more code and more
+false pages. Worth doing if people often drag corners.
 
 ### Right-to-left has no PDF path
 

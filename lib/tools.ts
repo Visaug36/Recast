@@ -40,7 +40,7 @@ export function paletteItems(): PaletteItem[] {
         hint: ws.name,
         href: tool.href,
         icon: tool.icon,
-        keywords: 'jpg jpeg png webp heic .jpg .jpeg .png .webp .heic photo scan camera',
+        keywords: tool.keywords,
       });
     }
     for (const { from, to } of pairsFrom(ws)) {

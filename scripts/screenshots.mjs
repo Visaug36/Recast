@@ -4,7 +4,7 @@
  * Serves the built export like a static host and saves PNGs to
  * docs/screenshots/after/<stage>/. Run after `pnpm build`:
  *
- *   STAGE=stage-a pnpm screenshots
+ *   STAGE=stage-b pnpm screenshots
  *
  * The pull-request workflow runs it and uploads the folder, so a stage's
  * screenshots exist even where a browser cannot be installed locally.
@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { drawPhoto } from './scan-scene.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = join(root, 'out');
@@ -109,6 +110,25 @@ for (const scheme of ['light', 'dark']) {
     await page.getByRole('button', { name: 'Make PDF' }).click();
     await page.getByRole('button', { name: 'Download PDF' }).waitFor({ timeout: 60000 });
     await save('images-to-pdf-done', true);
+
+    // Scan to PDF: empty, editing a page with the corners found, and done.
+    await page.goto(`${base}/w/images/scan/`, { waitUntil: 'networkidle' });
+    await save('scan-empty');
+    await page.setInputFiles('input[type=file]:not([capture])', [
+      { name: 'notes.jpg', mimeType: 'image/jpeg', buffer: await drawPhoto(page, true) },
+    ]);
+    await page
+      .getByRole('img', { name: /notes\.jpg, flattened/ })
+      .waitFor({ timeout: 60000 });
+    await save('scan-editing', true);
+    await page.getByRole('radio', { name: 'Original', exact: true }).click();
+    await page
+      .getByRole('img', { name: /notes\.jpg, flattened/ })
+      .waitFor({ timeout: 60000 });
+    await save('scan-original', true);
+    await page.getByRole('button', { name: 'Make PDF' }).click();
+    await page.getByRole('button', { name: 'Download PDF' }).waitFor({ timeout: 60000 });
+    await save('scan-done', true);
 
     await context.close();
   }

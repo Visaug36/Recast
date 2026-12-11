@@ -22,7 +22,7 @@ in `components/FormatIcon.tsx`.
 | `label`               | `text-label`               | `#16141c` | `#f3f1f7` | Primary text, and the Lost block         |
 | `ink`                 | `text-ink`                 | `#35303f` | `#cdc6d8` | Running prose                            |
 | `secondary`           | `text-secondary`           | `#5d5866` | `#a29cb0` | Supporting text                          |
-| `tertiary`            | `text-tertiary`            | `#8b8497` | `#6b6577` | Hints, the step on a routed warning      |
+| `tertiary`            | `text-tertiary`            | `#726c7d` | `#968fa3` | Hints, the step on a routed warning      |
 | `plum`                | `bg-plum`                  | `#5b1d8e` | `#7a34b8` | The hero field, buttons, focus ring      |
 | `plum-deep`           | `bg-plum-deep`             | `#4a1570` | `#5a1f8a` | Chips sitting on the plum field          |
 | `plum-text`           | `text-plum-text`           | `#6b2199` | `#c9a2f2` | Plum carrying text on canvas             |

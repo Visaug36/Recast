@@ -7,6 +7,13 @@ import { installPolyfills } from './polyfills';
 import { describeFailure } from '@/lib/registry/shared';
 import type { Format, OutputFile, Progress, Warning } from '@/lib/registry/types';
 import type { PageRequest, PdfSettings } from '@/lib/images/types';
+import type {
+  Quad,
+  ScanDetection,
+  ScanFilter,
+  ScanPageRequest,
+  ScanSettings,
+} from '@/lib/scan/types';
 
 installPolyfills();
 
@@ -42,10 +49,42 @@ export interface ImagesPdfRequest {
   settings: PdfSettings;
 }
 
-export type WorkerRequest = ConvertRequest | DetectRequest | ImagesPdfRequest;
+/** Scanner mode: find the page in a new photo and make the copy to edit on. */
+export interface ScanDetectRequest {
+  kind: 'scan-detect';
+  jobId: string;
+  file: File;
+}
+
+/** Scanner mode: the flattened, filtered page at preview size. */
+export interface ScanPreviewRequest {
+  kind: 'scan-preview';
+  jobId: string;
+  working: Blob;
+  quad: Quad;
+  filter: ScanFilter;
+}
+
+/** Scanner mode: the session's pages into one PDF. */
+export interface ScanPdfRequest {
+  kind: 'scan-pdf';
+  jobId: string;
+  pages: ScanPageRequest[];
+  settings: ScanSettings;
+}
+
+export type WorkerRequest =
+  | ConvertRequest
+  | DetectRequest
+  | ImagesPdfRequest
+  | ScanDetectRequest
+  | ScanPreviewRequest
+  | ScanPdfRequest;
 
 export type ConvertResponse =
   | { jobId: string; result: { files: OutputFile[]; warnings?: Warning[] } }
+  | { jobId: string; detection: ScanDetection }
+  | { jobId: string; preview: Blob }
   | { jobId: string; error: string }
   | { jobId: string; progress: Progress }
   | { jobId: string; detected: Format | undefined; expanded?: number };
@@ -86,6 +125,15 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 
   if (request.kind === 'images-pdf') {
     await imagesPdf(request, reply);
+    return;
+  }
+
+  if (
+    request.kind === 'scan-detect' ||
+    request.kind === 'scan-preview' ||
+    request.kind === 'scan-pdf'
+  ) {
+    await scan(request, reply);
     return;
   }
 
@@ -179,6 +227,89 @@ async function imagesPdf(
     reply({
       jobId,
       error: 'The PDF engine did not load. Reload the page and try again.',
+    });
+  }
+}
+
+const SCAN_ENGINE_FAILED = 'The scanner did not load. Reload the page and try again.';
+
+/**
+ * Scanner mode. The session code (finding the page, previews) and the PDF code
+ * are separate imports, so adding a photo never downloads pdf-lib.
+ */
+async function scan(
+  request: ScanDetectRequest | ScanPreviewRequest | ScanPdfRequest,
+  reply: (message: ConvertResponse) => void,
+) {
+  const { jobId } = request;
+  let decodeError: typeof import('@/lib/scan/raster').ScanDecodeError;
+  try {
+    ({ ScanDecodeError: decodeError } = await import('@/lib/scan/raster'));
+  } catch (cause) {
+    console.error('[recast] scanner failed to load', cause);
+    reply({ jobId, error: SCAN_ENGINE_FAILED });
+    return;
+  }
+
+  const opened = (cause: unknown) =>
+    cause instanceof decodeError
+      ? `Recast could not open ${cause.filename}. The photo may be damaged, or in a format this browser cannot decode. HEIC photos open in Safari only.`
+      : undefined;
+
+  if (request.kind === 'scan-pdf') {
+    let engine: typeof import('@/lib/scan/engine');
+    try {
+      engine = await import('@/lib/scan/engine');
+    } catch (cause) {
+      console.error('[recast] scan PDF engine failed to load', cause);
+      reply({ jobId, error: SCAN_ENGINE_FAILED });
+      return;
+    }
+    try {
+      const { files, warnings } = await engine.scanToPdf(
+        request.pages,
+        request.settings,
+        throttled((progress) => reply({ jobId, progress })),
+      );
+      reply({ jobId, result: { files, warnings } });
+    } catch (cause) {
+      console.error('[recast] scan → pdf failed', cause);
+      reply({
+        jobId,
+        error:
+          opened(cause) ??
+          'Recast could not make the PDF. Try fewer pages at a time, and if it happens again, the console has the details.',
+      });
+    }
+    return;
+  }
+
+  let session: typeof import('@/lib/scan/session');
+  try {
+    session = await import('@/lib/scan/session');
+  } catch (cause) {
+    console.error('[recast] scan session failed to load', cause);
+    reply({ jobId, error: SCAN_ENGINE_FAILED });
+    return;
+  }
+  try {
+    if (request.kind === 'scan-detect') {
+      reply({ jobId, detection: await session.detectScan(request.file) });
+    } else {
+      reply({
+        jobId,
+        preview: await session.previewScan(request.working, request.quad, request.filter),
+      });
+    }
+  } catch (cause) {
+    console.error(`[recast] ${request.kind} failed`, cause);
+    reply({
+      jobId,
+      error:
+        opened(cause) ??
+        (request.kind === 'scan-detect'
+          ? 'Recast could not read this photo. Try taking it again.'
+          : 'Recast could not draw this page. Try moving a corner.'),
     });
   }
 }

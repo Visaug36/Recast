@@ -52,11 +52,14 @@ describe('the workspaces', () => {
     expect(pairsInto(word).some((p) => p.to === 'docx')).toBe(true);
   });
 
-  it('give the Images workspace its tool and no conversions', () => {
+  it('give the Images workspace its tools and no conversions', () => {
     const images = workspace('images')!;
     expect(pairsFrom(images)).toEqual([]);
-    expect(images.tools.map((t) => t.href)).toEqual(['/w/images/to-pdf/']);
-    expect(summary(images)).toBe('Images to PDF');
+    expect(images.tools.map((t) => t.href)).toEqual([
+      '/w/images/to-pdf/',
+      '/w/images/scan/',
+    ]);
+    expect(summary(images)).toBe('Images to PDF and Scan to PDF');
   });
 
   it('describe a workspace by what it converts to', () => {

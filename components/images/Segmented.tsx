@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
 
 export interface SegmentOption<T extends string | number> {
   value: T;
@@ -29,6 +29,7 @@ export default function Segmented<T extends string | number>({
   disabled = false,
 }: SegmentedProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const labelId = useId();
 
   function step(index: number, delta: number) {
     const next = (index + delta + options.length) % options.length;
@@ -40,12 +41,12 @@ export default function Segmented<T extends string | number>({
 
   return (
     <div>
-      <p id={`seg-${label}`} className="text-[13px] font-semibold text-secondary">
+      <p id={labelId} className="text-[13px] font-semibold text-secondary">
         {label}
       </p>
       <div
         role="radiogroup"
-        aria-labelledby={`seg-${label}`}
+        aria-labelledby={labelId}
         className="mt-1.5 inline-flex flex-wrap rounded-control border border-control p-0.5"
       >
         {options.map((option, index) => {

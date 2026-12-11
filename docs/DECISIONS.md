@@ -10,6 +10,65 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 
 ---
 
+## 2026-12-11 — Recast 2, Stage B: Scan to PDF
+
+### Edges, flattening and looks are written by hand; no new dependency
+
+Finding the page is a threshold (Otsu) on a 256 px grey copy, the largest
+bright region, its hull pared to four corners, and a straight line fitted to
+each side. Flattening is a homography solved by Gaussian elimination with
+bilinear sampling. The Document and Enhance looks divide by an estimate of the
+paper's brightness in a grid of cells, which is what removes a hand's shadow.
+It is under 800 lines in `lib/scan/`, all tested on drawn scenes.
+
+**Rejected:** OpenCV.js. It does all of this, but its WebAssembly build is
+several megabytes to serve from our own origin for one screen, and the parts
+used here are a small fraction of it. jscanify was rejected for the same
+reason: it wraps OpenCV.js.
+
+### A photo whose edges are uncertain gets corners to drag, not a guess
+
+Detection gives up unless the light and dark parts separate cleanly and the
+bright region fills at least 85% of its four-sided outline. Then the corners
+start 6% in from the photo's edges and the screen says so. A wrong page,
+silently flattened, is worse than four corners to place.
+
+### Sources are read at up to 16 megapixels, pages written at up to 12
+
+Phone photos are 12 to 48 MP. Reading a 48 MP photo at full size on a phone
+risks the tab, and a flattened page past 12 MP is sharper than any printer
+needs. Detection and previews work on a 1400 px copy. When a source is
+reduced, the result says so as a `changed` warning.
+
+### Document pages are PNG; the others JPEG
+
+A Document page is nearly all pure white and black ink, which PNG stores small
+and sharp; JPEG would blur the strokes. Original, Grayscale and Enhance are
+photos, so JPEG at 0.9.
+
+### A4 and Letter only
+
+A scan is a sheet of paper, so the page sizes are the two sheets people print
+on. Images to PDF's "the photo's own size" does not apply: a flattened page's
+pixel size is the camera's, not the paper's.
+
+### Scanning shares the one job line
+
+Edge finding, previews and the PDF are worker messages queued behind
+conversions, like Images to PDF. A preview waits 180 ms after the last corner
+move, and an older preview that comes back late is dropped.
+
+### Hint text is darker in light mode and lighter in dark mode
+
+The automated contrast check (`pnpm verify:a11y`) found the `tertiary` text
+colour at 3.3:1 in light mode and 3.2:1 in dark mode, under the 4.5:1 that WCAG
+AA asks of body text. It is used only for text: the Ctrl K hint, the matrix's
+"no" and "—", and quiet notes. It moved from `#8b8497` to `#726c7d` (4.5:1 or
+better on every light surface) and from `#6b6577` to `#968fa3` (4.6:1 or better
+on every dark one), still a step quieter than `secondary` in both.
+
+---
+
 ## 2026-12-11 — Recast 2, Stage A: workspaces and Images to PDF
 
 ### Recast is MIT licensed, and every new dependency says its licence here
