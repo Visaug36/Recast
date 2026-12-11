@@ -24,7 +24,7 @@ describe('outputName', () => {
     expect(outputName('holiday.heic', 'jpg')).toBe('holiday.jpg');
     expect(outputName('scan.final.PNG', 'webp')).toBe('scan.final.webp');
     expect(outputName('noext', 'png')).toBe('noext.png');
-    expect(outputName('.png', 'png')).toBe('.png.png');
+    expect(outputName('.png', 'png')).toBe('image.png');
   });
 });
 

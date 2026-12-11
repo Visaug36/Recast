@@ -242,9 +242,18 @@ describe('photoCaution', () => {
     expect(caution?.message).not.toMatch(/!/);
   });
 
-  it('counts only one photo decoded at a time, and caps it at what the engine draws', () => {
+  it('counts only one photo decoded at a time, and caps what the engine draws', () => {
+    const photo = { width: 6000, height: 4000, bytes: 1e6 };
+    expect(
+      photoCaution([photo, photo], { ...desk, budget: 24e6 * 8 + 4e6 }),
+    ).toBeUndefined();
+  });
+
+  it('counts a huge photo at its full size, because it is decoded whole', () => {
+    // 400 megapixels decode to 1.6 GB before anything is scaled down.
     const huge = [{ width: 20000, height: 20000, bytes: 1e6 }];
-    expect(photoCaution(huge, { ...desk, budget: 25_000_000 * 8 + 2e6 })).toBeUndefined();
+    expect(photoCaution(huge, desk)?.message).toMatch(/may be too much/);
+    expect(photoCaution(huge, { ...desk, budget: 425e6 * 4 + 2e6 })).toBeUndefined();
   });
 });
 

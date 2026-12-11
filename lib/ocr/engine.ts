@@ -1,5 +1,5 @@
 import { stemOf } from '@/lib/images/assemble';
-import { sniffImage } from '@/lib/images/detect';
+import { SNIFF_BYTES, sniffImage } from '@/lib/images/detect';
 import { changed, fail, note, readArrayBuffer } from '@/lib/registry/shared';
 import type { ProgressFn, Warning } from '@/lib/registry/types';
 import { docxOf, searchablePdf, textOf, type ReadPage } from './build';
@@ -63,7 +63,7 @@ export async function runOcr(
   const inputs: Input[] = [];
   try {
     for (const [index, file] of request.files.entries()) {
-      const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      const head = new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer());
       if (isPdf(head)) {
         const bytes = new Uint8Array(await readArrayBuffer(file));
         inputs.push({

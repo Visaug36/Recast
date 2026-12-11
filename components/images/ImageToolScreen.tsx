@@ -22,6 +22,7 @@ import { Split } from '@/components/pdf/common';
 import { photoCaution } from '@/lib/files/capacity';
 import { downloadBlob, zipFiles } from '@/lib/files/download';
 import { IMAGE_ACCEPT, IMAGE_KIND_LABEL, detectImage } from '@/lib/images/detect';
+import { inTurn } from '@/lib/images/inTurn';
 import { ASPECTS, fitAspect, orientedRatio, type AspectId } from '@/lib/images/geometry';
 import {
   OUTPUT_LABEL,
@@ -321,8 +322,8 @@ export default function ImageToolScreen({ slug }: { slug: ImageToolSlug }) {
   }
 
   async function add(incoming: File[]) {
-    const loaded = await Promise.all(
-      incoming.map((file) => load(file, (w, h) => cropFor(settings.aspect, w, h))),
+    const loaded = await inTurn(incoming, (file) =>
+      load(file, (w, h) => cropFor(settings.aspect, w, h)),
     );
     setNotices(loaded.filter((x): x is string => typeof x === 'string'));
     const fresh = loaded.filter((x): x is Item => typeof x !== 'string');
@@ -687,6 +688,7 @@ function Row({
             <img
               src={item.src}
               alt=""
+              decoding="async"
               className="recast-motion max-h-16 max-w-16 object-contain"
               style={{ transform }}
             />

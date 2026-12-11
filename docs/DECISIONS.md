@@ -10,6 +10,30 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 
 ---
 
+## 2026-12-11 — Recast 2, Stage E at the edges
+
+### Pictures are opened one at a time
+
+Adding pictures decodes each one to read its size. Done all at once, sixty
+12-megapixel photos hold about 2.9 GB for a moment, enough to close a phone's
+tab before anything has run. One at a time holds one. It is slower to fill a
+long list, by the time it takes to decode each photo, and that is the trade.
+
+### AVIF is refused, as it was meant to be
+
+The tools take JPEG, PNG, WebP and, where the browser reads it, HEIC, and
+say so in one sentence. AVIF was never on that list. An AVIF that looked like
+HEIC by its first brand is now refused like any other AVIF, rather than taken
+under the wrong name.
+
+### The memory estimate counts the decoded photo
+
+A photo is decoded at its full size and then drawn at no more than 25
+megapixels, so the estimate is both: its own pixels plus what is drawn, four
+bytes each.
+
+---
+
 ## 2026-12-11 — Recast 2, Stage E: the image tools
 
 ### Image formats still stay out of the converter registry

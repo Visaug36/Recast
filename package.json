@@ -25,6 +25,7 @@
     "verify:browser": "node scripts/verify-browser.mjs",
     "verify:images": "node scripts/verify-images.mjs",
     "verify:image-tools": "node scripts/verify-image-tools.mjs",
+    "verify:image-edges": "node scripts/verify-image-edges.mjs",
     "verify:scan": "node scripts/verify-scan.mjs",
     "verify:pdf": "node scripts/verify-pdf.mjs",
     "verify:ocr": "node scripts/verify-ocr.mjs",
