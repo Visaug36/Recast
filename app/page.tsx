@@ -272,7 +272,7 @@ export default function Home() {
                   )}
                   {ws.id === 'images' && (
                     <p className={`mt-2 font-mono text-[12.5px]/[1.3] ${ws.accent.text}`}>
-                      .jpg .png .webp .heic
+                      .jpg .png .webp .gif .avif .heic
                     </p>
                   )}
                 </Link>

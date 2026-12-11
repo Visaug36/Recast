@@ -10,8 +10,8 @@ Data, Text, Ebooks, OpenDocument), each at its own page, with a "Just convert"
 lane on the home page for anything dropped there and a Ctrl or Cmd with K
 palette to jump to any tool. The first v2 tool is **Images to PDF**: add photos
 from files or the camera, crop, rotate, flip, straighten and reorder them, and
-get one PDF or one per photo. JPEG, PNG and WebP open everywhere; HEIC opens
-where the browser decodes it, which today is Safari.
+get one PDF or one per photo. JPEG, PNG, WebP, GIF and AVIF open everywhere;
+HEIC opens where the browser decodes it, which today is Safari.
 
 **Scan to PDF** turns photos of notes and exam sheets into a clean PDF. It
 finds the page's edges in the photo, lets you drag the four corners where it
@@ -38,10 +38,13 @@ confident the reader is, page by page, and warns when a page needs checking.
 The reader is Tesseract compiled to WebAssembly with the English model, about
 6 MB fetched from this site the first time and never from anywhere else.
 
-**The image tools** convert between JPEG, PNG and WebP, and resize, compress,
-crop and rotate, all in batches. Each picture shows its size before and after,
-can be retried or removed on its own, and the batch downloads as one ZIP. A
-picture already as asked is kept byte for byte.
+**The image tools** convert between JPEG, PNG, WebP and GIF, and resize,
+compress, crop and rotate, all in batches. They open JPEG, PNG, WebP, GIF and
+AVIF everywhere and HEIC in Safari, up to 1 GB a picture, and write as many
+pixels as the browser can hold. Animated GIF, PNG and WebP stay animated. Each
+picture shows its size before and after, can be retried or removed on its own,
+and the batch downloads as one ZIP. A picture already as asked is kept byte for
+byte.
 
 ## The constraint
 

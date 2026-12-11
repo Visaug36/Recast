@@ -19,14 +19,17 @@ import {
   readable,
 } from '@/components/pdf/ui';
 import { Split } from '@/components/pdf/common';
-import { photoCaution } from '@/lib/files/capacity';
+import { capacity, photoCaution } from '@/lib/files/capacity';
 import { downloadBlob, zipFiles } from '@/lib/files/download';
 import { IMAGE_ACCEPT, IMAGE_KIND_LABEL, detectImage } from '@/lib/images/detect';
 import { inTurn } from '@/lib/images/inTurn';
 import { ASPECTS, fitAspect, orientedRatio, type AspectId } from '@/lib/images/geometry';
 import {
+  IMAGE_MAX_BYTES,
+  MAX_SIDE,
   OUTPUT_LABEL,
   outputKind,
+  pixelLimit,
   readSide,
   saving,
   type ImageEditRequest,
@@ -45,7 +48,6 @@ import {
 } from '@/lib/images/types';
 import { editImage } from '@/lib/jobs/runner';
 import { remember } from '@/lib/recent';
-import { MAX_BYTES } from '@/lib/registry/shared';
 import { imageTool, workspace } from '@/lib/workspaces';
 
 /** One picture in the batch. */
@@ -136,12 +138,12 @@ async function load(
   crop: (w: number, h: number) => Rect,
 ): Promise<Item | string> {
   if (file.size === 0) return `${file.name} is empty.`;
-  if (file.size > MAX_BYTES) {
-    return `${file.name} is ${Math.round(file.size / 1024 / 1024)} MB. Recast works in memory and stops at 100 MB.`;
+  if (file.size > IMAGE_MAX_BYTES) {
+    return `${file.name} is ${Math.round(file.size / 1024 / 1024)} MB. Recast works in memory and stops at ${IMAGE_MAX_BYTES / 1024 / 1024 / 1024} GB for a picture.`;
   }
   const kind = await detectImage(file);
   if (!kind) {
-    return `${file.name} is not a picture these tools can open. They take JPEG, PNG and WebP, and HEIC in Safari.`;
+    return `${file.name} is not a picture these tools can open. They take JPEG, PNG, WebP, GIF and AVIF, and HEIC in Safari.`;
   }
   const src = URL.createObjectURL(file);
   try {
@@ -164,7 +166,30 @@ async function load(
     URL.revokeObjectURL(src);
     return kind === 'heic'
       ? `Recast could not open ${file.name}. This browser does not read HEIC photos; Safari does, or the photo can be saved as JPEG first.`
-      : `Recast could not open ${file.name}. The ${IMAGE_KIND_LABEL[kind]} file may be damaged.`;
+      : kind === 'avif'
+        ? `Recast could not open ${file.name}. Either this browser does not read AVIF pictures, or the file is damaged. Current Chrome, Edge, Firefox and Safari read AVIF.`
+        : `Recast could not open ${file.name}. The ${IMAGE_KIND_LABEL[kind]} file is damaged past the point where any of it can be read.`;
+  }
+}
+
+/**
+ * The picture as this page's image decoder shows it, which for a damaged file
+ * is often the part before the damage. Undefined when it shows nothing.
+ */
+async function readWhatShows(src: string): Promise<ImageBitmap | undefined> {
+  try {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    // Chrome will not make a bitmap straight from a picture it could only
+    // partly decode, but it draws what it has, so the bitmap is made from that.
+    const canvas = new OffscreenCanvas(img.naturalWidth, img.naturalHeight);
+    const context = canvas.getContext('2d');
+    if (!context) return undefined;
+    context.drawImage(img, 0, 0);
+    return await createImageBitmap(canvas);
+  } catch {
+    return undefined;
   }
 }
 
@@ -186,7 +211,7 @@ export function resizeOf(s: Settings): Resize | string {
   const width = s.width.trim() ? readSide(s.width) : undefined;
   const height = s.height.trim() ? readSide(s.height) : undefined;
   if ((s.width.trim() && !width) || (s.height.trim() && !height)) {
-    return 'Sizes are whole pixels, from 1 to 16384.';
+    return `Sizes are pixels, from 1 to ${MAX_SIDE}.`;
   }
   if (s.resizeMode === 'fit') {
     if (!width && !height) return 'Type a width, a height, or both.';
@@ -337,10 +362,26 @@ export default function ImageToolScreen({ slug }: { slug: ImageToolSlug }) {
   }
 
   async function runOne(item: Item) {
-    const request = requestFor(slug, settings, item);
-    if (typeof request === 'string') return;
+    const asked = requestFor(slug, settings, item);
+    if (typeof asked === 'string') return;
+    const request: ImageEditRequest = {
+      ...asked,
+      maxPixels: pixelLimit(item.width * item.height, capacity().budget),
+    };
     patch(item.id, { state: 'working', error: undefined, result: undefined });
-    const answer = await editImage(request);
+    let answer = await editImage(request);
+    if ('error' in answer && answer.unreadable) {
+      // The worker's decoder gives up on a file that ends early or has a bad
+      // patch; the page's own decoder showed it, so what it read is sent instead.
+      const pixels = await readWhatShows(item.src);
+      if (pixels) {
+        try {
+          answer = await editImage({ ...request, pixels });
+        } finally {
+          pixels.close();
+        }
+      }
+    }
     if ('error' in answer) patch(item.id, { state: 'failed', error: answer.error });
     else patch(item.id, { state: 'done', result: answer.result });
   }
@@ -454,8 +495,8 @@ export default function ImageToolScreen({ slug }: { slug: ImageToolSlug }) {
         >
           <p className="text-[19px] font-semibold text-label">Drop pictures here</p>
           <p className="mt-2 max-w-[460px] text-[15px] text-secondary">
-            As many as you like, all done the same way. JPEG, PNG and WebP everywhere;
-            HEIC in Safari. They are read in this tab and never uploaded.
+            As many as you like, all done the same way. JPEG, PNG, WebP, GIF and AVIF
+            everywhere; HEIC in Safari. They are read in this tab and never uploaded.
           </p>
           <div className="mt-6">
             <button

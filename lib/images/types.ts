@@ -7,8 +7,11 @@
  * when there are image-to-image conversions to route between.
  */
 
-/** What Recast can decode. HEIC only where the browser decodes it natively. */
-export type ImageKind = 'jpg' | 'png' | 'webp' | 'heic';
+/**
+ * What Recast can decode. HEIC only where the browser decodes it natively;
+ * AVIF and GIF wherever the browser reads them, which is every current one.
+ */
+export type ImageKind = 'jpg' | 'png' | 'webp' | 'gif' | 'avif' | 'heic';
 
 /** Quarter turns, clockwise. */
 export type QuarterTurn = 0 | 1 | 2 | 3;

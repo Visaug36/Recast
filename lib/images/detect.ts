@@ -23,12 +23,15 @@ export function sniffImage(head: Uint8Array): ImageKind | undefined {
     return 'png';
   }
   if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'webp';
+  if (ascii(0, 6) === 'GIF87a' || ascii(0, 6) === 'GIF89a') return 'gif';
 
   // An ISO media file: four bytes of box size, then `ftyp` and a brand. HEIC
-  // and HEIF photos carry one of these brands; an AVIF or an MP4 does not.
+  // and HEIF photos carry one of these brands, AVIF pictures another; an MP4
+  // carries neither.
   if (ascii(4, 8) === 'ftyp') {
     const brand = ascii(8, 12);
     if (HEVC_BRANDS.includes(brand)) return 'heic';
+    if (AV1_BRANDS.includes(brand)) return 'avif';
     if (brand === 'mif1' || brand === 'msf1') {
       // The generic HEIF brands are also an AVIF's first brand now and then.
       // The compatible brands that follow say which codec is inside.
@@ -42,7 +45,7 @@ export function sniffImage(head: Uint8Array): ImageKind | undefined {
         others.some((b) => AV1_BRANDS.includes(b)) &&
         !others.some((b) => HEVC_BRANDS.includes(b))
       ) {
-        return undefined;
+        return 'avif';
       }
       return 'heic';
     }
@@ -63,11 +66,23 @@ export async function detectImage(file: File): Promise<ImageKind | undefined> {
 
 /** For the file picker. The bytes still decide. */
 export const IMAGE_ACCEPT =
-  'image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif';
+  'image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic,.heif';
 
 export const IMAGE_KIND_LABEL: Record<ImageKind, string> = {
   jpg: 'JPEG',
   png: 'PNG',
   webp: 'WebP',
+  gif: 'GIF',
+  avif: 'AVIF',
   heic: 'HEIC',
+};
+
+/** The type a browser's decoder is told the bytes are. */
+export const IMAGE_MIME: Record<ImageKind, string> = {
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  avif: 'image/avif',
+  heic: 'image/heic',
 };

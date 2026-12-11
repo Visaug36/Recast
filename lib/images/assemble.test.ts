@@ -38,7 +38,7 @@ describe('what a file is', () => {
     expect(sniffImage(await bytes('sample.pdf'))).toBeUndefined();
   });
 
-  it('recognises a HEIC photo by its brand, and not an AVIF', () => {
+  it('recognises a HEIC photo by its brand, and an AVIF by its own', () => {
     const heic = new Uint8Array([
       0,
       0,
@@ -62,7 +62,7 @@ describe('what a file is', () => {
       0,
     ]);
     expect(sniffImage(heic)).toBe('heic');
-    expect(sniffImage(avif)).toBeUndefined();
+    expect(sniffImage(avif)).toBe('avif');
   });
 
   it('reads the EXIF turn a phone writes', async () => {

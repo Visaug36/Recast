@@ -5,7 +5,10 @@
  * This one feeds them the pictures that break image code: a single pixel, a
  * line 16,384 pixels long, a 144-megapixel photo, a CMYK JPEG, every EXIF
  * orientation, animations, files that lie about what they are, files that are
- * damaged or empty, a 100 MB limit, sizes typed wrong, and a batch of sixty.
+ * damaged or empty, a picture over 100 MB, sizes typed wrong, and a batch of
+ * sixty. Every one of them that holds a picture should come out as a good one:
+ * full size, every frame of an animation kept, the part of a damaged file that
+ * can be read kept.
  *
  * Each case says what should happen and checks it from the download itself:
  * its kind from its first bytes, its size in pixels and the colour at known
@@ -79,6 +82,7 @@ const white = ([r, g, b]) => r > 235 && g > 235 && b > 235;
 function kindOf(bytes) {
   if (bytes[0] === 0xff && bytes[1] === 0xd8) return 'jpg';
   if (bytes.subarray(1, 4).toString('latin1') === 'PNG') return 'png';
+  if (bytes.subarray(0, 4).toString('latin1') === 'GIF8') return 'gif';
   if (
     bytes.subarray(0, 4).toString('latin1') === 'RIFF' &&
     bytes.subarray(8, 12).toString('latin1') === 'WEBP'
@@ -108,6 +112,51 @@ async function look(bytes, points = []) {
     { b64: bytes.toString('base64'), points },
   );
 }
+
+/**
+ * Every frame of a download, read back with this browser's own decoder: how
+ * many there are, how long each shows and its colour at one point.
+ */
+async function frames(bytes, type, [x, y] = [5, 5]) {
+  return page.evaluate(
+    async ({ b64, type, x, y }) => {
+      const data = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const decoder = new ImageDecoder({ data, type });
+      await decoder.tracks.ready;
+      await decoder.completed;
+      const track = decoder.tracks.selectedTrack;
+      const out = [];
+      for (let i = 0; i < track.frameCount; i++) {
+        const { image } = await decoder.decode({ frameIndex: i });
+        const canvas = new OffscreenCanvas(image.displayWidth, image.displayHeight);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(image, 0, 0);
+        out.push({
+          width: image.displayWidth,
+          height: image.displayHeight,
+          ms: Math.round((image.duration ?? 0) / 1000),
+          at: Array.from(ctx.getImageData(x, y, 1, 1).data),
+        });
+        image.close();
+      }
+      const repeats = track.repetitionCount;
+      decoder.close();
+      return { count: track.frameCount, repeats, frames: out };
+    },
+    { b64: bytes.toString('base64'), type, x, y },
+  );
+}
+
+/** One line for a check's detail: frame count, then each frame's size, time and colour. */
+const describe = (f) =>
+  `${f.count} frames: ${f.frames.map((x) => `${x.width}×${x.height} ${x.ms} ms ${x.at.slice(0, 3)}`).join(' / ')}`;
+
+/** Two frames, red then blue, each shown 200 ms: the fixtures' animation. */
+const redThenBlue = (f, w = 60, h = 40) =>
+  f.count === 2 &&
+  f.frames.every((x) => x.width === w && x.height === h && Math.abs(x.ms - 200) <= 10) &&
+  red(f.frames[0].at) &&
+  blue(f.frames[1].at);
 
 const list = () => page.getByRole('list', { name: 'Pictures in this batch' });
 
@@ -338,17 +387,14 @@ await scenario('a 48-megapixel photo', async () => {
     [-5, -5],
   ]);
   check(
-    'an 8000 × 6000 photo is written at no more than 25 megapixels, keeping its shape',
-    out.width * out.height <= 25_000_000 &&
-      out.width * out.height > 24_000_000 &&
-      Math.abs(out.width / out.height - 4 / 3) < 0.01 &&
-      red(out.at[0]) &&
-      blue(out.at[1]),
+    'an 8000 × 6000 photo is written at its full 8000 × 6000',
+    out.width === 8000 && out.height === 6000 && red(out.at[0]) && blue(out.at[1]),
     `${out.width}×${out.height} in ${took} ms`,
   );
+  const text = await pageText();
   check(
-    'the page says it was made smaller to fit the limit',
-    /megapixels/.test(await pageText()),
+    'and the page says nothing about making it smaller',
+    !/megapixels|more memory|the largest it managed/.test(text),
   );
 });
 
@@ -367,8 +413,8 @@ await scenario('a 144-megapixel photo', async () => {
     [-5, 5],
   ]);
   check(
-    'a 12000 × 12000 photo turns right, written at 5000 × 5000 with red top right',
-    out.width === 5000 && out.height === 5000 && blue(out.at[0]) && red(out.at[1]),
+    'a 12000 × 12000 photo turns right at its full size, red top right',
+    out.width === 12000 && out.height === 12000 && blue(out.at[0]) && red(out.at[1]),
     `${out.width}×${out.height} in ${took} ms`,
   );
 });
@@ -381,17 +427,25 @@ await scenario('the biggest exact size', async () => {
   await page.getByLabel('Height in pixels').fill('16384');
   await page.getByLabel('Never make an image bigger').uncheck();
   await run('Resize', 1, 180000);
-  const out = await look((await single()).bytes);
-  check(
-    '16384 × 16384 from a 400 × 300 photo is held to 5000 × 5000',
-    out.width === 5000 && out.height === 5000,
-    `${out.width}×${out.height}`,
-  );
+  const out = await look((await single()).bytes, [
+    [5, 5],
+    [-5, -5],
+  ]);
   const text = await pageText();
+  // 16384 × 16384 is the most a canvas holds in Chrome. If this machine could
+  // not spare the gigabyte it takes, the page steps down and must say so.
+  const full = out.width === 16384 && out.height === 16384;
+  const stepped =
+    !full &&
+    out.width === out.height &&
+    out.width >= 8192 &&
+    /the largest it managed|more memory/.test(text);
   check(
-    'and the page says it was stretched and held to the limit',
-    /stretched/.test(text) && /megapixels/.test(text),
+    '16384 × 16384 from a 400 × 300 photo is written at 16384 × 16384, the largest a canvas holds',
+    (full || stepped) && red(out.at[0]) && blue(out.at[1]),
+    `${out.width}×${out.height}${stepped ? ', stepped down and said so' : ''}`,
   );
+  check('and the page says it was stretched to a new shape', /stretched/.test(text));
 });
 
 await scenario('sizes typed wrong', async () => {
@@ -400,13 +454,20 @@ await scenario('sizes typed wrong', async () => {
   await page.getByRole('radio', { name: 'Fit in a box' }).click();
   const width = page.getByLabel('Width in pixels');
   const go = page.getByRole('button', { name: 'Resize 1 picture' });
-  for (const typed of ['0', '-5', '12.5', 'abc', '1e5', '16385', '99999999']) {
+  for (const typed of ['0', '-5', 'abc', '1e5', '32768', '99999999']) {
     await width.fill(typed);
-    const said =
-      (await page.getByText('Sizes are whole pixels, from 1 to 16384.').count()) > 0;
+    const said = (await page.getByText('Sizes are pixels, from 1 to 32767.').count()) > 0;
     check(
       `typing “${typed}” as a width is refused in a sentence and the button waits`,
       said && (await go.isDisabled()),
+    );
+  }
+  for (const typed of ['12.5', '12,5', '16385']) {
+    await width.fill(typed);
+    check(
+      `“${typed}” is read as a width and the button is ready`,
+      (await page.getByText('Sizes are pixels, from 1 to 32767.').count()) === 0 &&
+        !(await go.isDisabled()),
     );
   }
   await width.fill('');
@@ -469,97 +530,202 @@ await scenario('files that are broken or lie about themselves', async () => {
     0,
   );
   await page.getByText(/empty\.jpg is empty\./).waitFor({ timeout: 15000 });
+  await list().getByRole('listitem').nth(7).waitFor({ timeout: 30000 });
   const text = await pageText();
   const says = (pattern) => pattern.test(text);
   check('an empty file is refused by name', says(/empty\.jpg is empty\./));
   check('a text file called .jpg is refused', says(/words\.jpg is not a picture/));
   check(
-    'a JPEG header on noise is called damaged',
-    says(/garbage\.jpg\. The JPEG file may be damaged/),
+    'a JPEG header on noise, with no picture in it, is called damaged',
+    says(
+      /garbage\.jpg\. The JPEG file is damaged past the point where any of it can be read/,
+    ),
   );
   check(
-    'HEIC in Chrome is refused with Safari as the way round',
+    'a HEIC in Chrome is refused with Safari as the way round',
     says(/phone\.heic\. This browser does not read HEIC/),
   );
-  check(
-    'a GIF is refused, saying what the tools take',
-    says(/animated\.gif is not a picture these tools can open/),
-  );
-  check('an AVIF is refused', says(/sample\.avif is not a picture these tools can open/));
-  check(
-    'an AVIF whose first brand is mif1 is refused too, and never called HEIC',
-    says(/other\.avif is not a picture these tools can open/),
-  );
   const rows = await list().getByRole('listitem').allInnerTexts();
+  const taken = [
+    'animated.gif',
+    'sample.avif',
+    'other.avif',
+    'really-a-png.jpg',
+    'really-a-jpeg.png',
+    'half.jpg',
+    'no-extension',
+    '.jpg',
+  ];
   check(
-    'a PNG called .jpg, a JPEG called .png, a cut-off JPEG and odd names are taken',
-    ['really-a-png.jpg', 'really-a-jpeg.png', 'no-extension', '.jpg'].every((n) =>
-      rows.some((r) => r.includes(n)),
-    ),
+    'a GIF, two AVIFs, a cut-off JPEG, files with the wrong name and odd names are all taken',
+    rows.length === taken.length &&
+      taken.every((n) => rows.some((r) => r.split('\n')[0].includes(n))),
     rows.map((r) => r.split('\n')[0]).join(', '),
-  );
-  const halfTaken = rows.some((r) => r.includes('half.jpg'));
-  check(
-    'a cut-off JPEG is either taken or refused in a sentence',
-    halfTaken || says(/half\.jpg\. The JPEG file may be damaged/),
-    halfTaken ? 'taken' : 'refused',
   );
 
   await page.getByRole('radio', { name: 'WebP', exact: true }).click();
-  const count = rows.length;
-  await run('Convert', count);
+  await run('Convert', rows.length);
+  const after = await pageText();
+  check('every one of them converts', !/did not work/.test(after));
   const entries = await zip();
-  if (halfTaken) {
-    check(
-      'a cut-off JPEG the page could show but the worker cannot read fails on its own row, in a sentence',
-      /Recast could not open half\.jpg\. The picture may be damaged/.test(
-        await pageText(),
-      ),
-    );
-  }
   const names = entries.map((e) => e.name).sort();
   check(
     'each is named by what it really is, and none is called just “.webp”',
-    names.includes('really-a-png.webp') &&
-      names.includes('really-a-jpeg.webp') &&
-      names.includes('no-extension.webp') &&
-      names.includes('image.webp') &&
-      entries.every((e) => kindOf(e.bytes) === 'webp'),
+    [
+      'animated.webp',
+      'sample.webp',
+      'other.webp',
+      'really-a-png.webp',
+      'really-a-jpeg.webp',
+      'half.webp',
+      'no-extension.webp',
+      'image.webp',
+    ].every((n) => names.includes(n)) && entries.every((e) => kindOf(e.bytes) === 'webp'),
     names.join(', '),
+  );
+  const entry = (name) => entries.find((e) => e.name === name).bytes;
+
+  const moving = await frames(entry('animated.webp'), 'image/webp');
+  check(
+    'the GIF becomes a WebP that still moves: two frames, red then blue, 200 ms each',
+    redThenBlue(moving),
+    describe(moving),
+  );
+  for (const name of ['sample.webp', 'other.webp']) {
+    const out = await look(entry(name), [
+      [5, 5],
+      [-5, -5],
+    ]);
+    check(
+      `${name.replace('.webp', '.avif')} becomes an 80 × 60 WebP with its colours`,
+      out.width === 80 && out.height === 60 && red(out.at[0]) && blue(out.at[1]),
+      `${out.width}×${out.height} ${JSON.stringify(out.at)}`,
+    );
+  }
+  const half = await look(entry('half.webp'), [
+    [5, 5],
+    [-5, 5],
+  ]);
+  check(
+    'the cut-off JPEG keeps the part that is there: 400 wide, its top intact',
+    half.width === 400 &&
+      half.height > 0 &&
+      half.height <= 300 &&
+      red(half.at[0]) &&
+      blue(half.at[1]),
+    `${half.width}×${half.height}`,
+  );
+  check(
+    'and the page says the file was cut short or damaged, by name',
+    /half\.jpg (ends early|is damaged)/.test(after),
   );
 });
 
-await scenario('a file over 100 MB', async () => {
-  await open('compress');
-  await draw(
-    [{ name: 'enormous.jpg', bytes: [0xff, 0xd8, 0xff, 0xe0], size: 101 * 1024 * 1024 }],
-    0,
+await scenario('a picture over 100 MB', async () => {
+  await open('convert');
+  // 6000 × 6000 of noise does not compress, so its PNG is over 100 MB.
+  const size = await page.evaluate(async () => {
+    const w = 6000;
+    const h = 6000;
+    const canvas = new OffscreenCanvas(w, h);
+    const ctx = canvas.getContext('2d');
+    const image = ctx.createImageData(w, h);
+    const d = image.data;
+    for (let i = 0; i < d.length; i += 65536)
+      crypto.getRandomValues(d.subarray(i, Math.min(i + 65536, d.length)));
+    for (let i = 3; i < d.length; i += 4) d[i] = 255;
+    ctx.putImageData(image, 0, 0);
+    ctx.fillStyle = 'rgb(220, 40, 40)';
+    ctx.fillRect(0, 0, 40, 40);
+    ctx.fillStyle = 'rgb(40, 90, 160)';
+    ctx.fillRect(w - 40, h - 40, 40, 40);
+    const blob = await canvas.convertToBlob({ type: 'image/png' });
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([blob], 'noise.png', { type: 'image/png' }));
+    const input = document.querySelector('input[type=file]');
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return blob.size;
+  });
+  await list().getByRole('listitem').first().waitFor({ timeout: 120000 });
+  check(
+    'a PNG over 100 MB is taken',
+    size > 100 * 1024 * 1024,
+    `${Math.round(size / 1024 / 1024)} MB`,
   );
-  const refusal = page.getByText(
-    /enormous\.jpg is 101 MB\. Recast works in memory and stops at 100 MB\./,
+  await page.getByRole('radio', { name: 'JPEG', exact: true }).click();
+  const took = await run('Convert', 1, 240000);
+  const file = await single();
+  const out = await look(file.bytes, [
+    [5, 5],
+    [-5, -5],
+  ]);
+  check(
+    'and becomes a 6000 × 6000 JPEG with its corners in place',
+    kindOf(file.bytes) === 'jpg' &&
+      out.width === 6000 &&
+      out.height === 6000 &&
+      red(out.at[0]) &&
+      blue(out.at[1]),
+    `${out.width}×${out.height}, ${Math.round(file.bytes.length / 1024 / 1024)} MB in ${took} ms`,
   );
-  await refusal.waitFor({ timeout: 30000 });
-  check('a 101 MB file is refused before it is read', (await refusal.count()) === 1);
 });
 
 await scenario('animation', async () => {
+  const sources = [
+    fixture('animated.webp'),
+    fixture('animated.png'),
+    fixture('animated.gif'),
+  ];
+  for (const [label, type, kind] of [
+    ['WebP', 'image/webp', 'webp'],
+    ['PNG', 'image/png', 'png'],
+  ]) {
+    await open('convert');
+    await choose(sources, 3);
+    await page.getByRole('radio', { name: label, exact: true }).click();
+    await run('Convert', 3);
+    const entries = await zip();
+    const seen = [];
+    for (const e of entries) seen.push(await frames(e.bytes, type));
+    check(
+      `an animated WebP, PNG and GIF each become a ${label} that still moves: two frames, red then blue, 200 ms each, looping`,
+      entries.length === 3 &&
+        entries.every((e) => kindOf(e.bytes) === kind) &&
+        seen.every((f) => redThenBlue(f) && f.repeats === Infinity),
+      seen.map(describe).join('; '),
+    );
+  }
+
+  await open('rotate');
+  await choose([fixture('animated.gif')], 1);
+  await run('Rotate', 1);
+  const file = await single();
+  const turned = await frames(file.bytes, 'image/gif');
+  check(
+    'a GIF turned right stays a moving GIF, 40 × 60, every frame turned',
+    kindOf(file.bytes) === 'gif' && redThenBlue(turned, 40, 60),
+    describe(turned),
+  );
+
   await open('convert');
-  await choose([fixture('animated.webp'), fixture('animated.png')], 2);
+  await choose(sources, 3);
   await page.getByRole('radio', { name: 'JPEG', exact: true }).click();
-  await run('Convert', 2);
+  await run('Convert', 3);
   const entries = await zip();
   const seen = await Promise.all(entries.map((e) => look(e.bytes, [[30, 20]])));
   check(
-    'an animated WebP and an animated PNG keep their first frame',
-    entries.length === 2 &&
+    'as JPEG, which cannot move, each keeps its first frame',
+    entries.length === 3 &&
       seen.every((s) => s.width === 60 && s.height === 40 && red(s.at[0])),
     seen.map((s) => `${s.width}×${s.height} ${s.at[0]}`).join('; '),
   );
   const text = await pageText();
   check(
-    'and the page says only the first frame was kept, for each',
-    /animated\.webp is animated\. Only its first frame was kept\./.test(text) &&
-      /animated\.png is animated\. Only its first frame was kept\./.test(text),
+    'and the page says so for each, with WebP or PNG as the way to keep it moving',
+    ['animated.webp', 'animated.png', 'animated.gif'].every((n) =>
+      text.includes(`${n} moves, and a JPEG cannot, so only its first frame was kept.`),
+    ),
   );
 });
 

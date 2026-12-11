@@ -64,7 +64,7 @@ const nextId = () => `page-${pageCounter++}`;
 async function load(file: File): Promise<Page | string> {
   const kind = await detectImage(file);
   if (!kind) {
-    return `${file.name} is not a photo Recast can make a page from. It takes JPEG, PNG and WebP, and HEIC in Safari.`;
+    return `${file.name} is not a photo Recast can make a page from. It takes JPEG, PNG, WebP, GIF and AVIF, and HEIC in Safari.`;
   }
   const src = URL.createObjectURL(file);
   try {
@@ -333,7 +333,7 @@ export default function ImagesToPdf() {
         <div>
           <h1 className="text-title text-label">Images to PDF</h1>
           <p className={`font-mono text-[13px] ${accent.text}`}>
-            .jpg .png .webp .heic → .pdf
+            .jpg .png .webp .gif .avif .heic → .pdf
           </p>
         </div>
       </div>
@@ -358,8 +358,8 @@ export default function ImagesToPdf() {
         >
           <p className="text-[19px] font-semibold text-label">Drop photos here</p>
           <p className="mt-2 max-w-[440px] text-[15px] text-secondary">
-            Each photo becomes a page you can crop, turn and straighten. JPEG, PNG and
-            WebP everywhere; HEIC in Safari.
+            Each photo becomes a page you can crop, turn and straighten. JPEG, PNG, WebP,
+            GIF and AVIF everywhere; HEIC in Safari.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <button

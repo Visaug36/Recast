@@ -11,6 +11,24 @@ would be two places to keep true, and the numbers below are the link.
 
 ---
 
+## Stage E, a good result at the edges (v2) · 11 Dec
+
+**Shipped.** Every edge case that holds a picture now gives a full one. Big
+photos keep their size (48 and 144 megapixels, up to 16,384 × 16,384), held
+only by the browser's memory and canvas; animated GIF, PNG and WebP stay
+animated when converted, rotated or resized, through Recast's own GIF, APNG
+and animated WebP writers; GIF and AVIF are taken; a cut-off or damaged
+picture keeps the part that can be read; pictures up to 1 GB are taken; and
+sizes like 12.5 are rounded rather than refused. The edge check now judges
+the results themselves: every frame, its timing and its colours.
+
+**Broke.** Nothing yet; the browser check runs in CI with this pull request.
+
+**Taught.** Refusing well is not the same as doing well. The first pass at
+the edges checked the sentences; this one checks the pictures.
+
+---
+
 ## Stage E, at the edges (v2) · 11 Dec
 
 **Shipped.** A ninth browser check, `verify:image-edges`, that runs the image

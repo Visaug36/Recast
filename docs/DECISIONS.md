@@ -10,6 +10,76 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 
 ---
 
+## 2026-12-11 — Recast 2, Stage E: a good result at the edges
+
+### Every picture that holds a picture comes out as one
+
+The edge cases first showed that the tools refuse or cut short in a sentence.
+That was not enough: a picture that can be read should come out whole. So the
+fixed 25-megapixel ceiling is gone from the image tools, animations keep moving,
+GIF and AVIF are taken, and a damaged file keeps the part that can be read.
+What still cannot give a result is a file with no picture in it, a HEIC
+outside Safari, and a size typed out of range; each says so in a sentence.
+
+### The output size is held by memory and the canvas, not by a fixed number
+
+A result is as big as was asked, up to what a canvas holds in Chrome, Edge
+and desktop Safari (268,435,456 pixels, 32,767 a side) and what this
+browser's memory budget can spare (`pixelLimit`: the budget in pixels, less
+the source, halved for the canvas and its encoding, never under 4 MP). The
+worker then tries the canvas itself and, if the browser refuses it, halves
+the pixels and tries again, saying the size it managed. A 48 MP photo is now
+48 MP; a phone with a small budget still gets a smaller one, with a warning.
+Images to PDF keeps its 25 MP page, which is about print, not memory.
+
+**Rejected:** keeping 25 MP for everything. It made every big photo smaller
+on every machine to protect the smallest one.
+
+### Animations are written frame by frame by Recast's own encoders
+
+WebCodecs' `ImageDecoder` hands back every composited frame with its delay.
+Canvases write only stills, so Recast writes the animation itself:
+`lib/images/gif.ts` (GIF89a, a palette per frame by median cut, LZW),
+`lib/images/png.ts` (APNG, deflated with the browser's own
+`CompressionStream`) and `lib/images/webp.ts` (an animated WebP muxed from
+the still WebPs the canvas writes). All three are Recast's own MIT code and
+were checked against a second decoder. A JPEG cannot move, so it keeps the
+first frame and the row says why. Where the browser has no `ImageDecoder`
+(Safari before 17, older Firefox), the first frame is kept and the row says
+Chrome and Edge keep the animation.
+
+**Rejected:** gifenc and similar packages. Adding a dependency was not
+needed for about 300 lines of well-specified format, and each one is another
+licence and another update to watch.
+
+### GIF and AVIF are taken
+
+Every current browser decodes both. GIF converts to GIF, WebP, PNG or JPEG.
+AVIF converts to the others; asked for "the same kind", it becomes JPEG, or
+PNG when it has see-through areas, because no browser writes AVIF from a
+canvas. This replaces the Stage E edge entry "AVIF is refused".
+
+### A damaged picture keeps what can be read
+
+When the worker cannot decode a file the page could show, the page hands
+the worker the picture as its own decoder drew it. Empty rows at the bottom,
+where a cut-off file ends, are left off, and the row says the file ends
+early or is damaged. A file with no readable picture at all is refused.
+
+### One gigabyte per picture
+
+The image tools took files up to 100 MB. A PNG of a large scan can be bigger
+and still fit in memory, so the limit is now 1 GB a picture, checked before
+anything is read.
+
+### HEIC stays Safari's
+
+The only HEIC decoders that run in a browser are libheif and libde265, both
+LGPL. The licence rule in this file keeps them out, so a HEIC outside Safari
+is still refused with Safari as the way round.
+
+---
+
 ## 2026-12-11 — Recast 2, Stage E at the edges
 
 ### Pictures are opened one at a time
