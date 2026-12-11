@@ -43,6 +43,18 @@
   --format-md: #1f1d26;
   --format-md-ink: #ffffff;
 
+  /* Each workspace's own colour: its icon, the rule under its name and its
+     tab underline. Text-safe (WCAG AA) on canvas and surface in both themes.
+     Plum stays the brand: buttons, focus and the hero are never an accent. */
+  --accent-pdf: #c8332b;
+  --accent-word: #23509c;
+  --accent-powerpoint: #b8431a;
+  --accent-data: #1a6f41;
+  --accent-images: #a3306b;
+  --accent-text: #44607f;
+  --accent-ebooks: #17666b;
+  --accent-opendocument: #35659f;
+
   /* Derived once, so it follows whichever palette is active. */
   --canvas-blur: color-mix(in srgb, var(--surface) 82%, transparent);
   --ease-recast: cubic-bezier(0.32, 0.72, 0, 1);
@@ -75,6 +87,15 @@
     --format-md: #f3f1f7;
     --format-md-ink: #1f1d26;
 
+    --accent-pdf: #f0766d;
+    --accent-word: #7aa5ec;
+    --accent-powerpoint: #f08a5d;
+    --accent-data: #5cc48a;
+    --accent-images: #e47bb0;
+    --accent-text: #9ab5d6;
+    --accent-ebooks: #5cc4c9;
+    --accent-opendocument: #8fb2e0;
+
     color-scheme: dark;
   }
 }
@@ -102,6 +123,15 @@
 
   --format-md: #f3f1f7;
   --format-md-ink: #1f1d26;
+
+  --accent-pdf: #f0766d;
+  --accent-word: #7aa5ec;
+  --accent-powerpoint: #f08a5d;
+  --accent-data: #5cc48a;
+  --accent-images: #e47bb0;
+  --accent-text: #9ab5d6;
+  --accent-ebooks: #5cc4c9;
+  --accent-opendocument: #8fb2e0;
 
   color-scheme: dark;
 }
@@ -132,6 +162,15 @@
   --color-on-plum: var(--on-plum);
   --color-on-plum-soft: var(--on-plum-soft);
   --color-canvas-blur: var(--canvas-blur);
+
+  --color-accent-pdf: var(--accent-pdf);
+  --color-accent-word: var(--accent-word);
+  --color-accent-powerpoint: var(--accent-powerpoint);
+  --color-accent-data: var(--accent-data);
+  --color-accent-images: var(--accent-images);
+  --color-accent-text: var(--accent-text);
+  --color-accent-ebooks: var(--accent-ebooks);
+  --color-accent-opendocument: var(--accent-opendocument);
 
   --font-sans: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-spline-mono), ui-monospace, monospace;

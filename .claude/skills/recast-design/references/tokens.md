@@ -7,31 +7,40 @@ matches it.
 
 ## Colour
 
-Eighteen values: four surfaces, four text weights, eight for the brand, plus
-one derived. Every colour in the interface is one of these, except the fourteen
-format tiles, which are each format's own and live in `components/FormatIcon.tsx`.
+Surfaces, text weights, the brand's plum family, the eight workspace accents,
+the Markdown tile's pair and one derived value. Every colour in the interface
+is one of these, except the format tiles, which are each format's own and live
+in `components/FormatIcon.tsx`.
 
-| Token           | Tailwind            | Light     | Dark      | Use                                   |
-| --------------- | ------------------- | --------- | --------- | ------------------------------------- |
-| `canvas`        | `bg-canvas`         | `#f7f6f9` | `#121016` | Page background                       |
-| `surface`       | `bg-surface`        | `#ffffff` | `#1a1720` | Header, cards, footer                 |
-| `fill`          | `bg-fill`           | `#f3f1f7` | `#2c2836` | Inset wells                           |
-| `separator`     | `border-separator`  | `#e4e1eb` | `#2c2836` | Every hairline                        |
-| `control`       | `border-control`    | `#d6d2e0` | `#3a3546` | Buttons and inputs, one step stronger |
-| `label`         | `text-label`        | `#16141c` | `#f3f1f7` | Primary text, and the Lost block      |
-| `ink`           | `text-ink`          | `#35303f` | `#cdc6d8` | Running prose                         |
-| `secondary`     | `text-secondary`    | `#5d5866` | `#a29cb0` | Supporting text                       |
-| `tertiary`      | `text-tertiary`     | `#8b8497` | `#6b6577` | Hints, the step on a routed warning   |
-| `plum`          | `bg-plum`           | `#5b1d8e` | `#7a34b8` | The hero field, buttons, focus ring   |
-| `plum-deep`     | `bg-plum-deep`      | `#4a1570` | `#5a1f8a` | Chips sitting on the plum field       |
-| `plum-text`     | `text-plum-text`    | `#6b2199` | `#c9a2f2` | Plum carrying text on canvas          |
-| `plum-edge`     | `border-plum-edge`  | `#d8bff0` | `#4a2a6b` | The drop zone's dashed border         |
-| `plum-wash`     | `bg-plum-wash`      | `#faf6fe` | `#1f1530` | Drop zone interior, converting card   |
-| `plum-track`    | `bg-plum-track`     | `#eee3f8` | `#2a1d3d` | The progress bar's groove             |
-| `on-plum`       | `text-on-plum`      | `#f8f5ff` | `#f8f5ff` | Text on a plum field                  |
-| `on-plum-soft`  | `text-on-plum-soft` | `#f0e7ff` | `#f0e7ff` | Supporting text on a plum field       |
-| `format-md`     | (SVG `fill`)        | `#1f1d26` | `#f3f1f7` | The Markdown tile's field             |
-| `format-md-ink` | (SVG `fill`)        | `#ffffff` | `#1f1d26` | The Markdown tile's letterform        |
+| Token                 | Tailwind                   | Light     | Dark      | Use                                      |
+| --------------------- | -------------------------- | --------- | --------- | ---------------------------------------- |
+| `canvas`              | `bg-canvas`                | `#f7f6f9` | `#121016` | Page background                          |
+| `surface`             | `bg-surface`               | `#ffffff` | `#1a1720` | Header, cards, footer                    |
+| `fill`                | `bg-fill`                  | `#f3f1f7` | `#2c2836` | Inset wells                              |
+| `separator`           | `border-separator`         | `#e4e1eb` | `#2c2836` | Every hairline                           |
+| `control`             | `border-control`           | `#d6d2e0` | `#3a3546` | Buttons and inputs, one step stronger    |
+| `label`               | `text-label`               | `#16141c` | `#f3f1f7` | Primary text, and the Lost block         |
+| `ink`                 | `text-ink`                 | `#35303f` | `#cdc6d8` | Running prose                            |
+| `secondary`           | `text-secondary`           | `#5d5866` | `#a29cb0` | Supporting text                          |
+| `tertiary`            | `text-tertiary`            | `#8b8497` | `#6b6577` | Hints, the step on a routed warning      |
+| `plum`                | `bg-plum`                  | `#5b1d8e` | `#7a34b8` | The hero field, buttons, focus ring      |
+| `plum-deep`           | `bg-plum-deep`             | `#4a1570` | `#5a1f8a` | Chips sitting on the plum field          |
+| `plum-text`           | `text-plum-text`           | `#6b2199` | `#c9a2f2` | Plum carrying text on canvas             |
+| `plum-edge`           | `border-plum-edge`         | `#d8bff0` | `#4a2a6b` | The drop zone's dashed border            |
+| `plum-wash`           | `bg-plum-wash`             | `#faf6fe` | `#1f1530` | Drop zone interior, converting card      |
+| `plum-track`          | `bg-plum-track`            | `#eee3f8` | `#2a1d3d` | The progress bar's groove                |
+| `on-plum`             | `text-on-plum`             | `#f8f5ff` | `#f8f5ff` | Text on a plum field                     |
+| `on-plum-soft`        | `text-on-plum-soft`        | `#f0e7ff` | `#f0e7ff` | Supporting text on a plum field          |
+| `format-md`           | (SVG `fill`)               | `#1f1d26` | `#f3f1f7` | The Markdown tile's field                |
+| `format-md-ink`       | (SVG `fill`)               | `#ffffff` | `#1f1d26` | The Markdown tile's letterform           |
+| `accent-pdf`          | `text-accent-pdf`          | `#c8332b` | `#f0766d` | The PDF workspace's colour               |
+| `accent-word`         | `text-accent-word`         | `#23509c` | `#7aa5ec` | The Word workspace's colour              |
+| `accent-powerpoint`   | `text-accent-powerpoint`   | `#b8431a` | `#f08a5d` | The PowerPoint workspace's colour        |
+| `accent-data`         | `text-accent-data`         | `#1a6f41` | `#5cc48a` | The Excel and data workspace's colour    |
+| `accent-images`       | `text-accent-images`       | `#a3306b` | `#e47bb0` | The Images workspace's colour            |
+| `accent-text`         | `text-accent-text`         | `#44607f` | `#9ab5d6` | The Text and Markdown workspace's colour |
+| `accent-ebooks`       | `text-accent-ebooks`       | `#17666b` | `#5cc4c9` | The eBooks workspace's colour            |
+| `accent-opendocument` | `text-accent-opendocument` | `#35659f` | `#8fb2e0` | The OpenDocument workspace's colour      |
 
 `format-md` is the only format tile with a theme, and deliberately so. The other
 thirteen keep one colour in both, and all fourteen live in
@@ -46,6 +55,16 @@ means changing that test on purpose. The reasoning is in `docs/DECISIONS.md`.
 
 `on-plum` and `on-plum-soft` are the same in both themes on purpose: they sit on
 plum, which is itself a token, so they follow it rather than the page.
+
+### Workspace accents
+
+The eight `accent-*` values are each workspace's own colour, approved with the
+v2 mockups (`design/v2/`). They mark a workspace and nothing else: its icon on
+the home ledger, the rule under its name, the underline of its active tab.
+Every one clears WCAG AA as text on `canvas` and `surface` in its theme (4.9:1
+or better in light, 6.3:1 or better in dark), so a label may wear one. Plum is
+still the brand: the hero, primary buttons, the converting card and the focus
+ring never take an accent, so a page in any workspace still reads as Recast.
 
 ### Why `ink` is not called `body`
 

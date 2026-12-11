@@ -701,10 +701,12 @@ through `@theme inline` so they follow the live theme. There are no hardcoded
 colours in component files. Dark mode follows `prefers-color-scheme` and can be
 forced with a `.dark` or `.light` class on `<html>`.
 
-Ink-plum is the only hue: the hero field, primary buttons, the converting card
-and the focus ring. Everything else is a neutral carrying a trace of it. The one
-exception is the fourteen format tiles, which are each format's own colour so a
-row is identifiable before its label is read.
+Ink-plum is the brand hue: the hero field, primary buttons, the converting card
+and the focus ring. Everything else is a neutral carrying a trace of it, with two
+exceptions. The format tiles are each format's own colour, so a row is
+identifiable before its label is read, and each workspace has an accent of its
+own that marks only that workspace (its icon, the rule under its name and its
+active tab). `design/v2/` holds the approved v2 screens.
 
 `design/Recast.dc.html` is the approved design and the source of every value.
 `app/globals.css` implements it, `.claude/skills/recast-design/references/tokens.md`

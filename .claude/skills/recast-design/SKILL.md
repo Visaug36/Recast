@@ -30,9 +30,14 @@ must not, and `pnpm verify:browser` fails on any off-origin request.
 
 ## Working rules
 
-- **Plum is the only hue.** Everything else is a neutral carrying a trace of it.
-  The hero field, primary buttons, the converting card and the focus ring are
-  plum; nothing else is.
+- **Plum is the brand hue.** The hero field, primary buttons, the converting
+  card and the focus ring are plum, in every workspace. Everything else is a
+  neutral carrying a trace of it, with one exception:
+- **Each workspace has its own accent** (`accent-pdf`, `accent-word` and so on,
+  approved in `design/v2/`). It marks that workspace only: its icon on the home
+  ledger, the rule under its name and the underline of its active tab. An
+  accent never fills a button, never carries the focus ring and never appears
+  outside its own workspace. Format tiles keep their own colours as before.
 - **Plum carrying text on canvas uses `plum-text`.** `#5b1d8e` on `#f7f6f9` is
   fine at 15px and above; `plum-text` is the step that stays safe for smaller.
   As a fill, border or focus ring, `plum` itself is unchanged.
