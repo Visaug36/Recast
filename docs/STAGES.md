@@ -11,6 +11,38 @@ would be two places to keep true, and the numbers below are the link.
 
 ---
 
+## Stage A (v2) — Images to PDF, and a home with workspaces · 11 Dec
+
+**Shipped.** Recast 2 begins. The home page is a launcher: a "Just convert"
+lane that takes any file, and eight workspaces (PDF, Images, Word, PowerPoint,
+Data, Text, Ebooks, OpenDocument), each at its own static route and each with
+its own accent colour. The queue is shared, batch by default, with Retry,
+Remove, Convert all and Download all as ZIP. Ctrl or Cmd with K opens a command
+palette over every workspace, tool and pair; the last three tools used are
+remembered in localStorage.
+
+The first new tool is **Images to PDF**: JPEG, PNG and WebP everywhere, HEIC
+where the browser decodes it (Safari). Photos come from files, a drop or the
+camera. Each page can be cropped (free, A4, Letter, square, 4:3, 16:9), turned,
+flipped and straightened, and pages are reordered by drag, Alt with the arrow
+keys, or buttons. Output is one PDF or one per photo, on A4, Letter or the
+photo's own size, with margins and a contain or cover fit. EXIF orientation is
+applied, a JPEG nobody edited goes in byte for byte, and photos over 25
+megapixels are drawn at 25 with a warning. Recast is now MIT licensed.
+
+**Broke.** Nothing that shipped. In development: the cover layout first
+cropped the wrong axis on a portrait photo, caught by the layout tests; the
+React Compiler lint refused four effects that set state, which moved those
+reads to `useSyncExternalStore`; and pdf.js would not load in the test
+runtime, so the round trips read PDFs back with pdf-lib instead.
+
+**Taught.** A real-browser check that only runs where a browser can be
+downloaded is not a check. This stage's container could not fetch one, so
+`verify:images` and `verify:browser` now run on every pull request in CI, and
+the PR says plainly that they did not run locally.
+
+---
+
 ## Stage 10 — The promises are checked · 20 Sep
 
 **Shipped.** A harness that opens every conversion's real output and asks
