@@ -141,13 +141,14 @@ await step('The PDF workspace', async () => {
   const heading = page.getByRole('heading', { name: /^\d+ PDF tools$/ });
   await heading.waitFor();
   const said = Number((await heading.textContent()).match(/\d+/)[0]);
+  // The 14 tools of its own, and Read text, which it shares with Images.
   const links = await page
-    .locator('a[href*="/w/pdf/"]')
+    .locator('a[href*="/w/pdf/"], a[href*="/w/images/read-text/"]')
     .evaluateAll((as) => [
       ...new Set(
         as
           .map((a) => new URL(a.href).pathname)
-          .filter((p) => /\/w\/pdf\/[a-z-]+\/$/.test(p)),
+          .filter((p) => /\/w\/(pdf\/[a-z-]+|images\/read-text)\/$/.test(p)),
       ),
     ]);
   check(
@@ -155,7 +156,11 @@ await step('The PDF workspace', async () => {
     said === links.length,
     `${said} said, ${links.length} linked`,
   );
-  check('there are 14 PDF tools', links.length === 14);
+  check(
+    'there are 14 PDF tools, and Read text',
+    links.filter((p) => p.includes('/w/pdf/')).length === 14 &&
+      links.some((p) => p.endsWith('/w/images/read-text/')),
+  );
 });
 
 await step('Organize', async () => {

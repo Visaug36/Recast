@@ -13,16 +13,14 @@
  * in the tab" is asserted here rather than promised.
  */
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
 import { chromium } from 'playwright';
 import { drawPage, found } from './ocr-scene.mjs';
+import { pageTexts } from './pdf-scene.mjs';
 import { checker, serve, watchNetwork } from './static-server.mjs';
 
-const require = createRequire(import.meta.url);
 const downloads = join(process.env.SCRATCH ?? '/tmp', 'recast-verify-ocr');
 mkdirSync(downloads, { recursive: true });
 
@@ -35,21 +33,6 @@ async function scannedPdf(png, pages) {
     p.drawImage(image, { x: 0, y: 0, width: 612, height: 396 });
   }
   return Buffer.from(await doc.save());
-}
-
-/** The text pdf.js finds on each page, the way a PDF reader's search would. */
-async function pageTexts(bytes) {
-  const pdfjs = await import(
-    pathToFileURL(require.resolve('pdfjs-dist/legacy/build/pdf.mjs')).href
-  );
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
-  const texts = [];
-  for (let i = 1; i <= doc.numPages; i++) {
-    const content = await (await doc.getPage(i)).getTextContent();
-    texts.push(content.items.map((item) => item.str ?? '').join(' '));
-  }
-  await doc.destroy();
-  return texts;
 }
 
 const { origin, base, missing, close } = await serve(4178);
