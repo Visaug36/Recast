@@ -1,0 +1,141 @@
+import { loadPdfjs } from '@/lib/registry/converters/_pdfread';
+import { fail } from '@/lib/registry/shared';
+import { lockedMessage } from './load';
+
+/**
+ * Drawing PDF pages to pixels with pdf.js, inside Recast's worker.
+ *
+ * pdf.js is written for a page with a document; in a worker there is none, so
+ * it is handed an OffscreenCanvas factory and a filter factory that does
+ * nothing (the filters are for high-contrast display modes, not for export).
+ * Fonts it cannot find in the file are read from Recast's own copy of the
+ * standard fonts, beside this chunk, never from a CDN.
+ */
+class OffscreenCanvasFactory {
+  create(width: number, height: number) {
+    const canvas = this._createCanvas(width, height);
+    return { canvas, context: canvas.getContext('2d')! };
+  }
+  reset(pair: { canvas: OffscreenCanvas }, width: number, height: number) {
+    pair.canvas.width = width;
+    pair.canvas.height = height;
+  }
+  destroy(pair: { canvas: OffscreenCanvas | null; context: unknown }) {
+    if (pair.canvas) {
+      pair.canvas.width = 0;
+      pair.canvas.height = 0;
+    }
+    pair.canvas = null;
+    pair.context = null;
+  }
+  _createCanvas(width: number, height: number) {
+    return new OffscreenCanvas(Math.max(1, width), Math.max(1, height));
+  }
+}
+
+class NoFilterFactory {
+  addFilter() {
+    return 'none';
+  }
+  addHCMFilter() {
+    return 'none';
+  }
+  addAlphaFilter() {
+    return 'none';
+  }
+  addLuminosityFilter() {
+    return 'none';
+  }
+  addKnockoutFilter() {
+    return 'none';
+  }
+  addHighlightHCMFilter() {
+    return 'none';
+  }
+  addSelectionHCMFilter() {
+    return 'none';
+  }
+  addSelectionFilter() {
+    return 'none';
+  }
+  createSelectionStyle() {
+    return '';
+  }
+  destroy() {}
+}
+
+/** The folder this chunk was served from, with a trailing slash. */
+function here(): string {
+  const url = import.meta.url;
+  return url.slice(0, url.lastIndexOf('/') + 1);
+}
+
+/** Pixels are capped so a huge page at a high DPI cannot exhaust memory. */
+export const MAX_RENDER_PIXELS = 40_000_000;
+
+export interface Renderer {
+  pageCount: number;
+  /** Draws one page (0-based) at `scale` pixels per point. */
+  render(index: number, scale: number): Promise<OffscreenCanvas>;
+  /** The visible size of a page in points. */
+  size(index: number): Promise<{ width: number; height: number }>;
+  close(): Promise<void>;
+}
+
+export async function openRenderer(bytes: Uint8Array, name: string): Promise<Renderer> {
+  const pdfjs = await loadPdfjs();
+  const base = here();
+  const task = pdfjs.getDocument({
+    data: bytes.slice(),
+    CanvasFactory: OffscreenCanvasFactory,
+    FilterFactory: NoFilterFactory,
+    standardFontDataUrl: `${base}pdfjs/standard_fonts/`,
+    wasmUrl: `${base}pdfjs/wasm/`,
+    disableFontFace: true,
+    isEvalSupported: false,
+    isOffscreenCanvasSupported: true,
+  } as Parameters<typeof pdfjs.getDocument>[0]);
+
+  let doc;
+  try {
+    doc = await task.promise;
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause);
+    if (/password/i.test(message)) fail(lockedMessage(name), cause);
+    fail(`Recast could not read ${name}. It may be damaged, or not a PDF.`, cause);
+  }
+
+  return {
+    pageCount: doc.numPages,
+    async size(index) {
+      const page = await doc.getPage(index + 1);
+      const viewport = page.getViewport({ scale: 1 });
+      return { width: viewport.width, height: viewport.height };
+    },
+    async render(index, scale) {
+      const page = await doc.getPage(index + 1);
+      let viewport = page.getViewport({ scale });
+      const pixels = viewport.width * viewport.height;
+      if (pixels > MAX_RENDER_PIXELS) {
+        viewport = page.getViewport({
+          scale: scale * Math.sqrt(MAX_RENDER_PIXELS / pixels),
+        });
+      }
+      const canvas = new OffscreenCanvas(
+        Math.max(1, Math.floor(viewport.width)),
+        Math.max(1, Math.floor(viewport.height)),
+      );
+      // A page with no background of its own is white on paper.
+      await page.render({
+        canvas: canvas as unknown as HTMLCanvasElement,
+        viewport,
+        background: '#ffffff',
+      } as Parameters<typeof page.render>[0]).promise;
+      page.cleanup();
+      return canvas;
+    },
+    async close() {
+      await task.destroy();
+    },
+  };
+}

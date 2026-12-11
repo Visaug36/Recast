@@ -31,7 +31,7 @@ export interface PdfRead {
  * CDN, as pdfjs defaults to, would break offline use and would tell a third
  * party which documents someone is opening.
  */
-async function loadPdfjs() {
+export async function loadPdfjs() {
   const pdfjs = await import('pdfjs-dist');
 
   // Where nested workers exist — every browser Recast runs in — pdfjs gets its
