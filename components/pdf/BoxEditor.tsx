@@ -116,6 +116,7 @@ export default function BoxEditor({
     <div>
       <div
         ref={stage}
+        data-box-stage=""
         className={[
           'relative mx-auto w-full touch-none select-none overflow-hidden bg-white shadow-sm',
           disabled ? 'pointer-events-none opacity-60' : 'cursor-crosshair',

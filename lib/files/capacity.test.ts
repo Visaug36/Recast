@@ -254,7 +254,9 @@ describe('pdfCaution', () => {
   });
 
   it('warns on an iPhone for a large PDF, and asks more of compressing', () => {
-    expect(pdfCaution([file(100, 'a.pdf')], 'stamp', ios)?.message).toMatch(/iPhone or iPad/);
+    expect(pdfCaution([file(100, 'a.pdf')], 'stamp', ios)?.message).toMatch(
+      /iPhone or iPad/,
+    );
     const merge = pdfCaution([file(100, 'a.pdf')], 'merge', ios);
     const compress = pdfCaution([file(100, 'a.pdf')], 'compress', ios);
     expect(compress!.estimate).toBeGreaterThan(merge!.estimate);

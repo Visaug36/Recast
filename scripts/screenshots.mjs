@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { SECRET_BOX, letterPdf } from './pdf-scene.mjs';
 import { drawPhoto } from './scan-scene.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,6 +63,10 @@ const browser = await chromium.launch(
 const PHOTOS = ['photo.jpg', 'transparent.png', 'sample.webp'].map((n) =>
   join(fixtures, n),
 );
+
+const letter = await letterPdf();
+const changed = await letterPdf({ extra: 'One added line.' });
+const pdfFile = (name, buffer) => ({ name, mimeType: 'application/pdf', buffer });
 
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
@@ -129,6 +134,73 @@ for (const scheme of ['light', 'dark']) {
     await page.getByRole('button', { name: 'Make PDF' }).click();
     await page.getByRole('button', { name: 'Download PDF' }).waitFor({ timeout: 60000 });
     await save('scan-done', true);
+
+    // The PDF workspace and its tools.
+    await page.goto(`${base}/w/pdf/`, { waitUntil: 'networkidle' });
+    await save('workspace-pdf', true);
+
+    await page.goto(`${base}/w/pdf/organize/`, { waitUntil: 'networkidle' });
+    await save('pdf-empty');
+    await page
+      .locator('input[type=file]')
+      .setInputFiles(pdfFile('statement.pdf', letter));
+    await page
+      .getByRole('button', { name: /^Page 3,/ })
+      .locator('img')
+      .waitFor({ timeout: 60000 });
+    await page.getByRole('button', { name: 'Turn page 2 right' }).click();
+    await page.getByRole('button', { name: /^Page 3,/ }).click();
+    await save('pdf-organize', true);
+
+    await page.goto(`${base}/w/pdf/redact/`, { waitUntil: 'networkidle' });
+    await page
+      .locator('input[type=file]')
+      .setInputFiles(pdfFile('statement.pdf', letter));
+    const sheet = page.locator('[data-box-stage]');
+    await sheet.locator('img').waitFor({ timeout: 60000 });
+    const r = await sheet.boundingBox();
+    if (r) {
+      await page.mouse.move(r.x + r.width * SECRET_BOX.x, r.y + r.height * SECRET_BOX.y);
+      await page.mouse.down();
+      await page.mouse.move(
+        r.x + r.width * (SECRET_BOX.x + SECRET_BOX.w),
+        r.y + r.height * (SECRET_BOX.y + SECRET_BOX.h),
+        { steps: 6 },
+      );
+      await page.mouse.up();
+    }
+    await save('pdf-redact', true);
+    await page.getByRole('button', { name: /^Redact / }).click();
+    await page.getByRole('button', { name: /^Download/ }).waitFor({ timeout: 120000 });
+    await save('pdf-redact-done', true);
+
+    await page.goto(`${base}/w/pdf/sign/`, { waitUntil: 'networkidle' });
+    await page
+      .locator('input[type=file]')
+      .setInputFiles(pdfFile('statement.pdf', letter));
+    await page.locator('[data-box-stage] img').waitFor({ timeout: 60000 });
+    await page.getByRole('radio', { name: 'Type' }).click();
+    await page.getByLabel('Your name, as you sign it').fill('Alex Doe');
+    await page.getByRole('button', { name: 'Add a signature' }).click();
+    await save('pdf-sign', true);
+
+    await page.goto(`${base}/w/pdf/stamp/`, { waitUntil: 'networkidle' });
+    await page
+      .locator('input[type=file]')
+      .setInputFiles(pdfFile('statement.pdf', letter));
+    await page
+      .getByRole('button', { name: 'Add to the PDF' })
+      .waitFor({ timeout: 60000 });
+    await page.getByRole('radio', { name: 'Text' }).click();
+    await save('pdf-stamp', true);
+
+    await page.goto(`${base}/w/pdf/compare/`, { waitUntil: 'networkidle' });
+    await page
+      .locator('input[type=file]')
+      .setInputFiles([pdfFile('first.pdf', letter), pdfFile('second.pdf', changed)]);
+    await page.getByRole('button', { name: 'Compare the text' }).click();
+    await page.getByText(/only in first\.pdf/).waitFor({ timeout: 60000 });
+    await save('pdf-compare', true);
 
     await context.close();
   }

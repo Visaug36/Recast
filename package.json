@@ -25,6 +25,7 @@
     "verify:browser": "node scripts/verify-browser.mjs",
     "verify:images": "node scripts/verify-images.mjs",
     "verify:scan": "node scripts/verify-scan.mjs",
+    "verify:pdf": "node scripts/verify-pdf.mjs",
     "verify:mobile": "node scripts/verify-mobile.mjs",
     "verify:a11y": "node scripts/verify-a11y.mjs",
     "screenshots": "node scripts/screenshots.mjs"

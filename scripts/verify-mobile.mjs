@@ -1,5 +1,5 @@
 /**
- * Images to PDF and Scan to PDF on phones: an iPhone on WebKit (Safari's
+ * Images to PDF, Scan to PDF and the PDF tools on phones: an iPhone on WebKit (Safari's
  * engine, which every iOS browser uses) and a Pixel on Chromium (Chrome on
  * Android), each with the phone's screen, touch and user agent.
  *
@@ -7,8 +7,9 @@
  * phone half of "works on mobile Safari and Chrome Android". It checks the
  * pages fit the screen, the camera buttons open a chooser that asks for the
  * back camera, both tools make a PDF that reads back, a scan's corners are
- * found and can be dragged, and, on the iPhone, that a batch too big for an
- * iOS tab is warned about before it is made. The network is watched the
+ * found and can be dragged, a PDF can be organized and redacted with the
+ * page drawn on the phone's screen, and, on the iPhone, that a batch of
+ * photos or a PDF too big for an iOS tab is warned about before it is made. The network is watched the
  * whole time, as in the other checks.
  *
  * What emulation cannot show: the phone's own camera app opening, real
@@ -19,6 +20,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import { chromium, devices, webkit } from 'playwright';
+import { SECRET, SECRET_BOX, bigPdf, letterPdf, pageTexts } from './pdf-scene.mjs';
 import { TRUE_CORNERS, drawPhoto } from './scan-scene.mjs';
 import { checker, root, serve, watchNetwork } from './static-server.mjs';
 
@@ -46,9 +48,17 @@ async function readPdf(page, button) {
   ]);
   const saved = join(downloads, `${Date.now()}-${download.suggestedFilename()}`);
   await download.saveAs(saved);
-  const doc = await PDFDocument.load(readFileSync(saved), { updateMetadata: false });
-  return { name: download.suggestedFilename(), pages: doc.getPageCount() };
+  const bytes = readFileSync(saved);
+  const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+  return { name: download.suggestedFilename(), pages: doc.getPageCount(), bytes };
 }
+
+const letter = await letterPdf();
+const asPdf = (buffer) => ({
+  name: 'statement.pdf',
+  mimeType: 'application/pdf',
+  buffer,
+});
 
 /** No sideways scrolling: the page is no wider than the phone. */
 async function fits(page) {
@@ -87,6 +97,10 @@ for (const phone of PHONES) {
       '/w/images/',
       '/w/images/to-pdf/',
       '/w/images/scan/',
+      '/w/pdf/',
+      '/w/pdf/organize/',
+      '/w/pdf/redact/',
+      '/w/pdf/sign/',
       '/matrix/',
     ]) {
       await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
@@ -217,7 +231,46 @@ for (const phone of PHONES) {
       scanPdf.name,
     );
 
-    // 4. iPhone only: a batch too big for an iOS tab is warned about first.
+    // 4. A PDF organized on the phone: a page removed with a tap.
+    await page.goto(`${base}/w/pdf/organize/`, { waitUntil: 'networkidle' });
+    await page.locator('input[type=file]').setInputFiles(asPdf(letter));
+    await page.getByRole('button', { name: 'Remove page 2' }).tap();
+    check(tag('Organize fits the screen with its pages'), await fits(page));
+    await page.getByRole('button', { name: 'Save PDF' }).tap();
+    const organized = await readPdf(page, page.getByRole('button', { name: 'Download' }));
+    check(tag('Organize makes a PDF without the removed page'), organized.pages === 2);
+
+    // 5. Redaction on the phone: the box drawn over the account number.
+    await page.goto(`${base}/w/pdf/redact/`, { waitUntil: 'networkidle' });
+    await page.locator('input[type=file]').setInputFiles(asPdf(letter));
+    const sheet = page.locator('[data-box-stage]');
+    await sheet.locator('img').waitFor({ timeout: 60000 });
+    check(
+      tag('drawing a box does not scroll the page'),
+      (await sheet.evaluate((el) => getComputedStyle(el).touchAction)) === 'none',
+    );
+    check(tag('Redact fits the screen with the page drawn'), await fits(page));
+    const r = await sheet.boundingBox();
+    if (r) {
+      await page.mouse.move(r.x + r.width * SECRET_BOX.x, r.y + r.height * SECRET_BOX.y);
+      await page.mouse.down();
+      await page.mouse.move(
+        r.x + r.width * (SECRET_BOX.x + SECRET_BOX.w),
+        r.y + r.height * (SECRET_BOX.y + SECRET_BOX.h),
+        { steps: 8 },
+      );
+      await page.mouse.up();
+    }
+    await page.getByRole('button', { name: /^Redact 1 area on 1 page/ }).tap();
+    const redacted = await readPdf(page, page.getByRole('button', { name: 'Download' }));
+    const texts = await pageTexts(redacted.bytes);
+    const digits = SECRET.split(' ')[1];
+    check(
+      tag('Redact removes the account number on a phone'),
+      texts.length === 3 && texts.every((t) => !t.includes(digits)),
+    );
+
+    // 6. iPhone only: a batch too big for an iOS tab is warned about first.
     if (phone.ios) {
       await page.goto(`${base}/w/images/to-pdf/`, { waitUntil: 'networkidle' });
       // One 25-megapixel photo of noise, which JPEG cannot shrink, added four
@@ -258,6 +311,30 @@ for (const phone of PHONES) {
       check(
         tag('the warning does not stop the PDF'),
         await page.getByRole('button', { name: 'Make PDF' }).isEnabled(),
+      );
+
+      // And a PDF: 80 MB to organize can need far more than an iOS tab has.
+      const bigPath = join(downloads, 'big.pdf');
+      writeFileSync(bigPath, await bigPdf(80e6));
+      await page.goto(`${base}/w/pdf/organize/`, { waitUntil: 'networkidle' });
+      await page.locator('input[type=file]').setInputFiles(bigPath);
+      const pdfNote = page
+        .getByRole('note')
+        .filter({ hasText: 'may be too much for this browser' });
+      const said = await pdfNote
+        .first()
+        .waitFor({ timeout: 120000 })
+        .then(
+          () => pdfNote.first().textContent(),
+          () => '',
+        );
+      check(
+        tag('a PDF too big for an iPhone is warned about before it is worked on'),
+        /iPhone or iPad gives a tab far less/.test(said ?? ''),
+      );
+      check(
+        tag('the warning does not stop the PDF'),
+        await page.getByRole('button', { name: 'Save PDF' }).isEnabled(),
       );
     }
   } catch (error) {
