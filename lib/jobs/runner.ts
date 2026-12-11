@@ -1,6 +1,13 @@
 import type { ConvertResponse, WorkerRequest } from '@/lib/workers/convert.worker';
 import type { ConversionResult, Format, Progress } from '@/lib/registry/types';
 import type { PageRequest, PdfSettings } from '@/lib/images/types';
+import type {
+  Quad,
+  ScanDetection,
+  ScanFilter,
+  ScanPageRequest,
+  ScanSettings,
+} from '@/lib/scan/types';
 import { useJobs } from './store';
 
 /** A conversion that has not finished in this long is treated as wedged. */
@@ -65,6 +72,8 @@ interface Sink {
   progress: (progress: Progress) => void;
   result: (result: ConversionResult) => void;
   error: (message: string) => void;
+  detection?: (detection: ScanDetection) => void;
+  preview?: (preview: Blob) => void;
 }
 
 function storeSink(jobId: string): Sink {
@@ -118,6 +127,10 @@ function runOne(
         sink.error(event.data.error);
       } else if ('result' in event.data) {
         sink.result(event.data.result);
+      } else if ('detection' in event.data) {
+        sink.detection?.(event.data.detection);
+      } else if ('preview' in event.data) {
+        sink.preview?.(event.data.preview);
       }
     };
 
@@ -211,6 +224,72 @@ export function makePdf(
         resolve({ error: 'Something went wrong while making the PDF.' });
       });
   });
+}
+
+let scanCounter = 0;
+
+/**
+ * Puts one scanner job in the line and settles with what it sent back.
+ *
+ * Scanner jobs share the queue with conversions and PDFs: they are light on
+ * their own, but a preview drawn while a twenty-page PDF is being written would
+ * hold two photos' pixels at once.
+ */
+function queueScan<T>(
+  request: WorkerRequest,
+  pick: (resolve: (value: T | { error: string }) => void) => Partial<Sink>,
+  onProgress?: (progress: Progress) => void,
+): Promise<T | { error: string }> {
+  return new Promise((resolve) => {
+    queue = queue
+      .then(() =>
+        runOne(request, {
+          progress: (progress) => onProgress?.(progress),
+          result: () => resolve({ error: 'The scanner sent back something unexpected.' }),
+          error: (error) => resolve({ error }),
+          ...pick(resolve),
+        }),
+      )
+      .catch((cause) => {
+        console.error('[recast] job runner failed', cause);
+        resolve({ error: 'Something went wrong in the scanner.' });
+      });
+  });
+}
+
+/** Finds the page in a photo and makes the working copy the screen edits on. */
+export function detectScan(
+  file: File,
+): Promise<{ detection: ScanDetection } | { error: string }> {
+  return queueScan(
+    { kind: 'scan-detect', jobId: `scan-${scanCounter++}`, file },
+    (resolve) => ({ detection: (detection) => resolve({ detection }) }),
+  );
+}
+
+/** The flattened, filtered page at preview size. */
+export function previewScan(
+  working: Blob,
+  quad: Quad,
+  filter: ScanFilter,
+): Promise<{ preview: Blob } | { error: string }> {
+  return queueScan(
+    { kind: 'scan-preview', jobId: `scan-${scanCounter++}`, working, quad, filter },
+    (resolve) => ({ preview: (preview) => resolve({ preview }) }),
+  );
+}
+
+/** The session's pages into one PDF. */
+export function makeScanPdf(
+  pages: ScanPageRequest[],
+  settings: ScanSettings,
+  onProgress?: (progress: Progress) => void,
+): Promise<PdfOutcome> {
+  return queueScan<{ result: ConversionResult }>(
+    { kind: 'scan-pdf', jobId: `scan-${scanCounter++}`, pages, settings },
+    (resolve) => ({ result: (result) => resolve({ result }) }),
+    onProgress,
+  );
 }
 
 /**
