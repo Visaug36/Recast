@@ -20,7 +20,7 @@ import {
   orientedRatio,
   type AspectId,
 } from '@/lib/images/geometry';
-import { takeHandOff } from '@/lib/images/handoff';
+import { takeHandOff } from '@/lib/handoff';
 import { duplicatePage, movePage, removePage } from '@/lib/images/pages';
 import {
   DEFAULT_SETTINGS,

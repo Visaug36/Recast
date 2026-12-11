@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handOff } from '@/lib/images/handoff';
+import { handOff } from '@/lib/handoff';
 import ImagesToPdf from './ImagesToPdf';
 
 const makePdf = vi.fn();

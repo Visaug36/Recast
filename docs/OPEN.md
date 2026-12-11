@@ -73,6 +73,14 @@ too big for an iOS tab is warned about. What emulation cannot show is the phone
 itself: whether the camera app opens straight away, how a real 48 MP photo
 fares against the 16 MP read limit, and how a drag feels under a thumb.
 
+### Install Recast on a real phone and share a file to it
+
+`verify:pwa` installs, shares, opens with and goes offline in desktop
+Chromium, with the share sheet's post made by hand. A real Android phone would
+show whether Recast appears in the share sheet and in "Open with" after
+installing, and an iPhone whether Add to Home Screen gives the plum icon and
+opens offline in airplane mode.
+
 ---
 
 ## Deferred, with reasons

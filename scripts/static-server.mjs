@@ -29,11 +29,25 @@ const TYPES = {
   '.webmanifest': 'application/manifest+json',
 };
 
-export async function serve(port) {
+/**
+ * `overrides` maps a path, base path included, to bytes served in place of the
+ * built file: the offline check uses it to publish a "new version" of the
+ * service worker without building the site twice.
+ */
+export async function serve(port, { overrides = new Map() } = {}) {
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
   const missing = [];
+  /** Every request that reached the server, as "METHOD /path". */
+  const requests = [];
   const server = createServer((req, res) => {
     const url = decodeURIComponent((req.url ?? '/').split('?')[0]);
+    requests.push(`${req.method} ${url}`);
+    if (overrides.has(url)) {
+      res.writeHead(200, {
+        'content-type': TYPES[extname(url)] ?? 'application/octet-stream',
+      });
+      return res.end(overrides.get(url));
+    }
     const send404 = () => {
       if (url !== '/favicon.ico') missing.push(url);
       res.writeHead(404, { 'content-type': 'text/plain' });
@@ -49,9 +63,26 @@ export async function serve(port) {
     });
     res.end(readFileSync(file));
   });
+  // Ends open keep-alive connections too, so a closed server is really gone.
+  const sockets = new Set();
+  server.on('connection', (socket) => {
+    sockets.add(socket);
+    socket.on('close', () => sockets.delete(socket));
+  });
   await new Promise((resolve) => server.listen(port, resolve));
   const origin = `http://localhost:${port}`;
-  return { origin, base: `${origin}${basePath}`, missing, close: () => server.close() };
+  return {
+    origin,
+    base: `${origin}${basePath}`,
+    missing,
+    requests,
+    overrides,
+    close: () =>
+      new Promise((resolve) => {
+        for (const socket of sockets) socket.destroy();
+        server.close(() => resolve());
+      }),
+  };
 }
 
 /** Records every request a page makes, for the privacy checks. */

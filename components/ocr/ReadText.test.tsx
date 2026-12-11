@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OcrResult } from '@/lib/ocr/types';
 import type { Progress } from '@/lib/registry/types';
+import { handOff } from '@/lib/handoff';
 import ReadText, { describe as describeProgress } from './ReadText';
 
 const readText = vi.fn();
@@ -53,6 +54,12 @@ async function add(container: HTMLElement, files: File[]) {
 }
 
 describe('Read text (OCR)', () => {
+  it('opens with a photo handed to it from the open page', async () => {
+    handOff([fixture('photo.jpg', 'image/jpeg')]);
+    render(<ReadText />);
+    expect(await screen.findByText('photo.jpg')).toBeInTheDocument();
+  });
+
   it('asks for photos or PDFs and says the reader is fetched once', () => {
     const { container } = render(<ReadText />);
     expect(screen.getByRole('heading', { name: 'Read text (OCR)' })).toBeInTheDocument();

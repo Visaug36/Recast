@@ -49,6 +49,7 @@ import {
 import { editImage } from '@/lib/jobs/runner';
 import { remember } from '@/lib/recent';
 import { imageTool, workspace } from '@/lib/workspaces';
+import { useHandOff } from '@/lib/handoff';
 
 /** One picture in the batch. */
 interface Item {
@@ -345,6 +346,9 @@ export default function ImageToolScreen({ slug }: { slug: ImageToolSlug }) {
       })),
     );
   }
+
+  // Files opened with Recast, or shared to it, arrive here.
+  useHandOff(add);
 
   async function add(incoming: File[]) {
     const loaded = await inTurn(incoming, (file) =>

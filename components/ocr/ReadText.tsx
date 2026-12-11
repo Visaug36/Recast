@@ -19,6 +19,7 @@ import {
 import { remember } from '@/lib/recent';
 import type { Progress } from '@/lib/registry/types';
 import { READ_TEXT, workspace } from '@/lib/workspaces';
+import { useHandOff } from '@/lib/handoff';
 
 type Status =
   | { state: 'idle' }
@@ -73,6 +74,9 @@ export default function ReadText() {
     setFilesState(next);
     setStatus({ state: 'idle' });
   }
+
+  // Files opened with Recast, or shared to it, arrive here.
+  useHandOff(add);
 
   async function add(incoming: File[]) {
     const accepted: File[] = [];
@@ -170,7 +174,8 @@ export default function ReadText() {
           </p>
           <p className="mt-2 max-w-[460px] text-[15px] text-secondary">
             English text is read in this tab and never uploaded. The reader is fetched
-            from this site the first time, about {OCR_DOWNLOAD_MB} MB.
+            from this site the first time, about {OCR_DOWNLOAD_MB} MB, and kept for use
+            offline.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <button

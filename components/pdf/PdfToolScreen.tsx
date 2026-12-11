@@ -15,6 +15,7 @@ import type { PdfInfo, PdfToolRequest, PdfToolResult } from '@/lib/pdf/types';
 import { remember } from '@/lib/recent';
 import type { Progress } from '@/lib/registry/types';
 import { pdfTool, workspace } from '@/lib/workspaces';
+import { useHandOff } from '@/lib/handoff';
 
 /** What a tool's own panel gets from the screen around it. */
 export interface PanelProps {
@@ -108,6 +109,9 @@ export default function PdfToolScreen({ slug }: { slug: string }) {
     : read?.file === first
       ? read.answer
       : { state: 'reading' };
+
+  // Files opened with Recast, or shared to it, arrive here.
+  useHandOff(add);
 
   async function add(incoming: File[]) {
     const accepted: File[] = [];

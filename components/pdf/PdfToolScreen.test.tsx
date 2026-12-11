@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PdfInfo, PdfToolRequest } from '@/lib/pdf/types';
+import { handOff } from '@/lib/handoff';
 import PdfToolScreen from './PdfToolScreen';
 
 const runPdfTool = vi.fn();
@@ -69,6 +70,14 @@ async function open(slug: string, files: File[]) {
 const lastRequest = () => runPdfTool.mock.calls.at(-1)?.[0] as PdfToolRequest;
 
 describe('the PDF tool screen', () => {
+  it('opens with the PDFs handed to it from the open page', async () => {
+    handOff([pdf('shared-a.pdf'), pdf('shared-b.pdf')]);
+    render(<PdfToolScreen slug="merge" />);
+    expect(
+      await screen.findByRole('button', { name: 'Merge 2 PDFs' }),
+    ).toBeInTheDocument();
+  });
+
   it('refuses a file that is not a PDF, whatever it is called', async () => {
     await open('compress', [new File(['hello'], 'notes.pdf')]);
     expect(await screen.findByText(/notes\.pdf is not a PDF/)).toBeInTheDocument();

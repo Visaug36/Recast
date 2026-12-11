@@ -6,7 +6,7 @@ import { fixture } from '@/test/fixtures';
 import { useJobs } from '@/lib/jobs/store';
 import { resetWorker } from '@/lib/jobs/runner';
 import { sniffOoxml } from '@/lib/files/archive';
-import { takeHandOff } from '@/lib/images/handoff';
+import { takeHandOff } from '@/lib/handoff';
 import Home from './page';
 
 const push = vi.fn();

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import OfflineStatus from '@/components/pwa/OfflineStatus';
 import { ISSUES_URL, REPO_URL } from '@/lib/site';
 
 /**
@@ -34,6 +35,7 @@ export default function SiteFooter() {
           Report a problem
         </a>
       </nav>
+      <OfflineStatus />
     </footer>
   );
 }
