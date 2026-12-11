@@ -76,8 +76,9 @@ export const IMAGE_TOOLS: readonly Tool[] = [
     name: 'Convert images',
     href: '/w/images/convert/',
     icon: 'img',
-    blurb: 'JPEG, PNG and WebP into one another, a whole batch at once.',
-    keywords: 'convert change format jpg jpeg png webp heic .jpg .jpeg .png .webp .heic',
+    blurb: 'JPEG, PNG, WebP, GIF and AVIF into JPEG, PNG or WebP, a whole batch at once.',
+    keywords:
+      'convert change format jpg jpeg png webp gif avif heic .jpg .jpeg .png .webp .gif .avif .heic',
   },
   {
     id: 'img-resize',

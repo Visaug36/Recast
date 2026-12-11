@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { sniffImage } from './detect';
 import { inTurn } from './inTurn';
 import {
-  MAX_OUTPUT_PIXELS,
+  CANVAS_MAX_AREA,
+  MAX_SIDE,
+  pixelLimit,
   hasExif,
   isAnimated,
   outputName,
@@ -36,14 +38,19 @@ describe('telling pictures apart', () => {
     expect(sniffImage(edge('cmyk.jpg'))).toBe('jpg');
   });
 
-  it('takes no GIF and no AVIF', () => {
-    expect(sniffImage(edge('animated.gif'))).toBeUndefined();
-    expect(sniffImage(edge('sample.avif'))).toBeUndefined();
+  it('takes GIF and AVIF', () => {
+    expect(sniffImage(edge('animated.gif'))).toBe('gif');
+    expect(sniffImage(edge('sample.avif'))).toBe('avif');
+    expect(sniffImage(ftyp('avis', 'msf1'))).toBe('avif');
   });
 
-  it('never calls an AVIF a HEIC photo, even when its first brand is the generic one', () => {
-    expect(sniffImage(ftyp('mif1', 'avif', 'miaf'))).toBeUndefined();
-    expect(sniffImage(ftyp('msf1', 'avis'))).toBeUndefined();
+  it('calls an AVIF an AVIF, even when its first brand is the generic one', () => {
+    expect(sniffImage(ftyp('mif1', 'avif', 'miaf'))).toBe('avif');
+    expect(sniffImage(ftyp('msf1', 'avis'))).toBe('avif');
+  });
+
+  it('takes no MP4 film for a picture', () => {
+    expect(sniffImage(ftyp('isom', 'iso2', 'mp41'))).toBeUndefined();
   });
 
   it('still reads a HEIC photo whose first brand is the generic one', () => {
@@ -98,23 +105,36 @@ describe('typed sizes', () => {
     expect(readSide('۱۲۰۰ px')).toBe(1200);
   });
 
-  it('refuses zero, minus, fractions, exponents and anything past 16384', () => {
+  it('rounds a fraction to the nearest pixel, with either decimal mark', () => {
+    expect(readSide('12.5')).toBe(13);
+    expect(readSide('12.4 px')).toBe(12);
+    expect(readSide('640,6')).toBe(641);
+    expect(readSide('١٢٫٥')).toBe(13);
+  });
+
+  it('takes any side a canvas can take, up to 32767', () => {
+    expect(readSide('16385')).toBe(16385);
+    expect(readSide(String(MAX_SIDE))).toBe(32767);
+    expect(readSide('0001')).toBe(1);
+  });
+
+  it('refuses zero, minus, exponents and anything past 32767', () => {
     for (const typed of [
       '0',
       '٠',
+      '0.4',
       '-5',
-      '12.5',
       '1e5',
-      '16385',
+      '32768',
       '99999999',
       '',
       ' ',
       'px',
+      '12.',
+      '1.2.3',
     ]) {
       expect(readSide(typed)).toBeUndefined();
     }
-    expect(readSide('16384')).toBe(16384);
-    expect(readSide('0001')).toBe(1);
   });
 });
 
@@ -141,7 +161,7 @@ describe('sizes at the edges', () => {
     });
   });
 
-  it('holds the biggest exact size to the pixel limit', () => {
+  it('writes the biggest exact size a canvas takes in full', () => {
     const size = targetSize(
       400,
       300,
@@ -149,11 +169,48 @@ describe('sizes at the edges', () => {
       false,
     );
     expect(size).toMatchObject({
-      width: 5000,
-      height: 5000,
-      capped: true,
+      width: 16384,
+      height: 16384,
+      capped: false,
       stretched: true,
     });
+  });
+
+  it('writes 48- and 144-megapixel pictures at full size when there is room', () => {
+    expect(
+      targetSize(8000, 6000, undefined, true, pixelLimit(48e6, 2.4e9)),
+    ).toMatchObject({
+      width: 8000,
+      height: 6000,
+      capped: false,
+    });
+    expect(
+      targetSize(12000, 12000, undefined, true, pixelLimit(144e6, 2.4e9)),
+    ).toMatchObject({
+      width: 12000,
+      height: 12000,
+      capped: false,
+    });
+  });
+
+  it('holds a side past the longest a canvas takes, keeping the shape', () => {
+    expect(targetSize(40000, 400, undefined)).toMatchObject({
+      width: 32767,
+      height: 328,
+      capped: true,
+    });
+  });
+
+  it('holds a picture to what the memory can spare, keeping the shape', () => {
+    // An iPhone's 350 MB: a 12-megapixel photo fits, a 48-megapixel one shrinks.
+    const phone = 350 * 1024 * 1024;
+    expect(targetSize(4000, 3000, undefined, true, pixelLimit(12e6, phone)).capped).toBe(
+      false,
+    );
+    const big = targetSize(8000, 6000, undefined, true, pixelLimit(48e6, phone));
+    expect(big.capped).toBe(true);
+    expect(big.width / big.height).toBeCloseTo(4 / 3, 2);
+    expect(big.width * big.height).toBeGreaterThanOrEqual(4_000_000 - 8000);
   });
 
   it('never writes more than the limit after rounding', () => {
@@ -164,8 +221,10 @@ describe('sizes at the edges', () => {
       [30000, 1001],
       [9999, 7777],
     ] as const) {
-      const size = targetSize(w, h, undefined);
-      expect(size.width * size.height).toBeLessThanOrEqual(MAX_OUTPUT_PIXELS);
+      for (const limit of [25_000_000, 99_999_999, CANVAS_MAX_AREA]) {
+        const size = targetSize(w, h, undefined, true, limit);
+        expect(size.width * size.height).toBeLessThanOrEqual(limit);
+      }
     }
   });
 });

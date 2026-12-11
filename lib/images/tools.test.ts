@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MAX_OUTPUT_PIXELS,
+  CANVAS_MAX_AREA,
   hasExif,
   isAnimated,
   outputKind,
@@ -97,9 +97,12 @@ describe('targetSize', () => {
   });
 
   it('holds the result to the pixel limit, keeping the shape', () => {
-    const size = targetSize(10_000, 10_000, undefined);
+    const size = targetSize(10_000, 10_000, undefined, true, 25_000_000);
     expect(size.capped).toBe(true);
-    expect(size.width * size.height).toBeLessThanOrEqual(MAX_OUTPUT_PIXELS + 10_001);
+    expect(size.width * size.height).toBeLessThanOrEqual(25_000_000);
+    expect(targetSize(20_000, 20_000, undefined).width ** 2).toBeLessThanOrEqual(
+      CANVAS_MAX_AREA,
+    );
     expect(size.width).toBe(size.height);
   });
 
@@ -116,8 +119,9 @@ describe('readSide', () => {
     expect(readSide('1200')).toBe(1200);
     expect(readSide(' 640 px')).toBe(640);
     expect(readSide('0')).toBeUndefined();
-    expect(readSide('12.5')).toBeUndefined();
+    expect(readSide('12.5')).toBe(13);
     expect(readSide('99999')).toBeUndefined();
+    expect(readSide('20000')).toBe(20000);
     expect(readSide('wide')).toBeUndefined();
   });
 });

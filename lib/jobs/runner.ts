@@ -74,7 +74,7 @@ let queue: Promise<void> = Promise.resolve();
 interface Sink {
   progress: (progress: Progress) => void;
   result: (result: ConversionResult) => void;
-  error: (message: string) => void;
+  error: (message: string, unreadable?: boolean) => void;
   detection?: (detection: ScanDetection) => void;
   preview?: (preview: Blob) => void;
   pdf?: (result: PdfToolResult) => void;
@@ -132,7 +132,7 @@ function runOne(
       if (finish()) return;
 
       if ('error' in event.data) {
-        sink.error(event.data.error);
+        sink.error(event.data.error, event.data.unreadable);
       } else if ('result' in event.data) {
         sink.result(event.data.result);
       } else if ('detection' in event.data) {
@@ -464,9 +464,13 @@ let imageCounter = 0;
  */
 export function editImage(
   request: ImageEditRequest,
-): Promise<{ result: ImageEditResult } | { error: string }> {
-  return queuePdf(
+): Promise<{ result: ImageEditResult } | { error: string; unreadable?: boolean }> {
+  return queuePdf<{ result: ImageEditResult } | { error: string; unreadable: true }>(
     { kind: 'image-edit', jobId: `img-${imageCounter++}`, request },
-    (resolve) => ({ edited: (result) => resolve({ result }) }),
+    (resolve) => ({
+      edited: (result) => resolve({ result }),
+      error: (error, unreadable) =>
+        resolve(unreadable ? { error, unreadable } : { error }),
+    }),
   );
 }

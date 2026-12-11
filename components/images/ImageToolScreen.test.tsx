@@ -266,10 +266,13 @@ describe('what each tool asks the worker for', () => {
       'Type a width, a height, or both.',
     );
     expect(resizeOf({ ...DEFAULTS, resizeMode: 'fit', width: 'big' })).toBe(
-      'Sizes are whole pixels, from 1 to 16384.',
+      'Sizes are pixels, from 1 to 32767.',
     );
-    expect(resizeOf({ ...DEFAULTS, resizeMode: 'fit', width: '20000' })).toBe(
-      'Sizes are whole pixels, from 1 to 16384.',
+    expect(resizeOf({ ...DEFAULTS, resizeMode: 'fit', width: '40000' })).toBe(
+      'Sizes are pixels, from 1 to 32767.',
     );
+    expect(
+      resizeOf({ ...DEFAULTS, resizeMode: 'fit', width: '20000', height: '' }),
+    ).toEqual({ mode: 'fit', width: 20000, height: undefined });
   });
 });

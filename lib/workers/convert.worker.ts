@@ -136,7 +136,8 @@ export type ConvertResponse =
   | { jobId: string; thumbs: Blob[] }
   | { jobId: string; ocr: OcrResult }
   | { jobId: string; edited: ImageEditResult }
-  | { jobId: string; error: string }
+  /** `unreadable`: the worker could not decode the picture, so the page may try. */
+  | { jobId: string; error: string; unreadable?: boolean }
   | { jobId: string; progress: Progress }
   | { jobId: string; detected: Format | undefined; expanded?: number };
 
@@ -329,6 +330,9 @@ async function imageEdit(
     console.error('[recast] image tool failed', cause);
     reply({
       jobId,
+      ...(cause instanceof raster.ImageDecodeError && !request.request.pixels
+        ? { unreadable: true }
+        : {}),
       error:
         cause instanceof raster.ImageDecodeError
           ? `Recast could not open ${name}. The picture may be damaged, or in a format this browser cannot read. HEIC photos open in Safari only.`

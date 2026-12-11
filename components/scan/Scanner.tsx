@@ -172,7 +172,7 @@ export default function Scanner() {
       try {
         if (!(await detectImage(file))) {
           said.push(
-            `${file.name} is not a photo Recast can scan. It takes JPEG, PNG and WebP, and HEIC in Safari.`,
+            `${file.name} is not a photo Recast can scan. It takes JPEG, PNG, WebP, GIF and AVIF, and HEIC in Safari.`,
           );
           continue;
         }
