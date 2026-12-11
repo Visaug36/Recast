@@ -91,6 +91,11 @@ export async function openRenderer(bytes: Uint8Array, name: string): Promise<Ren
     FilterFactory: NoFilterFactory,
     standardFontDataUrl: `${base}pdfjs/standard_fonts/`,
     wasmUrl: `${base}pdfjs/wasm/`,
+    // pdf.js's own worker fetches the fonts and wasm with plain fetch. Left to
+    // the default, the fetch would run here instead, through code that reads
+    // `document.baseURI`, and a worker has no document: every standard font
+    // would fail to load and text would be drawn with a stand-in, or not at all.
+    useWorkerFetch: true,
     disableFontFace: true,
     isEvalSupported: false,
     isOffscreenCanvasSupported: true,

@@ -46,6 +46,38 @@ const net = watchNetwork(page, origin);
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 
+// What the page and its workers said, so a step that stalls can show why
+// rather than only that it timed out.
+const said = [];
+const listen = (where) => (message) => {
+  if (message.type() === 'error' || message.type() === 'warning') {
+    said.push(`${where} ${message.type()}: ${message.text()}`.slice(0, 300));
+  }
+};
+page.on('console', listen('page'));
+page.on('worker', (worker) =>
+  worker.on('console', listen(`worker ${worker.url().split('/').pop()}`)),
+);
+
+/** Prints what the screen and the console said, after a step failed. */
+async function explain() {
+  const shown = await page
+    .locator('[role=alert], [role=status]')
+    .allInnerTexts()
+    .catch(() => []);
+  const body = await page
+    .locator('main')
+    .innerText()
+    .catch(() => '');
+  const trouble = body
+    .split('\n')
+    .filter((line) => /could not|went wrong|was stopped|did not|try again/i.test(line));
+  for (const text of [...shown, ...trouble].filter(Boolean)) {
+    console.log(`     on screen: ${text.slice(0, 300)}`);
+  }
+  for (const line of said.slice(-8)) console.log(`     ${line}`);
+}
+
 const pdf = (name, buffer) => ({ name, mimeType: 'application/pdf', buffer });
 
 /** Opens a tool and hands it files through its picker. */
@@ -92,10 +124,12 @@ function everyStream(bytes) {
 
 const step = async (name, run) => {
   console.log(`\n${name}`);
+  said.length = 0;
   try {
     await run();
   } catch (e) {
     check(`${name} ran to the end`, false, e.message.split('\n')[0]);
+    await explain();
   }
 };
 
@@ -333,13 +367,12 @@ await step('Compare', async () => {
   await open('compare', [pdf('first.pdf', letter), pdf('second.pdf', changed)]);
   await page.getByRole('button', { name: 'Compare the text' }).click();
   const summary = page.getByText(/lines? only in first\.pdf, \d+ lines? only/);
-  check(
-    'the differences are counted',
-    await summary.waitFor({ timeout: 60000 }).then(
-      () => true,
-      () => false,
-    ),
+  const counted = await summary.waitFor({ timeout: 60000 }).then(
+    () => true,
+    () => false,
   );
+  check('the differences are counted', counted);
+  if (!counted) await explain();
   check(
     'the added line is shown',
     await page.getByText('One added line.').first().isVisible(),
