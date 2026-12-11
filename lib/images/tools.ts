@@ -88,7 +88,8 @@ export function outputKind(source: ImageKind, target: Target): OutputKind {
 /** `holiday.heic` as a JPEG is `holiday.jpg`. */
 export function outputName(name: string, kind: OutputKind): string {
   const dot = name.lastIndexOf('.');
-  const stem = dot > 0 ? name.slice(0, dot) : name;
+  // A file called just ".jpg" has no stem; it must not become a hidden ".jpg.png".
+  const stem = dot >= 0 ? name.slice(0, dot) : name;
   return `${stem || 'image'}.${kind}`;
 }
 
@@ -159,18 +160,33 @@ export function targetSize(
     capped = true;
   }
 
+  let outW = Math.max(1, Math.round(w));
+  let outH = Math.max(1, Math.round(h));
+  // Rounding both sides up can pass the limit by a row; take it off the longer side.
+  while (outW * outH > MAX_OUTPUT_PIXELS) {
+    if (outW >= outH) outW -= 1;
+    else outH -= 1;
+  }
+
   return {
-    width: Math.max(1, Math.round(w)),
-    height: Math.max(1, Math.round(h)),
+    width: outW,
+    height: outH,
     heldBack,
     capped,
     stretched,
   };
 }
 
-/** A typed size, read leniently: "1200", " 1200 px". Undefined for anything else. */
+/**
+ * A typed size, read leniently: "1200", " 1200 px", and the same in Arabic or
+ * Persian digits, which a phone set to Arabic types. Undefined for anything else.
+ */
 export function readSide(text: string): number | undefined {
-  const match = /^\s*(\d{1,5})\s*(px)?\s*$/i.exec(text);
+  const western = text.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (d) => {
+    const code = d.charCodeAt(0);
+    return String(code - (code >= 0x06f0 ? 0x06f0 : 0x0660));
+  });
+  const match = /^\s*(\d{1,5})\s*(px)?\s*$/i.exec(western);
   if (!match) return undefined;
   const value = Number(match[1]);
   return value >= 1 && value <= MAX_SIDE ? value : undefined;

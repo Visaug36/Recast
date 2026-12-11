@@ -10,6 +10,7 @@ import Segmented from '@/components/images/Segmented';
 import { downloadResult } from '@/lib/files/download';
 import { photoCaution } from '@/lib/files/capacity';
 import { IMAGE_ACCEPT, IMAGE_KIND_LABEL, detectImage } from '@/lib/images/detect';
+import { inTurn } from '@/lib/images/inTurn';
 import {
   ASPECTS,
   STRAIGHTEN_LIMIT,
@@ -188,13 +189,13 @@ export default function ImagesToPdf() {
 
   async function add(files: readonly File[]) {
     if (files.length === 0) return;
-    accept(await Promise.all(files.map(load)));
+    accept(await inTurn(files, load));
   }
 
   // Photos dropped on the home page arrive here.
   useEffect(() => {
     const handed = takeHandOff();
-    if (handed.length > 0) void Promise.all(handed.map(load)).then(accept);
+    if (handed.length > 0) void inTurn(handed, load).then(accept);
     // Runs once: the tray is emptied by the first look.
   }, []);
 

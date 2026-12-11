@@ -299,11 +299,16 @@ export function photoCaution(
   action = 'Making this PDF',
 ): SizeCaution | undefined {
   if (photos.length === 0) return undefined;
+  // One photo is decoded at a time, at its full size, and drawn onto a canvas
+  // of at most 25 megapixels. Four bytes a pixel for each.
   const largest = Math.max(
-    ...photos.map((p) => Math.min(p.width * p.height, 25_000_000)),
+    ...photos.map((p) => {
+      const area = p.width * p.height;
+      return area + Math.min(area, 25_000_000);
+    }),
   );
   const written = photos.reduce((sum, p) => sum + p.bytes, 0);
-  const estimate = largest * 4 * 2 + written * 2;
+  const estimate = largest * 4 + written * 2;
   if (estimate <= limits.budget) return undefined;
 
   const where = limits.webkitMobile

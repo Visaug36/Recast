@@ -540,6 +540,72 @@ Name the thing that is less likely to be typed.
 
 ---
 
+## The image tools at the edges
+
+Found by `scripts/verify-image-edges.mjs`, which feeds the five image tools
+the pictures that break image code. 48 of its 52 checks passed on the first
+run; these are the four that did not, plus one found by reading.
+
+### 22. The 25-megapixel limit was passed by rounding
+
+**Symptom** An 8000 × 6000 photo came out at 5774 × 4330, which is 25,001,420
+pixels, while the page said it was held to 25 megapixels.
+
+**Root cause** `targetSize` scaled both sides to the limit and rounded each to
+the nearest pixel. Two round-ups together pass it by a row.
+
+**Test** `lib/images/edges.test.ts` checks five large sizes come out at or
+under the limit; the browser check measures the 8000 × 6000 download.
+
+**The shape to watch for** A limit applied before rounding is not a limit.
+Check it on the numbers that are actually written.
+
+### 23. A file called just ".jpg" came back as a hidden file
+
+**Symptom** Converting a file named `.jpg` to WebP downloaded `.jpg.webp`,
+which macOS and Linux hide.
+
+**Root cause** `outputName` only treated a dot after the first character as
+the start of an extension, so `.jpg` had no extension and kept it as its stem.
+The old unit test asserted `.png.png`, pinning the bug.
+
+**Test** `outputName('.jpg', 'png')` is `image.png`, in `tools.test.ts` and
+`edges.test.ts`; the browser check looks for `image.webp` in the ZIP.
+
+**The shape to watch for** A test that writes down what the code does, rather
+than what a person needs, protects the bug.
+
+### 24. An AVIF was called a HEIC photo
+
+**Symptom** An AVIF whose first brand is the generic `mif1` was taken as
+HEIC. In Chrome it then converted under a note calling it a HEIC photo.
+
+**Root cause** `sniffImage` read only the first brand. `mif1` and `msf1` are
+shared by HEIC and AVIF; the compatible brands after them say which.
+
+**Test** `edges.test.ts` builds `ftyp` boxes for both; the browser check
+refuses a real AVIF patched to start with `mif1`.
+
+**The shape to watch for** A container format names its contents further in
+than its first four letters.
+
+### 25. The memory warning counted a huge photo at the size it is drawn
+
+**Symptom** None seen, because desktop Chrome has room. A 400-megapixel photo
+was estimated at 200 MB when decoding it takes 1.6 GB, so a phone would get
+no warning before its tab closed.
+
+**Root cause** `photoCaution` capped each photo at the 25 megapixels the
+engine draws, but the engine decodes the whole photo first and then scales.
+
+**Test** `capacity.test.ts` warns for a 20000 × 20000 photo on a desktop
+budget; the old sum passed it.
+
+**The shape to watch for** Count the biggest thing that is ever in memory,
+not the size of what comes out.
+
+---
+
 ## Two tests that passed for the wrong reason
 
 Worth recording separately, because a test that passes against broken code is

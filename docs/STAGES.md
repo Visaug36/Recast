@@ -11,6 +11,27 @@ would be two places to keep true, and the numbers below are the link.
 
 ---
 
+## Stage E, at the edges (v2) · 11 Dec
+
+**Shipped.** A ninth browser check, `verify:image-edges`, that runs the image
+tools on one pixel, a 16,384-pixel line, 48 and 144 megapixels, the biggest
+exact size, sizes typed wrong, damaged, empty and misnamed files, HEIC, GIF and
+AVIF, the 100 MB limit, animated WebP and PNG, a CMYK JPEG, all eight EXIF
+orientations, see-through pictures, and a batch of sixty with two files of the
+same name. Pictures are now opened one at a time when added, in the image tools
+and in Images to PDF, so adding sixty photos holds one decoded photo rather
+than sixty. Sizes typed in Arabic or Persian digits are read.
+
+**Broke.** Four of the 52 checks on the first run: the pixel limit passed by
+rounding, a file called just `.jpg` coming back hidden, an AVIF called HEIC,
+and a memory warning that counted a huge photo at the size it is drawn rather
+than decoded. Bugs 22 to 25.
+
+**Taught.** The odd inputs found real bugs in a day of ordinary ones passing.
+A unit test had pinned one of them as correct.
+
+---
+
 ## Stage E (v2) — The image tools · 11 Dec
 
 **Shipped.** Five batch tools in the Images workspace, each at its own page
