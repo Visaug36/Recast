@@ -209,6 +209,101 @@ try {
       .catch(() => false),
   );
 
+  /* 3b. Odd shares ------------------------------------------------------- */
+  async function share(files) {
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    await page.evaluate(
+      ({ action, files }) => {
+        const form = document.createElement('form');
+        form.method = 'post';
+        form.enctype = 'multipart/form-data';
+        form.action = action;
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.name = 'files';
+        const list = new DataTransfer();
+        for (const f of files)
+          list.items.add(new File([new Uint8Array(f.bytes)], f.name, { type: f.type }));
+        input.files = list.files;
+        form.append(input);
+        document.body.append(form);
+        form.submit();
+      },
+      { action: `${basePath}/share/`, files },
+    );
+    await page.waitForURL(/\/open\/\?shared=\d+$/, { timeout: 30000 });
+  }
+
+  await share([]);
+  check(
+    'a share with no files says nothing arrived',
+    await page
+      .getByRole('heading', { name: 'Nothing arrived to open' })
+      .waitFor({ timeout: 15000 })
+      .then(() => true)
+      .catch(() => false),
+  );
+
+  const odd = 'Résumé – 2026 📄.pdf';
+  await share([
+    { name: odd, type: 'application/pdf', bytes: pdfBytes },
+    {
+      name: 'photo.jpg',
+      type: 'image/jpeg',
+      bytes: [...readFileSync(join(fixtures, 'photo.jpg'))],
+    },
+    { name: 'setup.exe', type: 'application/octet-stream', bytes: [0x4d, 0x5a, 0, 0] },
+  ]);
+  await page.getByRole('heading', { name: '3 files ready' }).waitFor({ timeout: 15000 });
+  check(
+    'an accented, emoji name arrives whole',
+    (await page.getByText(odd).count()) === 1,
+  );
+  check(
+    'the file Recast cannot open is named as left out',
+    (await page.getByText('1 file cannot be opened and will be left out.').count()) === 1,
+  );
+  const toPhotos = page.getByRole('button', { name: /Images to PDF/ });
+  check(
+    'the mix is split: each tool says how many it takes',
+    (await toPhotos.textContent())?.includes('Takes 1 of the 2 files') === true &&
+      (await page.getByRole('button', { name: /Just convert/ }).textContent())?.includes(
+        'Takes 1 of the 2 files',
+      ) === true,
+  );
+  await page.getByRole('button', { name: /Just convert/ }).click();
+  await page.waitForURL(new RegExp(`${basePath}/$`));
+  check(
+    'Just convert gets the PDF and only the PDF',
+    await page
+      .getByText(odd)
+      .first()
+      .waitFor({ timeout: 15000 })
+      .then(async () => (await page.getByText('photo.jpg').count()) === 0)
+      .catch(() => false),
+  );
+
+  /* 3c. Paste -------------------------------------------------------------- */
+  await page.goto(`${base}/w/images/to-pdf/`, { waitUntil: 'networkidle' });
+  const jpeg = [...readFileSync(join(fixtures, 'photo.jpg'))];
+  await page.evaluate((bytes) => {
+    const data = new DataTransfer();
+    data.items.add(
+      new File([new Uint8Array(bytes)], 'image.png', { type: 'image/jpeg' }),
+    );
+    const event = new ClipboardEvent('paste', { clipboardData: data, bubbles: true });
+    document.body.dispatchEvent(event);
+  }, jpeg);
+  check(
+    'a pasted screenshot lands in Images to PDF with a name of its own',
+    await page
+      .getByLabel(/^Page 1, Pasted \d+\.jpg\./)
+      .first()
+      .waitFor({ timeout: 15000 })
+      .then(() => true)
+      .catch(() => false),
+  );
+
   /* 4. Open with Recast --------------------------------------------------- */
   await page.addInitScript(() => {
     // Chromium has its own launchQueue, and assigning over it does nothing.
