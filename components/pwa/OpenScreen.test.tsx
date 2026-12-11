@@ -63,12 +63,43 @@ describe('the open page', () => {
     expect(takeHandOff().map((f) => f.name)).toEqual(['photo.jpg']);
   });
 
-  it('sends documents to Just convert on the home page', async () => {
+  it('splits a document and a photo between the two tools that take them', async () => {
     render(<OpenScreen />);
     await launch([fixture('sample.docx'), fixture('photo.jpg')]);
-    fireEvent.click(await screen.findByRole('button', { name: /Just convert/ }));
+    const convert = await screen.findByRole('button', { name: /Just convert/ });
+    expect(convert).toHaveTextContent('Takes 1 of the 2 files');
+    expect(screen.getByRole('button', { name: /Images to PDF/ })).toHaveTextContent(
+      'Takes 1 of the 2 files',
+    );
+    fireEvent.click(convert);
     expect(push).toHaveBeenCalledWith('/');
-    expect(takeHandOff()).toHaveLength(2);
+    expect(takeHandOff().map((f) => f.name)).toEqual(['sample.docx']);
+  });
+
+  it('keeps an odd name whole: accents, emoji and spaces', async () => {
+    render(<OpenScreen />);
+    const odd = new File(
+      [await fixture('sample.pdf').arrayBuffer()],
+      'Résumé – 2026 📄.pdf',
+      {
+        type: 'application/pdf',
+      },
+    );
+    await launch([odd]);
+    expect(await screen.findByText('Résumé – 2026 📄.pdf')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Merge PDFs/ }));
+    expect(takeHandOff()[0]!.name).toBe('Résumé – 2026 📄.pdf');
+  });
+
+  it('says an empty file is empty, rather than sending it to a PDF tool', async () => {
+    render(<OpenScreen />);
+    await launch([new File([], 'empty.pdf', { type: 'application/pdf' })]);
+    await waitFor(() =>
+      expect(
+        screen.getByText('This file is empty, so there is nothing to open.'),
+      ).toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('list', { name: 'What to do with them' })).toBeNull();
   });
 
   it('takes files from the share sheet', async () => {

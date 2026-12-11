@@ -7,6 +7,7 @@ import FormatIcon from '@/components/FormatIcon';
 import { HINT, plural, readable } from '@/components/pdf/ui';
 import { acceptAttribute } from '@/lib/files/detect';
 import { handOff } from '@/lib/handoff';
+import { usePastedFiles } from '@/lib/paste';
 import { IMAGE_ACCEPT } from '@/lib/images/detect';
 import {
   choicesFor,
@@ -28,6 +29,7 @@ const KIND_LABEL: Record<Kind, string> = {
   image: 'photo',
   pdf: 'PDF',
   document: 'document',
+  empty: 'empty',
   unknown: 'not a kind Recast opens',
 };
 
@@ -51,6 +53,7 @@ export default function OpenScreen() {
       files: files.map((file, i) => ({ file, kind: kinds[i]! })),
     });
   }
+  usePastedFiles(receive);
 
   useEffect(() => {
     let live = true;
@@ -89,7 +92,10 @@ export default function OpenScreen() {
 
   const files = arrival.state === 'here' ? arrival.files : [];
   const choices = choicesFor(files.map((f) => f.kind));
-  const unknown = files.filter((f) => f.kind === 'unknown');
+  const unknown = files.filter((f) => f.kind === 'unknown' || f.kind === 'empty');
+  const known = files.length - unknown.length;
+  const takenBy = (choice: Choice) =>
+    files.filter((f) => choice.takes.includes(f.kind)).length;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-10">
@@ -124,9 +130,11 @@ export default function OpenScreen() {
 
       {unknown.length > 0 && (
         <p role="status" className="mt-3 text-[14.5px] text-secondary">
-          {unknown.length === files.length
-            ? 'Recast cannot open these files. It reads documents, PDFs and photos.'
-            : `${plural(unknown.length, 'file')} cannot be opened and will be left out.`}
+          {unknown.length < files.length
+            ? `${plural(unknown.length, 'file')} cannot be opened and will be left out.`
+            : unknown.every((f) => f.kind === 'empty')
+              ? `${unknown.length === 1 ? 'This file is' : 'These files are'} empty, so there is nothing to open.`
+              : 'Recast cannot open these files. It reads documents, PDFs and photos.'}
         </p>
       )}
 
@@ -150,6 +158,11 @@ export default function OpenScreen() {
                   <span className="mt-1 block text-[14px]/[1.45] text-secondary">
                     {choice.tool.blurb}
                   </span>
+                  {takenBy(choice) < known && (
+                    <span className="mt-1.5 block text-[14px] font-semibold text-plum-text">
+                      Takes {takenBy(choice)} of the {known} files
+                    </span>
+                  )}
                 </span>
               </button>
             </li>

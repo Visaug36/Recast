@@ -13,6 +13,7 @@ import StaffMark from '@/components/StaffMark';
 import { REPO_URL } from '@/lib/site';
 import { downloadBlob, downloadResult, zipFiles } from '@/lib/files/download';
 import { handOff, useHandOff } from '@/lib/handoff';
+import { usePastedFiles } from '@/lib/paste';
 import { intake } from '@/lib/jobs/intake';
 import { enqueue } from '@/lib/jobs/runner';
 import { useJobs } from '@/lib/jobs/store';
@@ -58,6 +59,7 @@ export default function Home() {
 
   // Documents opened with Recast, or shared to it, arrive here to convert.
   useHandOff(onFiles);
+  usePastedFiles(onFiles);
 
   const onDownload = useCallback(
     (id: string) => {
@@ -141,6 +143,9 @@ export default function Home() {
                 <span className="mt-1.5 block text-[14.5px]/[1.5] text-secondary">
                   Recast checks what each file really is, then shows only the formats it
                   can turn into.
+                </span>
+                <span className="mt-1.5 hidden text-[14px] text-secondary pointer-fine:block">
+                  Or paste with Ctrl or Cmd and V.
                 </span>
                 <span className="mt-4 inline-flex h-[46px] items-center justify-center rounded-control bg-plum px-5 text-[15.5px] font-semibold text-on-plum">
                   Choose files

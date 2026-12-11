@@ -11,6 +11,24 @@ would be two places to keep true, and the numbers below are the link.
 
 ---
 
+## The mega check (v2) · 12 Dec
+
+**Shipped.** Paste into every tool, four shortcuts on the installed icon, and
+two fixes from trying odd shares: a document and a photo shared together are
+now offered to the two tools that take them, each saying how many it takes,
+and an empty file is called empty rather than sent to a PDF tool. The browser
+check now shares nothing, shares a PDF named with accents and an emoji beside
+a photo and a program, and pastes a screenshot.
+
+**Broke.** The two above, both found by trying them. Every earlier stage's
+browser check passed unchanged with the service worker in front, which is the
+regression check for A to E.
+
+**Taught.** A tool that receives files from outside meets inputs nobody
+designed for. Each odd case took one test to find.
+
+---
+
 ## Stage F (v2) — Install it, use it offline · 11 Dec
 
 **Shipped.** Recast is a progressive web app. A manifest with three icons

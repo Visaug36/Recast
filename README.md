@@ -58,6 +58,11 @@ then offers the tools that take it. On an iPhone it installs and works offline,
 but iOS lets no web app receive shared files. A new version is announced with
 a Reload button and never replaces the page while a file is open.
 
+**Paste works everywhere a file is taken.** Ctrl or Cmd with V adds a
+screenshot, a copied picture or a copied file to the tool on screen; a paste
+into a text box stays a paste of text. The installed icon's long press offers
+Images to PDF, Scan to PDF, Merge PDFs and Read text.
+
 ## The constraint
 
 **Every conversion runs client-side. No file is ever uploaded anywhere.**

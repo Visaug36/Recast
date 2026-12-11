@@ -275,7 +275,11 @@ export function createWorker(env: Env) {
       let files: File[] = [];
       try {
         const form = await request.formData();
-        files = form.getAll('files').filter((f): f is File => typeof f !== 'string');
+        // A form with nothing chosen still sends one part: no name, no bytes.
+        files = form
+          .getAll('files')
+          .filter((f): f is File => typeof f !== 'string')
+          .filter((f) => f.name !== '' || f.size > 0);
       } catch {
         files = [];
       }

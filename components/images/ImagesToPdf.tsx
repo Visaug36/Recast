@@ -1,5 +1,6 @@
 'use client';
 
+import PasteHint from '@/components/PasteHint';
 import { useEffect, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
 import FormatIcon from '@/components/FormatIcon';
@@ -21,6 +22,7 @@ import {
   type AspectId,
 } from '@/lib/images/geometry';
 import { takeHandOff } from '@/lib/handoff';
+import { usePastedFiles } from '@/lib/paste';
 import { duplicatePage, movePage, removePage } from '@/lib/images/pages';
 import {
   DEFAULT_SETTINGS,
@@ -192,6 +194,8 @@ export default function ImagesToPdf() {
     accept(await inTurn(files, load));
   }
 
+  usePastedFiles(add);
+
   // Photos dropped on the home page arrive here.
   useEffect(() => {
     const handed = takeHandOff();
@@ -361,6 +365,7 @@ export default function ImagesToPdf() {
             Each photo becomes a page you can crop, turn and straighten. JPEG, PNG, WebP,
             GIF and AVIF everywhere; HEIC in Safari.
           </p>
+          <PasteHint />
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <button
               type="button"

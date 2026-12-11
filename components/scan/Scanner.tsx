@@ -25,6 +25,7 @@ import {
 } from '@/lib/scan/types';
 import { SCAN_TO_PDF, workspace } from '@/lib/workspaces';
 import { useHandOff } from '@/lib/handoff';
+import { usePastedFiles } from '@/lib/paste';
 
 /** One photographed page in the session. */
 interface ScanPage {
@@ -163,6 +164,7 @@ export default function Scanner() {
 
   // Files opened with Recast, or shared to it, arrive here.
   useHandOff(add);
+  usePastedFiles(add);
 
   async function add(files: readonly File[]) {
     if (files.length === 0) return;
