@@ -22,7 +22,8 @@
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:links": "node scripts/check-links.mjs",
     "site:path": "node scripts/site-path.mjs",
-    "verify:browser": "node scripts/verify-browser.mjs"
+    "verify:browser": "node scripts/verify-browser.mjs",
+    "verify:images": "node scripts/verify-images.mjs"
   },
   "dependencies": {
     "@e965/xlsx": "^0.20.3",

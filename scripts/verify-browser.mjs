@@ -174,7 +174,12 @@ const SIGNATURE = {
   zip: PK,
 };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+// A preinstalled Chromium where the container provides one, Playwright's own
+// download everywhere else (CI installs it before this runs).
+const preinstalled = '/opt/pw-browsers/chromium';
+const browser = await chromium.launch(
+  existsSync(preinstalled) ? { executablePath: preinstalled } : {},
+);
 const context = await browser.newContext({ acceptDownloads: true });
 const page = await context.newPage();
 
