@@ -85,9 +85,11 @@ pnpm analyze         # bundle analyzer
 pnpm verify:browser  # run every converter through the real UI in Chromium
 pnpm verify:images   # Images to PDF in Chromium, failing on any upload
 pnpm verify:scan     # Scan to PDF in Chromium, failing on any upload
+pnpm verify:mobile   # both photo tools as an iPhone (WebKit) and a Pixel (Chromium)
+pnpm verify:a11y     # Tab, focus rings, names, AA contrast and reduced motion
 ```
 
-All three browser checks also run on every pull request, in
+All five browser checks also run on every pull request, in
 `.github/workflows/browser-checks.yml`.
 
 `pnpm verify:browser` is the one that matters most. It serves the built export

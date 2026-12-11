@@ -43,10 +43,13 @@ enough.
 
 ### Scan a page with the camera on an iPhone and an Android phone
 
-Scan to PDF asks for the back camera with `capture="environment"`. Desktop
-Chromium is tested in CI with drawn photos; whether each phone opens the camera
-straight away, and how a 48 MP photo fares against the 16 MP read limit, needs
-a real device.
+Scan to PDF asks for the back camera with `capture="environment"`. CI now runs
+both photo tools as an iPhone 15 on WebKit and a Pixel 7 on Chromium
+(`pnpm verify:mobile`): the pages fit the screen, both camera buttons ask for
+the back camera, a touch drag moves a corner, both PDFs read back, and a batch
+too big for an iOS tab is warned about. What emulation cannot show is the phone
+itself: whether the camera app opens straight away, how a real 48 MP photo
+fares against the 16 MP read limit, and how a drag feels under a thumb.
 
 ---
 
