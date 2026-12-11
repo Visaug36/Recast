@@ -304,6 +304,20 @@ async function tabThrough(page, limit = 150) {
   return { reached, noRing, offScreen };
 }
 
+/**
+ * Waits for colour and opacity transitions to finish. A setup step's last click
+ * can start a 250 ms fade (a button turning on, a radio turning plum), and the
+ * screen is measured as people see it once that fade has ended, not part way.
+ */
+async function settle(page) {
+  await page.evaluate(async () => {
+    await Promise.all(
+      document.getAnimations().map((a) => a.finished.catch(() => undefined)),
+    );
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
+}
+
 /** Accessible names, from the accessibility tree Playwright builds. */
 async function unnamed(page) {
   const tree = await page.locator('body').ariaSnapshot();
@@ -330,6 +344,7 @@ for (const scheme of ['light', 'dark']) {
     try {
       await page.goto(`${base}${screen.path}`, { waitUntil: 'networkidle' });
       if (screen.setup) await screen.setup(page);
+      await settle(page);
 
       const contrast = await page.evaluate(lowContrast);
       check(
