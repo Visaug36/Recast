@@ -1,5 +1,6 @@
 'use client';
 
+import PasteHint from '@/components/PasteHint';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
 import FormatIcon from '@/components/FormatIcon';
@@ -50,6 +51,7 @@ import { editImage } from '@/lib/jobs/runner';
 import { remember } from '@/lib/recent';
 import { imageTool, workspace } from '@/lib/workspaces';
 import { useHandOff } from '@/lib/handoff';
+import { usePastedFiles } from '@/lib/paste';
 
 /** One picture in the batch. */
 interface Item {
@@ -349,6 +351,7 @@ export default function ImageToolScreen({ slug }: { slug: ImageToolSlug }) {
 
   // Files opened with Recast, or shared to it, arrive here.
   useHandOff(add);
+  usePastedFiles(add);
 
   async function add(incoming: File[]) {
     const loaded = await inTurn(incoming, (file) =>
@@ -502,6 +505,7 @@ export default function ImageToolScreen({ slug }: { slug: ImageToolSlug }) {
             As many as you like, all done the same way. JPEG, PNG, WebP, GIF and AVIF
             everywhere; HEIC in Safari. They are read in this tab and never uploaded.
           </p>
+          <PasteHint />
           <div className="mt-6">
             <button
               type="button"

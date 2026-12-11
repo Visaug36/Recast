@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { FORMATS } from '@/lib/registry';
 import { MIME } from '@/lib/registry/shared';
 import { THEME_COLOR } from '@/lib/theme';
+import { IMAGES_TO_PDF, READ_TEXT, SCAN_TO_PDF, PDF_TOOLS } from '@/lib/workspaces';
 
 /**
  * The web app manifest: what makes Recast installable, and what lets a phone
@@ -58,6 +59,14 @@ export function fileTypes(): Record<string, string[]> {
   return { ...types, ...IMAGE_TYPES };
 }
 
+/** The tools reached most often from a phone, by name rather than by search. */
+const SHORTCUTS = [
+  IMAGES_TO_PDF,
+  SCAN_TO_PDF,
+  PDF_TOOLS.find((t) => t.id === 'pdf-merge')!,
+  READ_TEXT,
+];
+
 export function webManifest(basePath: string): MetadataRoute.Manifest {
   const at = (path: string) => `${basePath}${path}`;
   const types = fileTypes();
@@ -83,6 +92,12 @@ export function webManifest(basePath: string): MetadataRoute.Manifest {
         purpose: 'maskable',
       },
     ],
+    // A long press on the installed icon, or a right click on it, offers these.
+    shortcuts: SHORTCUTS.map((tool) => ({
+      name: tool.name,
+      url: at(tool.href),
+      icons: [{ src: at('/icon-192.png'), sizes: '192x192', type: 'image/png' }],
+    })),
     share_target: {
       action: at(SHARE_ACTION),
       method: 'post',

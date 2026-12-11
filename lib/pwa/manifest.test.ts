@@ -48,4 +48,18 @@ describe('the web app manifest', () => {
       for (const ext of exts) expect(ext).toMatch(/^\.[a-z0-9]+$/);
     }
   });
+
+  it('offers four tools on a long press of the icon, each a real page', () => {
+    const m = webManifest('/Recast');
+    expect(m.shortcuts?.map((s) => s.name)).toEqual([
+      'Images to PDF',
+      'Scan to PDF',
+      'Merge PDFs',
+      'Read text (OCR)',
+    ]);
+    for (const s of m.shortcuts ?? []) {
+      expect(s.url.startsWith('/Recast/w/')).toBe(true);
+      expect(s.url.endsWith('/')).toBe(true);
+    }
+  });
 });

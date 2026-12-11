@@ -1,5 +1,6 @@
 'use client';
 
+import PasteHint from '@/components/PasteHint';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
@@ -16,6 +17,7 @@ import { remember } from '@/lib/recent';
 import type { Progress } from '@/lib/registry/types';
 import { pdfTool, workspace } from '@/lib/workspaces';
 import { useHandOff } from '@/lib/handoff';
+import { usePastedFiles } from '@/lib/paste';
 
 /** What a tool's own panel gets from the screen around it. */
 export interface PanelProps {
@@ -112,6 +114,7 @@ export default function PdfToolScreen({ slug }: { slug: string }) {
 
   // Files opened with Recast, or shared to it, arrive here.
   useHandOff(add);
+  usePastedFiles(add);
 
   async function add(incoming: File[]) {
     const accepted: File[] = [];
@@ -248,6 +251,7 @@ export default function PdfToolScreen({ slug }: { slug: string }) {
           <p className="mt-2 max-w-[440px] text-[15px] text-secondary">
             It is read in this tab and never uploaded. Nothing leaves your device.
           </p>
+          <PasteHint />
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <button
               type="button"

@@ -7,6 +7,7 @@ import FormatIcon from '@/components/FormatIcon';
 import { HINT, plural, readable } from '@/components/pdf/ui';
 import { acceptAttribute } from '@/lib/files/detect';
 import { handOff } from '@/lib/handoff';
+import { usePastedFiles } from '@/lib/paste';
 import { IMAGE_ACCEPT } from '@/lib/images/detect';
 import {
   choicesFor,
@@ -51,6 +52,7 @@ export default function OpenScreen() {
       files: files.map((file, i) => ({ file, kind: kinds[i]! })),
     });
   }
+  usePastedFiles(receive);
 
   useEffect(() => {
     let live = true;

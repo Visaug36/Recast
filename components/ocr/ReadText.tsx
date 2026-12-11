@@ -1,5 +1,6 @@
 'use client';
 
+import PasteHint from '@/components/PasteHint';
 import { useEffect, useId, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
 import FormatIcon from '@/components/FormatIcon';
@@ -20,6 +21,7 @@ import { remember } from '@/lib/recent';
 import type { Progress } from '@/lib/registry/types';
 import { READ_TEXT, workspace } from '@/lib/workspaces';
 import { useHandOff } from '@/lib/handoff';
+import { usePastedFiles } from '@/lib/paste';
 
 type Status =
   | { state: 'idle' }
@@ -77,6 +79,7 @@ export default function ReadText() {
 
   // Files opened with Recast, or shared to it, arrive here.
   useHandOff(add);
+  usePastedFiles(add);
 
   async function add(incoming: File[]) {
     const accepted: File[] = [];
@@ -177,6 +180,7 @@ export default function ReadText() {
             from this site the first time, about {OCR_DOWNLOAD_MB} MB, and kept for use
             offline.
           </p>
+          <PasteHint />
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <button
               type="button"
