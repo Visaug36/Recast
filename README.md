@@ -32,6 +32,12 @@ password, and compare the text of two PDFs. Redaction removes, rather than
 covers: a page with a redaction is redrawn as a picture with the black boxes
 burned in, so the hidden words are in neither the page's text nor the file.
 
+**Read text (OCR)** turns photos, scans and scanned PDFs into English text you
+can edit and copy, a searchable PDF, or a Word document. It shows how
+confident the reader is, page by page, and warns when a page needs checking.
+The reader is Tesseract compiled to WebAssembly with the English model, about
+6 MB fetched from this site the first time and never from anywhere else.
+
 ## The constraint
 
 **Every conversion runs client-side. No file is ever uploaded anywhere.**
@@ -97,11 +103,12 @@ pnpm verify:browser  # run every converter through the real UI in Chromium
 pnpm verify:images   # Images to PDF in Chromium, failing on any upload
 pnpm verify:scan     # Scan to PDF in Chromium, failing on any upload
 pnpm verify:pdf      # all 14 PDF tools, each download read back, failing on any upload
+pnpm verify:ocr      # Read text on a photo and a scanned PDF, all three outputs read back
 pnpm verify:mobile   # photo and PDF tools as an iPhone (WebKit) and a Pixel (Chromium)
 pnpm verify:a11y     # Tab, focus rings, names, AA contrast and reduced motion
 ```
 
-All six browser checks also run on every pull request, in
+All seven browser checks also run on every pull request, in
 `.github/workflows/browser-checks.yml`.
 
 `pnpm verify:browser` is the one that matters most. It serves the built export
@@ -694,6 +701,7 @@ app/
   w/[workspace]/      One static page per workspace
   w/images/to-pdf/    Images to PDF
   w/images/scan/      Scan to PDF
+  w/images/read-text/ Read text (OCR), also listed in the PDF workspace
   w/pdf/[tool]/       One static page for each of the 14 PDF tools
   matrix/             Every pair and refusal, counted from the registry
   globals.css         Design tokens and motion
@@ -706,6 +714,7 @@ components/
   CommandPalette.tsx  Ctrl or Cmd with K, loaded on first use
   images/             The Images to PDF screen: crop stage, page strip
   scan/               The Scan to PDF screen: corner stage, looks, pages
+  ocr/                The Read text screen: outputs, progress, confidence
   pdf/                The PDF tools: page grid, box editor, signature pad, panels
 lib/
   registry/           The converter table and its contract
@@ -713,6 +722,7 @@ lib/
   images/             Images to PDF: detection, EXIF, geometry, layout, engine
   scan/               Scan to PDF: edge finding, flattening, looks, engine
   pdf/                The PDF tools' engine: pdf-lib, pdf.js and qpdf
+  ocr/                Read text: Tesseract, the text layer, Word and text output
   jobs/               Zustand store, job types, the sequential runner
   files/              Byte detection, memory pre-flight and downloads
 ```
@@ -741,6 +751,14 @@ WebAssembly, adds and removes passwords. pdf.js's fonts and wasm and qpdf's
 wasm are copied beside the worker at build time and served from Recast's own
 origin. A PDF big enough to risk a phone's tab gets a warning before the tool
 starts (`pdfCaution` in `lib/files/capacity.ts`).
+
+**Read text** lives in `lib/ocr/` and runs in the same worker and line.
+Tesseract's WebAssembly build and the English model are copied beside the
+worker at build time and loaded the first time text is read; the model is
+kept for the rest of the visit. Each page is drawn at 300 DPI (pdf.js for a
+PDF), read, and then written as text, as Word with the docx library, or as a
+searchable PDF with pdf-lib, which draws the text invisibly over the page.
+A page that already has text is kept as it is.
 
 **Conversions run in a Web Worker**, one at a time, serialised through a promise
 chain in `lib/jobs/runner.ts`. The page stays interactive while a large file is

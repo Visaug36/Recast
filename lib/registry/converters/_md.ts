@@ -155,6 +155,10 @@ type Rule = [RegExp, (...groups: string[]) => string];
 /** Refuses a match whose content is space-padded: `a * b * c` is not emphasis. */
 const keep = (whole: string, inner: string) => (/^\s|\s$/.test(inner) ? whole : inner);
 
+/** `keep` for the `_` rules, whose match also holds the character before the marker. */
+const refuse = (whole: string, before: string, inner: string) =>
+  /^\s|\s$/.test(inner) ? whole : before + inner;
+
 /**
  * The inline markers, in the order they are unwrapped.
  *
@@ -174,8 +178,10 @@ const INLINE_RULES: Rule[] = [
   [/\*\*((?:[^*]|\*(?!\*))+?)\*\*/g, (w, inner) => keep(w!, inner!)],
   [/\*([^*]+?)\*/g, (w, inner) => keep(w!, inner!)],
   // `_` only counts as a marker at a word boundary, so snake_case survives.
-  [/(^|[^\w])__([\s\S]+?)__(?!\w)/g, (w, before, inner) => before! + keep(w!, inner!)],
-  [/(^|[^\w])_([^_]+?)_(?!\w)/g, (w, before, inner) => before! + keep(w!, inner!)],
+  // A refused match hands back `w` alone: it already starts with `before`, and
+  // adding `before` again grew the text by a character on every pass.
+  [/(^|[^\w])__([\s\S]+?)__(?!\w)/g, (w, before, inner) => refuse(w!, before!, inner!)],
+  [/(^|[^\w])_([^_]+?)_(?!\w)/g, (w, before, inner) => refuse(w!, before!, inner!)],
 ];
 
 /**
@@ -196,7 +202,10 @@ function stripMarkers(text: string): string {
         replace(...(args.slice(0, -2) as string[])),
       );
     }
-  } while (out !== previous);
+    // Every rule either removes markers or leaves its match alone, so a pass
+    // that changes anything makes the text shorter. Requiring that bounds the
+    // loop by the text's length even if a future rule gets this wrong.
+  } while (out !== previous && out.length < previous.length);
 
   return out;
 }

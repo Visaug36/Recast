@@ -1,5 +1,5 @@
 import { fail, lost } from '../shared';
-import type { Warning } from '../types';
+import type { ProgressFn, Warning } from '../types';
 import { loadFace, variantFor, type LoadedFace } from './_cjk';
 
 /**
@@ -275,7 +275,20 @@ export function pdfDocument(
   };
 }
 
-export async function renderPdf(doc: PdfDoc): Promise<PdfRender> {
+/**
+ * Lays out and writes the PDF.
+ *
+ * `onProgress` matters more here than anywhere else in Recast. pdfmake lays
+ * out and draws the whole document in one go, and a book-length document takes
+ * tens of seconds on a phone. The runner stops any job that goes a minute
+ * without a word, so a long book turned into a PDF was being stopped part way
+ * through while it was working. pdfmake reports each item it draws, and every
+ * one of those is passed on as "writing", which the worker throttles.
+ */
+export async function renderPdf(
+  doc: PdfDoc,
+  onProgress?: ProgressFn,
+): Promise<PdfRender> {
   const fresh = (): Scan => ({ kept: 0, dropped: 0, scripts: new Set(), cjk: [] });
 
   // Only `content` is scanned. The rest of the definition is pdfmake's own
@@ -320,8 +333,20 @@ export async function renderPdf(doc: PdfDoc): Promise<PdfRender> {
     });
   }
 
-  // pdfmake 0.3 returns a promise here; the callback form was 0.2's.
-  const bytes = new Uint8Array(await pdfMake.createPdf(safe).getBuffer());
+  // pdfmake keeps one progress callback for every document it makes, so it is
+  // set for this one and cleared after, whatever happens. The worker runs one
+  // job at a time, so two documents never share it.
+  onProgress?.({ phase: 'writing' });
+  pdfMake.setProgressCallback(
+    onProgress ? () => onProgress({ phase: 'writing' }) : undefined,
+  );
+  let bytes: Uint8Array;
+  try {
+    // pdfmake 0.3 returns a promise here; the callback form was 0.2's.
+    bytes = new Uint8Array(await pdfMake.createPdf(safe).getBuffer());
+  } finally {
+    pdfMake.setProgressCallback(undefined);
+  }
 
   const warnings =
     scan.dropped > 0

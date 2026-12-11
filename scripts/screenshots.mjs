@@ -15,6 +15,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { SECRET_BOX, letterPdf } from './pdf-scene.mjs';
+import { drawPage } from './ocr-scene.mjs';
 import { drawPhoto } from './scan-scene.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -136,6 +137,16 @@ for (const scheme of ['light', 'dark']) {
     await page.getByRole('button', { name: 'Make PDF' }).click();
     await page.getByRole('button', { name: 'Download PDF' }).waitFor({ timeout: 60000 });
     await save('scan-done', true);
+
+    // Read text: empty, then a photo read into text.
+    await page.goto(`${base}/w/images/read-text/`, { waitUntil: 'networkidle' });
+    await save('read-text-empty');
+    await page.setInputFiles('input[type=file]', [
+      { name: 'letter.png', mimeType: 'image/png', buffer: await drawPage(page) },
+    ]);
+    await page.getByRole('button', { name: 'Read the text' }).click();
+    await page.getByText(/ is ready\.$/).waitFor({ timeout: 180000 });
+    await save('read-text-done', true);
 
     // The PDF workspace and its tools.
     await page.goto(`${base}/w/pdf/`, { waitUntil: 'networkidle' });

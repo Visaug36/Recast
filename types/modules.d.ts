@@ -13,6 +13,8 @@ declare module 'pdfmake/build/pdfmake' {
     createPdf(documentDefinition: unknown): PdfDocumentHandle;
     addVirtualFileSystem(vfs: Record<string, unknown>): void;
     addFonts(fonts: Record<string, Record<string, string>>): void;
+    /** Called with the share drawn so far, 0 to 1, for each item drawn. */
+    setProgressCallback(callback: ((fraction: number) => void) | undefined): void;
   }
   const pdfMake: PdfMake;
   export default pdfMake;
@@ -25,4 +27,18 @@ declare module 'pdfmake/build/fonts/Roboto' {
     fonts: Record<string, Record<string, string>>;
   };
   export default fontContainer;
+}
+
+/**
+ * Tesseract's Emscripten builds are CommonJS with no types. Each exports one
+ * factory; `lib/ocr/reader.ts` declares the few calls Recast makes on what it
+ * builds.
+ */
+declare module 'tesseract.js-core/tesseract-core-simd-lstm.js' {
+  const factory: (options?: Record<string, unknown>) => Promise<unknown>;
+  export default factory;
+}
+declare module 'tesseract.js-core/tesseract-core-lstm.js' {
+  const factory: (options?: Record<string, unknown>) => Promise<unknown>;
+  export default factory;
 }

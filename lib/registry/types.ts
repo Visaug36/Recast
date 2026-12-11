@@ -89,7 +89,8 @@ export interface ConversionResult {
  * interface falls back to the phase.
  */
 export interface Progress {
-  phase: 'reading' | 'writing';
+  /** `preparing` is fetching what a tool needs first, such as the OCR model. */
+  phase: 'preparing' | 'reading' | 'writing';
   /** What `done` and `total` are counting, when the engine can count.  */
   unit?: 'page' | 'sheet' | 'chapter' | 'slide' | 'image';
   done?: number;
@@ -97,6 +98,8 @@ export interface Progress {
   /** 1-based step of a routed conversion, and how many there are. */
   step?: number;
   steps?: number;
+  /** How far through the current unit, 0 to 100, when the engine can tell. */
+  percent?: number;
 }
 
 export type ProgressFn = (progress: Progress) => void;

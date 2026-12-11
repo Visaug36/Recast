@@ -353,3 +353,33 @@ export function pdfCaution(
       `file is the way around it.`,
   };
 }
+
+/**
+ * Reading text holds Tesseract's working memory, about 180 MB once it has read
+ * a full page at 300 DPI (measured in Node on a 2550 by 3300 page), plus a
+ * page-sized canvas, plus the files and what is written from them.
+ */
+const OCR_ENGINE = 200 * MB;
+
+/** The caution for reading text, or `undefined` when the files fit. Never blocks. */
+export function ocrCaution(
+  files: readonly File[],
+  limits: Capacity = capacity(),
+): SizeCaution | undefined {
+  const bytes = files.reduce((sum, f) => sum + f.size, 0);
+  if (bytes === 0) return undefined;
+  const estimate = OCR_ENGINE + PAGE_CANVAS + bytes * 4;
+  if (estimate <= limits.budget) return undefined;
+  const where = limits.webkitMobile
+    ? 'an iPhone or iPad gives a tab far less than that, and iOS closes one that runs out without an error'
+    : `this browser looks able to spare about ${readableSize(limits.budget)}`;
+  return {
+    estimate,
+    budget: limits.budget,
+    message:
+      `This may be too much for this browser: reading ${readableSize(bytes)} of pictures and ` +
+      `PDFs can need around ${readableSize(estimate)} of memory here, and ${where}. It is an ` +
+      `estimate, so it may work anyway; if the page stops responding or closes, fewer pages ` +
+      `at a time is the way around it.`,
+  };
+}

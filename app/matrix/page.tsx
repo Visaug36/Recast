@@ -7,12 +7,13 @@ import { FORMATS, FORMAT_LABEL } from '@/lib/registry';
 import { matrix, totals } from '@/lib/registry/matrix';
 import { unsupported } from '@/lib/registry/unsupported';
 import type { Cell } from '@/lib/registry/matrix';
-import { WORKSPACES, hrefOf } from '@/lib/workspaces';
+import { WORKSPACES, allTools, hrefOf, sharedTools } from '@/lib/workspaces';
 
 const counts = totals();
 
 /** Tools that take something other than one file in and one file out. */
-const tools = WORKSPACES.flatMap((ws) => ws.tools);
+const tools = allTools();
+const shared = sharedTools();
 const withTools = WORKSPACES.filter((ws) => ws.tools.length > 0);
 
 /**
@@ -81,6 +82,9 @@ export default function MatrixPage() {
                 </Link>
               </span>
             ))}
+            {shared.length > 0
+              ? `, with ${shared.map((t) => t.name).join(' and ')} listed in ${withTools.length === 2 ? 'both' : 'more than one'} and counted once`
+              : ''}
             .
           </p>
         )}

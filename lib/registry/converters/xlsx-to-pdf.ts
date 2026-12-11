@@ -52,11 +52,11 @@ export async function convert(
     content.push(pdfTable(sheet.rows, limit));
   }
 
-  onProgress?.({ phase: 'writing' });
   const render = await renderPdf(
     pdfDocument(requireContent(content, 'data'), {
       ...(landscape ? { pageOrientation: 'landscape' } : {}),
     }),
+    onProgress,
   );
 
   const notes = [...warnings, ...render.warnings];

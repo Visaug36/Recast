@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { FORMATS, allRoutes } from '@/lib/registry';
 import {
+  READ_TEXT,
   WORKSPACES,
+  allTools,
   pairsFrom,
   pairsInto,
+  sharedTools,
   summary,
   workspace,
   workspaceOf,
@@ -58,8 +61,17 @@ describe('the workspaces', () => {
     expect(images.tools.map((t) => t.href)).toEqual([
       '/w/images/to-pdf/',
       '/w/images/scan/',
+      '/w/images/read-text/',
     ]);
-    expect(summary(images)).toBe('Images to PDF and Scan to PDF');
+    expect(summary(images)).toBe('Images to PDF, Scan to PDF and Read text (OCR)');
+  });
+
+  it('list Read text in both the PDF and Images workspaces, and count it once', () => {
+    expect(workspace('pdf')!.tools.at(-1)).toBe(READ_TEXT);
+    expect(workspace('images')!.tools).toContain(READ_TEXT);
+    expect(sharedTools()).toEqual([READ_TEXT]);
+    const ids = allTools().map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('describe a workspace by what it converts to', () => {

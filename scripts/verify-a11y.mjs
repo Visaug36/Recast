@@ -19,6 +19,7 @@
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { formPdf, letterPdf } from './pdf-scene.mjs';
+import { drawPage } from './ocr-scene.mjs';
 import { drawPhoto } from './scan-scene.mjs';
 import { checker, root, serve } from './static-server.mjs';
 
@@ -79,6 +80,18 @@ const SCREENS = [
       await page
         .getByRole('img', { name: /notes\.jpg, flattened/ })
         .waitFor({ timeout: 60000 });
+    },
+  },
+  { name: 'Read text, empty', path: '/w/images/read-text/' },
+  {
+    name: 'Read text, with its result',
+    path: '/w/images/read-text/',
+    async setup(page) {
+      await page.setInputFiles('input[type=file]', [
+        { name: 'letter.png', mimeType: 'image/png', buffer: await drawPage(page) },
+      ]);
+      await page.getByRole('button', { name: 'Read the text' }).click();
+      await page.getByText(/ is ready\.$/).waitFor({ timeout: 180000 });
     },
   },
   { name: 'PDF workspace', path: '/w/pdf/' },

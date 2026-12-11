@@ -205,6 +205,32 @@ describe('inline markers', () => {
     expect(stripInline('**b** *i* `c` [l](https://x) ~~s~~')).toBe('b i c l s');
     expect(stripInline('![alt](pic.png)')).toBe('alt');
   });
+
+  // A space-padded `_ x_` used to be handed back with the character before it
+  // added again, so each pass made the text one character longer and the
+  // repeat-until-stable loop never ended. A book whose compiler output had been
+  // folded onto one line hung every route that went through Markdown.
+  it('leaves a space-padded underscore pair alone and stops', () => {
+    expect(stripInline('a _ b_ c')).toBe('a _ b_ c');
+    expect(stripInline('a __ b__ c')).toBe('a __ b__ c');
+    expect(stripInline('x _y _ z')).toBe('x _y _ z');
+  });
+
+  it('gets through compiler output folded onto one long line', () => {
+    const chunk =
+      '$ **cargo build** Compiling demo v0.1.0 warning: unused `Result` --> src/main.rs:10:5 | ' +
+      '10 | io::stdin().read_line(&mut line); | ^^^^^^^^^^^^^^^^ | = note: ' +
+      '`#[warn(unused_must_use)]` on by default help: use `let _ = ...` to ignore | ' +
+      '10 | let _ = io::stdin().read_line(&mut line); | +++++++ warning: `demo_app` ' +
+      '(bin "demo_app") generated 1 warning ';
+    const line = chunk.repeat(20);
+    const started = Date.now();
+    const out = stripInline(line);
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect(out.length).toBeLessThanOrEqual(line.length);
+    expect(out).toContain('cargo build');
+    expect(out).toContain('let _ = io::stdin()');
+  });
 });
 
 describe('table cells take the caller’s formatter', () => {

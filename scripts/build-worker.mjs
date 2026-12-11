@@ -86,6 +86,26 @@ cpSync(
   join(outdir, 'qpdf.wasm'),
 );
 
+// Tesseract, for reading text: the SIMD build and the plain one for browsers
+// without SIMD, each fetched only when that browser reads its first page, and
+// the English model (tessdata's "best", stored as 8-bit integers: nearly the
+// accuracy of the full model at a quarter of the size). It stays gzipped and
+// is unpacked in the worker, because a host may serve .gz without saying so.
+const ocrAssets = join(outdir, 'ocr');
+mkdirSync(ocrAssets, { recursive: true });
+for (const build of ['tesseract-core-simd-lstm', 'tesseract-core-lstm']) {
+  cpSync(
+    join(root, `node_modules/tesseract.js-core/${build}.wasm`),
+    join(ocrAssets, `${build}.wasm`),
+  );
+}
+cpSync(
+  join(root, 'node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'),
+  join(ocrAssets, 'eng.traineddata.gz'),
+);
+// Tesseract is Apache-2.0, which asks for its licence to travel with it.
+cpSync(join(root, 'node_modules/tesseract.js-core/LICENSE'), join(ocrAssets, 'LICENSE'));
+
 const files = readdirSync(outdir)
   .filter((name) => statSync(join(outdir, name)).isFile())
   .map((name) => ({ name, size: statSync(join(outdir, name)).size }))

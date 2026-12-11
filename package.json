@@ -26,6 +26,7 @@
     "verify:images": "node scripts/verify-images.mjs",
     "verify:scan": "node scripts/verify-scan.mjs",
     "verify:pdf": "node scripts/verify-pdf.mjs",
+    "verify:ocr": "node scripts/verify-ocr.mjs",
     "verify:mobile": "node scripts/verify-mobile.mjs",
     "verify:a11y": "node scripts/verify-a11y.mjs",
     "screenshots": "node scripts/screenshots.mjs"
@@ -33,6 +34,7 @@
   "dependencies": {
     "@e965/xlsx": "^0.20.3",
     "@neslinesli93/qpdf-wasm": "0.3.1",
+    "@tesseract.js-data/eng": "1.0.0",
     "docx": "^9.7.1",
     "jszip": "^3.10.2",
     "mammoth": "^1.12.3",
@@ -44,6 +46,7 @@
     "pptxgenjs": "^4.0.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "tesseract.js-core": "7.0.0",
     "zustand": "5.0.15"
   },
   "devDependencies": {

@@ -1,8 +1,11 @@
-import type { ConversionResult } from '../types';
+import type { ConversionResult, ProgressFn } from '../types';
 import { fail, outputFile, readText } from '../shared';
 import { pdfDocument, renderPdf } from './_pdf';
 
-export async function convert(input: File): Promise<ConversionResult> {
+export async function convert(
+  input: File,
+  onProgress?: ProgressFn,
+): Promise<ConversionResult> {
   const text = await readText(input);
 
   const paragraphs = text
@@ -19,7 +22,7 @@ export async function convert(input: File): Promise<ConversionResult> {
     margin: [0, 0, 0, 8],
   }));
 
-  const { bytes, warnings } = await renderPdf(pdfDocument(content));
+  const { bytes, warnings } = await renderPdf(pdfDocument(content), onProgress);
 
   return {
     files: [outputFile(input.name, 'pdf', bytes)],
