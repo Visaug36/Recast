@@ -18,12 +18,23 @@
  */
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { formPdf, letterPdf } from './pdf-scene.mjs';
 import { drawPhoto } from './scan-scene.mjs';
 import { checker, root, serve } from './static-server.mjs';
 
 const fixtures = join(root, 'test', 'fixtures');
 const { base, missing, close } = await serve(4178);
 const { check, finish } = checker();
+
+const letter = await letterPdf();
+const changed = await letterPdf({ extra: 'One added line.' });
+const pdfFile = (name, buffer) => ({ name, mimeType: 'application/pdf', buffer });
+
+/** Opens a PDF tool with files, and waits for its own controls. */
+const withPdf = (files, ready) => async (page) => {
+  await page.locator('input[type=file]').setInputFiles(files);
+  await ready(page).waitFor({ timeout: 60000 });
+};
 
 /** Each screen, and how to get it into an interesting state. */
 const SCREENS = [
@@ -68,6 +79,65 @@ const SCREENS = [
       await page
         .getByRole('img', { name: /notes\.jpg, flattened/ })
         .waitFor({ timeout: 60000 });
+    },
+  },
+  { name: 'PDF workspace', path: '/w/pdf/' },
+  { name: 'a PDF tool, empty', path: '/w/pdf/organize/' },
+  {
+    name: 'Organize, with pages',
+    path: '/w/pdf/organize/',
+    setup: withPdf(pdfFile('statement.pdf', letter), (p) =>
+      p.getByRole('button', { name: /^Page 3,/ }).locator('img'),
+    ),
+  },
+  {
+    name: 'Redact, with a box',
+    path: '/w/pdf/redact/',
+    async setup(page) {
+      await withPdf(pdfFile('statement.pdf', letter), (p) =>
+        p.locator('[data-box-stage] img'),
+      )(page);
+      await page.getByRole('button', { name: 'Add a black box' }).click();
+    },
+  },
+  {
+    name: 'Sign, typed',
+    path: '/w/pdf/sign/',
+    async setup(page) {
+      await withPdf(pdfFile('statement.pdf', letter), (p) =>
+        p.locator('[data-box-stage] img'),
+      )(page);
+      await page.getByRole('radio', { name: 'Type' }).click();
+      await page.getByLabel('Your name, as you sign it').fill('Alex Doe');
+      await page.getByRole('button', { name: 'Add a signature' }).click();
+    },
+  },
+  {
+    name: 'Page numbers and watermark',
+    path: '/w/pdf/stamp/',
+    async setup(page) {
+      await withPdf(pdfFile('statement.pdf', letter), (p) =>
+        p.getByRole('button', { name: 'Add to the PDF' }),
+      )(page);
+      await page.getByRole('radio', { name: 'Text' }).click();
+    },
+  },
+  {
+    name: 'Fill a form',
+    path: '/w/pdf/fill/',
+    setup: withPdf(pdfFile('form.pdf', await formPdf()), (p) =>
+      p.getByLabel('Full name'),
+    ),
+  },
+  {
+    name: 'Compare, with differences',
+    path: '/w/pdf/compare/',
+    async setup(page) {
+      await withPdf([pdfFile('first.pdf', letter), pdfFile('second.pdf', changed)], (p) =>
+        p.getByRole('button', { name: 'Compare the text' }),
+      )(page);
+      await page.getByRole('button', { name: 'Compare the text' }).click();
+      await page.getByText(/only in first\.pdf/).waitFor({ timeout: 60000 });
     },
   },
 ];
@@ -190,15 +260,19 @@ async function tabThrough(page, limit = 150) {
   const reached = new Set();
   const noRing = [];
   const offScreen = [];
+  // Start from the top of the document, as a keyboard user arriving does.
+  // Blurring is not enough: the browser keeps its place at whatever a setup
+  // step last clicked, and Tab would carry on from there. So focus moves to a
+  // marker at the very start of the page, which is taken away after the walk.
   await page.evaluate(() => {
     document.activeElement?.blur();
+    const start = document.createElement('span');
+    start.tabIndex = -1;
+    start.dataset.a11yStart = '';
+    document.body.prepend(start);
+    start.focus();
     window.scrollTo(0, 0);
   });
-  // Start from the top of the document, as a keyboard user arriving does.
-  await page
-    .locator('body')
-    .focus()
-    .catch(() => {});
   for (let i = 0; i < limit; i += 1) {
     await page.keyboard.press('Tab');
     const stop = await page.evaluate(() => {
@@ -226,7 +300,22 @@ async function tabThrough(page, limit = 150) {
     if (!stop.ring) noRing.push(stop.label);
     if (!stop.visible) offScreen.push(stop.label);
   }
+  await page.evaluate(() => document.querySelector('[data-a11y-start]')?.remove());
   return { reached, noRing, offScreen };
+}
+
+/**
+ * Waits for colour and opacity transitions to finish. A setup step's last click
+ * can start a 250 ms fade (a button turning on, a radio turning plum), and the
+ * screen is measured as people see it once that fade has ended, not part way.
+ */
+async function settle(page) {
+  await page.evaluate(async () => {
+    await Promise.all(
+      document.getAnimations().map((a) => a.finished.catch(() => undefined)),
+    );
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
 }
 
 /** Accessible names, from the accessibility tree Playwright builds. */
@@ -255,6 +344,7 @@ for (const scheme of ['light', 'dark']) {
     try {
       await page.goto(`${base}${screen.path}`, { waitUntil: 'networkidle' });
       if (screen.setup) await screen.setup(page);
+      await settle(page);
 
       const contrast = await page.evaluate(lowContrast);
       check(
@@ -305,12 +395,75 @@ for (const scheme of ['light', 'dark']) {
   await context.close();
 }
 
+// The PDF tools by keyboard alone: a page moved with Alt and an arrow, and a
+// box added, moved and removed without a mouse.
+{
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await page.goto(`${base}/w/pdf/organize/`, { waitUntil: 'networkidle' });
+    await page
+      .locator('input[type=file]')
+      .setInputFiles(pdfFile('statement.pdf', letter));
+    const first = page.getByRole('button', { name: /^Page 1, page 1 of the original/ });
+    await first.focus();
+    await page.keyboard.press('Alt+ArrowRight');
+    check(
+      'keyboard: Alt and an arrow move a page, and focus goes with it',
+      await page
+        .waitForFunction(
+          () =>
+            /^Page 2, page 1 of the original/.test(
+              document.activeElement?.getAttribute('aria-label') ?? '',
+            ),
+          null,
+          { timeout: 5000 },
+        )
+        .then(
+          () => true,
+          () => false,
+        ),
+    );
+
+    await page.goto(`${base}/w/pdf/redact/`, { waitUntil: 'networkidle' });
+    await page
+      .locator('input[type=file]')
+      .setInputFiles(pdfFile('statement.pdf', letter));
+    await page.getByRole('button', { name: 'Add a black box' }).focus();
+    await page.keyboard.press('Enter');
+    const box = page.getByRole('button', { name: /^black box 1:/ });
+    const where = () => box.getAttribute('aria-label');
+    const before = await where();
+    await box.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Shift+ArrowDown');
+    const after = await where();
+    check(
+      'keyboard: a box moves and grows with the arrow keys',
+      before !== after,
+      after ?? '',
+    );
+    await page.keyboard.press('Delete');
+    check(
+      'keyboard: Delete removes the box',
+      (await page.getByRole('button', { name: /^black box 1:/ }).count()) === 0,
+    );
+  } catch (error) {
+    check(
+      'keyboard: the PDF tools ran',
+      false,
+      error instanceof Error ? error.message.split('\n')[0] : String(error),
+    );
+  }
+  await context.close();
+}
+
 // Reduced motion: nothing that moves or resizes is animated.
 {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
   const moving = [];
-  for (const path of ['/', '/w/images/to-pdf/', '/w/images/scan/']) {
+  for (const path of ['/', '/w/images/to-pdf/', '/w/images/scan/', '/w/pdf/organize/']) {
     await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
     moving.push(
       ...(await page.evaluate(() =>

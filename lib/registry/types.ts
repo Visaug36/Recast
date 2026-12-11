@@ -91,7 +91,7 @@ export interface ConversionResult {
 export interface Progress {
   phase: 'reading' | 'writing';
   /** What `done` and `total` are counting, when the engine can count.  */
-  unit?: 'page' | 'sheet' | 'chapter' | 'slide';
+  unit?: 'page' | 'sheet' | 'chapter' | 'slide' | 'image';
   done?: number;
   total?: number;
   /** 1-based step of a routed conversion, and how many there are. */

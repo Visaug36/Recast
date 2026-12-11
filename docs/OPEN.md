@@ -27,6 +27,13 @@ It matters because iOS does not throw when a tab runs out of memory; it kills th
 tab. There is no error to catch and nothing to report, which is why the check is
 a pre-flight rather than a recovery.
 
+### Redact and sign a long PDF on a phone
+
+`verify:mobile` organizes and redacts a three-page PDF as an iPhone and a
+Pixel, and checks a big PDF is warned about. A real phone would show how long
+a 100-page PDF takes to draw, and whether the 80 MB warning comes early
+enough.
+
 ### Try a HEIC photo in Safari on a phone
 
 Images to PDF decodes HEIC with the browser's own decoder, in the worker. It
@@ -58,6 +65,40 @@ fares against the 16 MP read limit, and how a drag feels under a thumb.
 Open because of a decision, not an oversight. Each one names what would have to
 change.
 
+### PDF text tools take Western European letters only
+
+Page numbers, headers, footers, text watermarks and filled form answers use the
+PDF's built-in fonts, which cover Western European letters (WinAnsi). Other
+scripts are refused with a sentence, not drawn as boxes. Embedding a font per
+script, as conversion already does for CJK, would lift this.
+
+### Compare reads text only
+
+Compare diffs the text line by line. Moved pictures, changed layout and
+formatting do not show. A visual compare would draw both and diff the pixels.
+
+### Compression leaves some pictures alone
+
+CMYK, masked, indexed and unusual pictures are kept as they are and counted in
+a note, because re-encoding them risks the colours.
+
+### Very long PDFs draw every thumbnail at once
+
+Organize draws each page's thumbnail in turn without a window, so a PDF of
+several hundred pages takes a while and holds every thumbnail in memory.
+
+### pdf.js's CMaps are not shipped
+
+PDFs whose fonts need an external CMap (some older Chinese, Japanese and
+Korean files) may draw those characters wrongly in thumbnails, previews,
+images and redacted pages. The CMaps are about 1.7 MB; they can be copied
+beside the fonts when a file shows the need.
+
+### Signatures are pictures, not certified signatures
+
+A placed signature is an image. Certifying a PDF needs a certificate and a
+signing key, which is not something a browser tool should hold.
+
 ### Scan to PDF needs the paper lighter than what it sits on
 
 Edge finding looks for the largest bright region, so white paper on a white
@@ -75,20 +116,6 @@ read the script. This is the one failure mode Recast cannot self-verify.
 
 **What would change it:** a UAX #9 implementation _and_ someone who reads the
 script to check the output. The second is the binding constraint.
-
-### x2t: build size unmeasured, licence undecided
-
-The write-up is at `docs/x2t-spike.md` on branch `spike/x2t-wasm`.
-
-**Why it stays open:** two blockers. The build needs Docker and roughly 20 GB, so
-the `.wasm` size is unknown and a figure from memory would be worse than none.
-And CryptPad's vendored ONLYOFFICE core is **AGPL-3.0**, which would reach Recast's
-own source — the only irreversible part of adopting it.
-
-**What would change it:** one afternoon with Docker for the numbers, then your
-answer on the licence. If the licence is unacceptable this is a _reject_, and the
-refused pairs stay honestly unsupported, which is already how the interface
-explains itself.
 
 ### Merged table cells flatten, and the layout does not survive
 

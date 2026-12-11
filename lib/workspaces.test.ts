@@ -64,6 +64,8 @@ describe('the workspaces', () => {
 
   it('describe a workspace by what it converts to', () => {
     expect(summary(workspaceOf('docx'))).toMatch(/^To /);
+    const pdf = workspaceOf('pdf');
+    expect(summary(pdf)).toMatch(new RegExp(`, plus ${pdf.tools.length} tools$`));
     expect(workspace('nope')).toBeUndefined();
   });
 });

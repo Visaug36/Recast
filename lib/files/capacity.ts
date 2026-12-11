@@ -318,3 +318,38 @@ export function photoCaution(
       `${remedy} is the way around it.`,
   };
 }
+
+/**
+ * What a PDF tool needs, as a multiple of the PDFs' size. pdf-lib holds the
+ * file, its parsed objects and the file it writes, so about four times over;
+ * compressing also holds each picture decoded; drawing pages to pixels adds a
+ * page-sized canvas on top.
+ */
+const PDF_TOOL_FACTOR: Record<string, number> = { compress: 6 };
+const PDF_DRAWING = new Set(['to-images', 'redact', 'organize', 'crop', 'sign']);
+const PAGE_CANVAS = 64 * MB;
+
+/** The caution for a PDF tool, or `undefined` when the files fit. Never blocks. */
+export function pdfCaution(
+  files: readonly File[],
+  tool: string,
+  limits: Capacity = capacity(),
+): SizeCaution | undefined {
+  const bytes = files.reduce((sum, f) => sum + f.size, 0);
+  if (bytes === 0) return undefined;
+  const estimate =
+    bytes * (PDF_TOOL_FACTOR[tool] ?? 4) + (PDF_DRAWING.has(tool) ? PAGE_CANVAS : 0);
+  if (estimate <= limits.budget) return undefined;
+  const where = limits.webkitMobile
+    ? 'an iPhone or iPad gives a tab far less than that, and iOS closes one that runs out without an error'
+    : `this browser looks able to spare about ${readableSize(limits.budget)}`;
+  return {
+    estimate,
+    budget: limits.budget,
+    message:
+      `This may be too much for this browser: ${readableSize(bytes)} of PDF can need around ` +
+      `${readableSize(estimate)} of memory here, and ${where}. It is an estimate, so it may ` +
+      `work anyway; if the page stops responding or closes, a desktop browser or a smaller ` +
+      `file is the way around it.`,
+  };
+}

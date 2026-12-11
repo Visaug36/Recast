@@ -10,6 +10,105 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 
 ---
 
+## 2026-12-11 — Recast 2, Stage C: the PDF workspace
+
+### Code stays MIT-compatible; font and data files may carry a font exception
+
+Naram narrowed the licence rule on 2026-12-11. Every library and every line of
+code Recast ships, in the page or the worker, must still be MIT-compatible, so
+no GPL, LGPL or AGPL code. Fonts and other files that are only data, never run,
+may come under the GPL with a font exception or a similar licence, provided
+they are served unchanged as separate files beside their licence and listed in
+this file with it. Today that is pdf.js's Liberation fonts (below).
+
+**Rejected:** dropping the rule entirely, which would let GPL or AGPL code in
+and pull all of Recast off MIT. That settles x2t: CryptPad's ONLYOFFICE core is
+AGPL-3.0 code, so it is rejected on licence, and the pairs it would have added
+stay honestly unsupported (`docs/x2t-spike.md` on branch `spike/x2t-wasm`).
+
+### Redaction redraws the page as a picture
+
+A black box drawn over text leaves the text in the file, where copy and paste
+or any extractor still reads it. Removing exactly the covered glyphs from a
+content stream means rewriting text operators, fonts and their encodings, and
+a single miss leaks the very thing the person meant to hide. So each page
+with a redaction is drawn by pdf.js at 200 DPI with the boxes painted into the
+pixels, and replaces the original page; pages without redactions are copied
+into a fresh file, which also leaves the old details and outline behind. The
+cost, said on the result as a `lost` warning: a redacted page's text can no
+longer be selected or searched, and the page is larger. `verify:pdf` and the
+unit tests read the result's text and inflated streams and fail if the
+removed words are anywhere in them.
+
+**Rejected:** a black rectangle over the text (not redaction), and editing the
+content stream (correct only when every font and encoding is handled).
+
+### Passwords use qpdf compiled to WebAssembly
+
+`@neslinesli93/qpdf-wasm` (ISC wrapper; qpdf itself is Apache-2.0). pdf-lib
+cannot write encryption, and hand-written PDF encryption is how files end up
+"protected" in a way any reader opens. qpdf is the reference implementation:
+AES-256 to protect, and `--decrypt` with the user's own password to unlock. It
+loads only for those two tools, and its wasm is served from our origin. A
+password starting with `@` is refused, because qpdf reads it as a file name.
+
+**Rejected:** writing encryption by hand on top of pdf-lib, and guessing or
+cracking passwords, which Unlock does not do.
+
+### pdf.js draws in the worker, with its assets from our origin
+
+Thumbnails, previews, PDF to images and redaction use
+pdf.js inside Recast's worker with an OffscreenCanvas factory. Its standard
+fonts and its image decoders' wasm are copied beside the worker at build time
+with their licence files: the Foxit fonts (BSD-style), the Liberation fonts
+(GPL-2.0 with a font exception), and the JBIG2, OpenJPEG and colour wasm
+(BSD-style, Apache-2.0 and MIT). QuickJS, which pdf.js uses only for form
+scripts, is not copied.
+
+### The Liberation fonts stay, under the font-file rule
+
+Naram chose on 2026-12-11 to keep pdf.js's Liberation fonts. Without them, a
+PDF that names Helvetica or Arial but does not embed it draws in a substitute
+sans serif, so previews and pictures stop looking like the original. They are
+GPL-2.0 with a font exception, which lets documents use them without the
+documents falling under the GPL. They are served unchanged as separate files,
+beside `LICENSE_LIBERATION`, and are not compiled into Recast's MIT code; they
+add about 570 KB to the site and download only when a PDF needs them.
+
+**Rejected:** leaving them out to keep every shipped file MIT-licensed, which
+trades the look of a common kind of PDF for a stricter licence line.
+
+### Compression re-encodes pictures, and only safe ones
+
+Text and vector art are already small, so the levels set a picture's longest
+side and JPEG quality (2400 at 0.85, 1600 at 0.72, 1100 at 0.55). A picture is
+replaced only when the new one is at least 5% smaller. CMYK, masked, indexed and
+otherwise unusual pictures are left as they are and counted in a note, because
+re-encoding them risks the colours. Flate streams are read with the browser's
+own `DecompressionStream`, so no inflate library is added.
+
+### A locked PDF is found with pdf-lib, not qpdf
+
+Every tool loads with `ignoreEncryption` and reads `isEncrypted`, so a locked
+file is recognised as locked, whatever its encryption, rather than as broken,
+and the screen points to Unlock. qpdf's own check stops at a file it has no
+password for.
+
+### The memory warning for PDFs is an estimate per tool
+
+`pdfCaution` multiplies the file size by 4 (6 for compress) and adds 64 MB for
+the tools that draw pages, against the same budget as the photo tools: 350 MB
+on an iPhone or iPad. It warns and does not stop, as for photos.
+
+### Signatures are pictures, and their fonts are the system's
+
+Draw, type or upload all make a PNG that is placed on the page. Type uses the
+system's cursive fonts, so no font is downloaded. This is a picture of a
+signature, not a certified digital signature, and the tool says neither more
+nor less.
+
+---
+
 ## 2026-12-11 — Recast 2, Stage B: Scan to PDF
 
 ### Edges, flattening and looks are written by hand; no new dependency
@@ -73,7 +172,8 @@ on every dark one), still a step quieter than `secondary` in both.
 
 ### Recast is MIT licensed, and every new dependency says its licence here
 
-Copyright (c) 2026 Naram Nadim Awar. A dependency must be MIT-compatible.
+Copyright (c) 2026 Naram Nadim Awar. A dependency must be MIT-compatible (narrowed
+in Stage C: font and data files may carry a font exception; see above).
 Added in this stage, as `pnpm licenses` reports them:
 
 | Package                 | Version | Licence      | Why                             |

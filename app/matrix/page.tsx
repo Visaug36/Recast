@@ -7,12 +7,13 @@ import { FORMATS, FORMAT_LABEL } from '@/lib/registry';
 import { matrix, totals } from '@/lib/registry/matrix';
 import { unsupported } from '@/lib/registry/unsupported';
 import type { Cell } from '@/lib/registry/matrix';
-import { WORKSPACES } from '@/lib/workspaces';
+import { WORKSPACES, hrefOf } from '@/lib/workspaces';
 
 const counts = totals();
 
 /** Tools that take something other than one file in and one file out. */
 const tools = WORKSPACES.flatMap((ws) => ws.tools);
+const withTools = WORKSPACES.filter((ws) => ws.tools.length > 0);
 
 /**
  * `title` is the page's own name only; the layout's template appends
@@ -67,16 +68,16 @@ export default function MatrixPage() {
 
         {tools.length > 0 && (
           <p className="mt-3 max-w-[640px] text-[16px]/[1.6] text-secondary">
-            The matrix covers one file becoming another. Photos are outside it, with{' '}
-            {tools.length === 1 ? 'a tool' : `${tools.length} tools`} of their own:{' '}
-            {tools.map((tool, i) => (
-              <span key={tool.id}>
-                {i > 0 && (i === tools.length - 1 ? ' and ' : ', ')}
+            The matrix covers one file becoming another. {tools.length} more tools work on
+            files instead of converting them:{' '}
+            {withTools.map((ws, i) => (
+              <span key={ws.id}>
+                {i > 0 && (i === withTools.length - 1 ? ' and ' : ', ')}
                 <Link
-                  href={tool.href}
+                  href={hrefOf(ws)}
                   className="recast-motion font-medium text-plum-text underline decoration-plum-edge underline-offset-4 hover:decoration-plum-text"
                 >
-                  {tool.name}
+                  {ws.tools.length} in {ws.name}
                 </Link>
               </span>
             ))}

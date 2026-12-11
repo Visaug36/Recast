@@ -21,6 +21,7 @@ import {
   pairsFrom,
   pairsInto,
   workspace,
+  type Workspace,
   type WorkspaceId,
 } from '@/lib/workspaces';
 
@@ -270,6 +271,20 @@ export default function WorkspaceScreen({ id }: { id: WorkspaceId }) {
           )}
         </section>
       </div>
+
+      {ws.tools.length > 0 ? (
+        <section aria-labelledby="workspace-tools" className="mt-10">
+          <h2 id="workspace-tools" className="text-heading text-label">
+            {ws.tools.length === 1
+              ? `One ${ws.name} tool`
+              : `${ws.tools.length} ${ws.name} tools`}
+          </h2>
+          <p className="mt-1 text-[15px] text-secondary">
+            For working on a {ws.name} rather than turning it into something else.
+          </p>
+          <ToolGrid tools={ws.tools} />
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -284,26 +299,31 @@ function ToolsOnly({ id }: { id: WorkspaceId }) {
         <FormatIcon format={ws.icon} size={36} />
         <h1 className="text-title text-label">{ws.name}</h1>
       </div>
-      <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {ws.tools.map((tool) => (
-          <li key={tool.id}>
-            <Link
-              href={tool.href}
-              className="recast-motion flex h-full items-start gap-3 rounded-control border border-separator bg-surface p-4 hover:border-control"
-            >
-              <FormatIcon format={tool.icon} size={30} />
-              <span>
-                <span className="block text-[17px] font-bold text-label">
-                  {tool.name}
-                </span>
-                <span className="mt-1 block text-[14px]/[1.45] text-secondary">
-                  {tool.blurb}
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <ToolGrid tools={ws.tools} />
     </div>
+  );
+}
+
+/** The tools a workspace has besides converting, as cards. */
+function ToolGrid({ tools }: { tools: Workspace['tools'] }) {
+  return (
+    <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {tools.map((tool) => (
+        <li key={tool.id}>
+          <Link
+            href={tool.href}
+            className="recast-motion flex h-full items-start gap-3 rounded-control border border-separator bg-surface p-4 hover:border-control"
+          >
+            <FormatIcon format={tool.icon} size={30} />
+            <span>
+              <span className="block text-[17px] font-bold text-label">{tool.name}</span>
+              <span className="mt-1 block text-[14px]/[1.45] text-secondary">
+                {tool.blurb}
+              </span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

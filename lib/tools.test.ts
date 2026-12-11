@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { allRoutes } from '@/lib/registry';
+import { WORKSPACES } from '@/lib/workspaces';
 import { paletteItems, search } from './tools';
 
 describe('the tool palette', () => {
   const items = paletteItems();
 
-  it('lists every workspace, the image tools and every declared pair, once each', () => {
-    const tools = ['images-to-pdf', 'scan-to-pdf'];
+  it('lists every workspace, every tool and every declared pair, once each', () => {
+    const tools = WORKSPACES.flatMap((ws) => ws.tools.map((t) => t.id));
+    expect(tools).toContain('pdf-redact');
+    expect(items.find((i) => i.id === 'pdf-merge')?.href).toBe('/w/pdf/merge/');
     expect(items.filter((i) => i.hint === 'Workspace')).toHaveLength(8);
     expect(items.find((i) => i.id === 'images-to-pdf')?.href).toBe('/w/images/to-pdf/');
     expect(items.find((i) => i.id === 'scan-to-pdf')?.href).toBe('/w/images/scan/');
@@ -26,6 +29,7 @@ describe('the tool palette', () => {
     expect(search(items, 'pdf word').map((i) => i.id)).toContain('docx-pdf');
     expect(search(items, '.heic').map((i) => i.id)).toEqual(['images-to-pdf']);
     expect(search(items, 'scan notes').map((i) => i.id)).toEqual(['scan-to-pdf']);
+    expect(search(items, 'black out').map((i) => i.id)).toEqual(['pdf-redact']);
     expect(search(items, '')).toHaveLength(items.length);
     expect(search(items, 'nothing like this')).toEqual([]);
   });

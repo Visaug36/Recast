@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   photoCaution,
+  pdfCaution,
   EDGE_COST,
   capacity,
   footprintFor,
@@ -244,5 +245,26 @@ describe('photoCaution', () => {
   it('counts only one photo decoded at a time, and caps it at what the engine draws', () => {
     const huge = [{ width: 20000, height: 20000, bytes: 1e6 }];
     expect(photoCaution(huge, { ...desk, budget: 25_000_000 * 8 + 2e6 })).toBeUndefined();
+  });
+});
+
+describe('pdfCaution', () => {
+  it('says nothing for an ordinary PDF on a desktop', () => {
+    expect(pdfCaution([file(20, 'a.pdf')], 'merge', desktop)).toBeUndefined();
+  });
+
+  it('warns on an iPhone for a large PDF, and asks more of compressing', () => {
+    expect(pdfCaution([file(100, 'a.pdf')], 'stamp', ios)?.message).toMatch(
+      /iPhone or iPad/,
+    );
+    const merge = pdfCaution([file(100, 'a.pdf')], 'merge', ios);
+    const compress = pdfCaution([file(100, 'a.pdf')], 'compress', ios);
+    expect(compress!.estimate).toBeGreaterThan(merge!.estimate);
+  });
+
+  it('adds up every file being merged', () => {
+    const many = Array.from({ length: 6 }, (_, i) => file(20, `${i}.pdf`));
+    expect(pdfCaution(many, 'merge', ios)).toBeDefined();
+    expect(pdfCaution([], 'merge', ios)).toBeUndefined();
   });
 });

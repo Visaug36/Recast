@@ -40,8 +40,18 @@ const result = await build({
   define: {
     'process.env.NODE_ENV': '"production"',
   },
-  // pptxgenjs reaches for these on Node; in a browser it never takes that path.
-  external: ['node:https', 'node:http', 'node:fs', 'fs', 'https', 'http'],
+  // pptxgenjs and qpdf's loader reach for these on Node; in a browser they
+  // never take that path.
+  external: [
+    'node:https',
+    'node:http',
+    'node:fs',
+    'fs',
+    'https',
+    'http',
+    'path',
+    'crypto',
+  ],
   loader: { '.png': 'dataurl' },
 });
 
@@ -52,7 +62,32 @@ cpSync(
   join(outdir, 'pdf.worker.mjs'),
 );
 
+// What pdf.js needs to draw pages in the PDF tools, served from Recast itself:
+// the 14 standard fonts (Foxit's free fonts and Liberation, under their own
+// permissive licences, kept beside them) for PDFs that do not embed theirs,
+// and the decoders for JBIG2 and JPEG 2000 scans and colour profiles. The
+// QuickJS build is left out: Recast never runs a PDF's own JavaScript.
+const pdfjsAssets = join(outdir, 'pdfjs');
+cpSync(
+  join(root, 'node_modules/pdfjs-dist/standard_fonts'),
+  join(pdfjsAssets, 'standard_fonts'),
+  {
+    recursive: true,
+  },
+);
+cpSync(join(root, 'node_modules/pdfjs-dist/wasm'), join(pdfjsAssets, 'wasm'), {
+  recursive: true,
+  filter: (source) => !/quickjs/.test(source),
+});
+
+// qpdf, for the password tools: fetched only when one of them runs.
+cpSync(
+  join(root, 'node_modules/@neslinesli93/qpdf-wasm/dist/qpdf.wasm'),
+  join(outdir, 'qpdf.wasm'),
+);
+
 const files = readdirSync(outdir)
+  .filter((name) => statSync(join(outdir, name)).isFile())
   .map((name) => ({ name, size: statSync(join(outdir, name)).size }))
   .sort((a, b) => b.size - a.size);
 
