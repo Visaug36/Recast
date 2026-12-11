@@ -31,7 +31,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium webkit
 
       # Built at the published prefix, so a basePath mistake shows up here.
       - name: Build static export
@@ -54,6 +54,21 @@ jobs:
         run: |
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
           pnpm verify:scan
+
+      # An iPhone on WebKit and a Pixel on Chromium, each with its screen,
+      # touch and user agent: both photo tools, the camera buttons, a corner
+      # dragged by touch, and the iOS memory warning.
+      - name: Both photo tools on phones
+        if: always()
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          pnpm verify:mobile
+
+      - name: Keyboard, focus, names and contrast
+        if: always()
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          pnpm verify:a11y
 
       # After-screenshots of the stage, light and dark, desktop and phone
       # width, for the pull request. Uploaded even when a check above failed,

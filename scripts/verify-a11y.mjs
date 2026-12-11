@@ -1,0 +1,346 @@
+/**
+ * Keyboard, focus, names and contrast, on every screen, light and dark.
+ *
+ * The design asks for WCAG AA, full keyboard use, a visible focus ring and
+ * reduced motion. This drives the built site in Chromium and checks each:
+ *
+ * - every control that can take focus is reached with Tab, and nothing traps it;
+ * - each focus stop shows a ring (an outline or a shadow), on screen;
+ * - every button, link, field and radio has a name a screen reader can read;
+ * - every visible piece of text meets AA contrast against what is behind it
+ *   (4.5 to 1, or 3 to 1 for large text), in light and dark;
+ * - with reduced motion on, nothing moves or changes size as it transitions.
+ *
+ * Colours are read through a canvas, so any CSS colour (oklch included) is
+ * compared in sRGB, as a screen shows it. Disabled controls are exempt from
+ * contrast, as WCAG allows; text over a picture or gradient is skipped and
+ * counted, not guessed at.
+ */
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+import { drawPhoto } from './scan-scene.mjs';
+import { checker, root, serve } from './static-server.mjs';
+
+const fixtures = join(root, 'test', 'fixtures');
+const { base, missing, close } = await serve(4178);
+const { check, finish } = checker();
+
+/** Each screen, and how to get it into an interesting state. */
+const SCREENS = [
+  { name: 'home', path: '/' },
+  {
+    name: 'command palette',
+    path: '/',
+    async setup(page) {
+      await page.keyboard.press('Control+k');
+      await page.getByRole('dialog').waitFor({ timeout: 10000 });
+      await page.keyboard.type('scan');
+    },
+    tabbable: false,
+  },
+  { name: 'Images workspace', path: '/w/images/' },
+  { name: 'Word workspace', path: '/w/word/' },
+  { name: 'matrix', path: '/matrix/' },
+  { name: 'Images to PDF, empty', path: '/w/images/to-pdf/' },
+  {
+    name: 'Images to PDF, with pages',
+    path: '/w/images/to-pdf/',
+    async setup(page) {
+      await page.setInputFiles('input[type=file]:not([capture])', [
+        join(fixtures, 'photo.jpg'),
+        join(fixtures, 'sample.webp'),
+      ]);
+      await page.getByRole('button', { name: /^Page 2,/ }).waitFor({ timeout: 60000 });
+    },
+  },
+  { name: 'Scan to PDF, empty', path: '/w/images/scan/' },
+  {
+    name: 'Scan to PDF, with a page',
+    path: '/w/images/scan/',
+    async setup(page) {
+      await page.setInputFiles('input[type=file]:not([capture])', [
+        {
+          name: 'notes.jpg',
+          mimeType: 'image/jpeg',
+          buffer: await drawPhoto(page, true),
+        },
+      ]);
+      await page
+        .getByRole('img', { name: /notes\.jpg, flattened/ })
+        .waitFor({ timeout: 60000 });
+    },
+  },
+];
+
+/** Runs in the page: every visible text below AA, against what is behind it. */
+function lowContrast() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const g = canvas.getContext('2d', { willReadFrequently: true });
+  const rgba = (css) => {
+    g.clearRect(0, 0, 1, 1);
+    g.fillStyle = '#000';
+    g.fillStyle = css;
+    g.fillRect(0, 0, 1, 1);
+    const [r, gr, b, a] = g.getImageData(0, 0, 1, 1).data;
+    return [r, gr, b, a / 255];
+  };
+  const over = (top, under) => {
+    const a = top[3];
+    return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)).concat(1);
+  };
+  const lum = ([r, gr, b]) => {
+    const c = [r, gr, b].map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratio = (a, b) => {
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const page = rgba(getComputedStyle(document.documentElement).backgroundColor);
+  const canvasColour =
+    page[3] > 0 ? page : rgba(getComputedStyle(document.body).backgroundColor);
+
+  /** The colour behind an element, or undefined over a picture or gradient. */
+  const behind = (el) => {
+    const layers = [];
+    for (let node = el; node && node.nodeType === 1; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.backgroundImage !== 'none') return undefined;
+      if (node.tagName === 'IMG' || node.tagName === 'VIDEO') return undefined;
+      const bg = rgba(style.backgroundColor);
+      if (bg[3] > 0) layers.push(bg);
+      if (bg[3] >= 1) break;
+    }
+    let colour = canvasColour[3] > 0 ? canvasColour : [255, 255, 255, 1];
+    for (const layer of layers.reverse()) colour = over(layer, colour);
+    return colour;
+  };
+
+  const failures = [];
+  let skipped = 0;
+  let checked = 0;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const seen = new Set();
+  for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+    const el = text.parentElement;
+    if (!el || seen.has(el) || !text.textContent.trim()) continue;
+    seen.add(el);
+    if (el.closest('svg, script, style, [aria-hidden="true"], [hidden]')) continue;
+    if (
+      el.closest(
+        'button:disabled, [aria-disabled="true"], input:disabled, fieldset:disabled',
+      )
+    )
+      continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 1 || rect.height <= 1) continue; // visually hidden
+    const style = getComputedStyle(el);
+    if (style.visibility !== 'visible' || style.display === 'none') continue;
+    let opacity = 1;
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement)
+      opacity *= Number(getComputedStyle(n).opacity);
+    if (opacity === 0) continue;
+    const bg = behind(el);
+    if (!bg) {
+      skipped += 1;
+      continue;
+    }
+    const fg = rgba(style.color);
+    const shown = over([fg[0], fg[1], fg[2], fg[3] * opacity], bg);
+    const size = parseFloat(style.fontSize);
+    const bold = Number(style.fontWeight) >= 700;
+    const need = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
+    const r = ratio(shown, bg);
+    checked += 1;
+    if (r + 0.005 < need)
+      failures.push(
+        `"${text.textContent.trim().slice(0, 40)}" ${r.toFixed(2)}:1 (needs ${need})`,
+      );
+  }
+  return { failures, skipped, checked };
+}
+
+/** Runs in the page: what can take focus with Tab, by a stable description. */
+function tabbable() {
+  const sel =
+    'a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]';
+  return [...document.querySelectorAll(sel)]
+    .filter((el) => {
+      if (el.tabIndex < 0 || el.disabled || el.hidden) return false;
+      if (el.closest('[hidden], [inert], [aria-hidden="true"]')) return false;
+      const style = getComputedStyle(el);
+      if (style.visibility !== 'visible' || style.display === 'none') return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    })
+    .map((el) => el.outerHTML.slice(0, 120));
+}
+
+/** Tabs through the page, checking each stop shows a ring. */
+async function tabThrough(page, limit = 150) {
+  const reached = new Set();
+  const noRing = [];
+  const offScreen = [];
+  await page.evaluate(() => {
+    document.activeElement?.blur();
+    window.scrollTo(0, 0);
+  });
+  // Start from the top of the document, as a keyboard user arriving does.
+  await page
+    .locator('body')
+    .focus()
+    .catch(() => {});
+  for (let i = 0; i < limit; i += 1) {
+    await page.keyboard.press('Tab');
+    const stop = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return undefined;
+      const style = getComputedStyle(el);
+      const ring =
+        (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) ||
+        style.boxShadow !== 'none';
+      const r = el.getBoundingClientRect();
+      const visible =
+        r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+      return {
+        id: el.outerHTML.slice(0, 120),
+        label: (el.getAttribute('aria-label') || el.textContent || el.tagName)
+          .trim()
+          .slice(0, 40),
+        ring,
+        visible,
+      };
+    });
+    if (!stop) break;
+    if (reached.has(stop.id)) break; // wrapped round
+    reached.add(stop.id);
+    if (!stop.ring) noRing.push(stop.label);
+    if (!stop.visible) offScreen.push(stop.label);
+  }
+  return { reached, noRing, offScreen };
+}
+
+/** Accessible names, from the accessibility tree Playwright builds. */
+async function unnamed(page) {
+  const tree = await page.locator('body').ariaSnapshot();
+  return tree
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) =>
+      /^- (button|link|radio|checkbox|textbox|combobox|slider|switch|tab|menuitem|option)(:| \[|$)/.test(
+        line,
+      ),
+    );
+}
+
+const browser = await chromium.launch();
+
+for (const scheme of ['light', 'dark']) {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    colorScheme: scheme,
+  });
+  const page = await context.newPage();
+  for (const screen of SCREENS) {
+    const tag = `${screen.name}, ${scheme}`;
+    try {
+      await page.goto(`${base}${screen.path}`, { waitUntil: 'networkidle' });
+      if (screen.setup) await screen.setup(page);
+
+      const contrast = await page.evaluate(lowContrast);
+      check(
+        `${tag}: text meets AA contrast`,
+        contrast.failures.length === 0,
+        contrast.failures.length
+          ? contrast.failures.slice(0, 4).join('; ')
+          : `${contrast.checked} checked, ${contrast.skipped} over a picture`,
+      );
+
+      if (scheme === 'light') {
+        const nameless = await unnamed(page);
+        check(
+          `${tag}: every control has a name`,
+          nameless.length === 0,
+          nameless.slice(0, 4).join('; '),
+        );
+
+        if (screen.tabbable !== false) {
+          const all = await page.evaluate(tabbable);
+          const { reached, noRing, offScreen } = await tabThrough(page, all.length + 20);
+          const missed = all.filter((id) => !reached.has(id));
+          check(
+            `${tag}: Tab reaches every control`,
+            missed.length === 0,
+            missed.length ? missed.slice(0, 3).join(' | ') : `${reached.size} stops`,
+          );
+          check(
+            `${tag}: every focus stop shows a ring`,
+            noRing.length === 0,
+            noRing.slice(0, 5).join(', '),
+          );
+          check(
+            `${tag}: focus is never off screen`,
+            offScreen.length === 0,
+            offScreen.slice(0, 5).join(', '),
+          );
+        }
+      }
+    } catch (error) {
+      check(
+        `${tag}: the screen loaded`,
+        false,
+        error instanceof Error ? error.message.split('\n')[0] : String(error),
+      );
+    }
+  }
+  await context.close();
+}
+
+// Reduced motion: nothing that moves or resizes is animated.
+{
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const moving = [];
+  for (const path of ['/', '/w/images/to-pdf/', '/w/images/scan/']) {
+    await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+    moving.push(
+      ...(await page.evaluate(() =>
+        [...document.querySelectorAll('*')]
+          .map((el) => {
+            const s = getComputedStyle(el);
+            const props = s.transitionProperty.split(',').map((p) => p.trim());
+            const durations = s.transitionDuration.split(',').map((d) => parseFloat(d));
+            const animated =
+              s.animationName !== 'none' && parseFloat(s.animationDuration) > 0.01;
+            const motion = props.some(
+              (p, i) =>
+                (durations[i] ?? durations[0]) > 0.01 &&
+                /^(all|transform|translate|scale|rotate|top|left|right|bottom|width|height|margin|inset)/.test(
+                  p,
+                ),
+            );
+            return motion || animated
+              ? `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`
+              : '';
+          })
+          .filter(Boolean),
+      )),
+    );
+  }
+  check(
+    'with reduced motion, nothing moves or resizes',
+    moving.length === 0,
+    [...new Set(moving)].slice(0, 5).join(', '),
+  );
+  await context.close();
+}
+
+await browser.close();
+const notFound = [...new Set(missing)];
+check('every asset was found', notFound.length === 0, notFound.slice(0, 5).join(', '));
+close();
+if (finish() > 0) process.exit(1);
