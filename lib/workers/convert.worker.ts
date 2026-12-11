@@ -176,6 +176,9 @@ async function imagesPdf(
     }
   } catch (cause) {
     console.error('[recast] images engine failed to load', cause);
-    reply({ jobId, error: 'The PDF engine did not load. Reload the page and try again.' });
+    reply({
+      jobId,
+      error: 'The PDF engine did not load. Reload the page and try again.',
+    });
   }
 }

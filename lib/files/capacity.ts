@@ -274,3 +274,45 @@ export function sizeCaution(
       `why. A desktop browser, or a smaller file, is the way around it.`,
   };
 }
+
+/** What a photo needs while it is on its page: its own size, as Recast sees it. */
+export interface PhotoSize {
+  width: number;
+  height: number;
+  bytes: number;
+}
+
+/**
+ * The caution for Images to PDF, or `undefined` when the photos fit.
+ *
+ * Photos are drawn one at a time, so the peak is the largest one decoded twice
+ * (the bitmap and the canvas it is drawn onto, four bytes a pixel each, at most
+ * the 25 megapixels the engine draws), plus every page already written, which
+ * stays in memory until the PDF is saved. Like `sizeCaution`, it never blocks.
+ */
+export function photoCaution(
+  photos: readonly PhotoSize[],
+  limits: Capacity = capacity(),
+): SizeCaution | undefined {
+  if (photos.length === 0) return undefined;
+  const largest = Math.max(
+    ...photos.map((p) => Math.min(p.width * p.height, 25_000_000)),
+  );
+  const written = photos.reduce((sum, p) => sum + p.bytes, 0);
+  const estimate = largest * 4 * 2 + written * 2;
+  if (estimate <= limits.budget) return undefined;
+
+  const where = limits.webkitMobile
+    ? 'an iPhone or iPad gives a tab far less than that, and iOS closes one that runs out without an error'
+    : `this browser looks able to spare about ${readableSize(limits.budget)}`;
+
+  return {
+    estimate,
+    budget: limits.budget,
+    message:
+      `These photos may be too much for this browser at once. Making this PDF can ` +
+      `need around ${readableSize(estimate)} of memory, and ${where}. That is an ` +
+      `estimate rather than a measurement, so it may work anyway. If the page closes, ` +
+      `choosing One per image, or fewer photos at a time, is the way around it.`,
+  };
+}

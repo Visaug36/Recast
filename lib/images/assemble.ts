@@ -48,7 +48,8 @@ async function newDocument() {
 }
 
 async function place(doc: PDFDocument, page: PreparedPage) {
-  const image = page.type === 'jpg' ? await doc.embedJpg(page.bytes) : await doc.embedPng(page.bytes);
+  const image =
+    page.type === 'jpg' ? await doc.embedJpg(page.bytes) : await doc.embedPng(page.bytes);
   const pdfPage = doc.addPage(page.layout.page);
   pdfPage.drawImage(image, page.layout.box);
 }

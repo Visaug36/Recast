@@ -80,9 +80,21 @@ describe('turning and flipping', () => {
 
 describe('the crop', () => {
   it('is whole pixels that never leave the frame', () => {
-    expect(cropPixels({ x: 0, y: 0, w: 1, h: 1 }, 400, 300)).toEqual({ x: 0, y: 0, w: 400, h: 300 });
-    expect(cropPixels({ x: 0.25, y: 0.5, w: 0.5, h: 0.5 }, 400, 300)).toEqual({ x: 100, y: 150, w: 200, h: 150 });
-    expect(cropPixels({ x: 0.999, y: 0.999, w: 0.5, h: 0.5 }, 400, 300).w).toBeGreaterThanOrEqual(1);
+    expect(cropPixels({ x: 0, y: 0, w: 1, h: 1 }, 400, 300)).toEqual({
+      x: 0,
+      y: 0,
+      w: 400,
+      h: 300,
+    });
+    expect(cropPixels({ x: 0.25, y: 0.5, w: 0.5, h: 0.5 }, 400, 300)).toEqual({
+      x: 100,
+      y: 150,
+      w: 200,
+      h: 150,
+    });
+    expect(
+      cropPixels({ x: 0.999, y: 0.999, w: 0.5, h: 0.5 }, 400, 300).w,
+    ).toBeGreaterThanOrEqual(1);
   });
 
   it('fits each preset as the largest centred rectangle, turned to suit the picture', () => {
@@ -129,7 +141,12 @@ describe('the crop', () => {
     const ratio = 4 / 3;
     for (const handle of ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as const) {
       const start = fitAspect(ratio, 400, 300);
-      const small = { x: start.x + 0.2, y: start.y + 0.2, w: start.w * 0.5, h: start.h * 0.5 };
+      const small = {
+        x: start.x + 0.2,
+        y: start.y + 0.2,
+        w: start.w * 0.5,
+        h: start.h * 0.5,
+      };
       const next = resizeRect(small, handle, 0.05, 0.05, ratio, 400, 300);
       close((next.w * 400) / (next.h * 300), ratio);
       expect(next.x).toBeGreaterThanOrEqual(-1e-9);

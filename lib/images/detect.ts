@@ -28,7 +28,9 @@ export function sniffImage(head: Uint8Array): ImageKind | undefined {
   // and HEIF photos carry one of these brands; an AVIF or an MP4 does not.
   if (ascii(4, 8) === 'ftyp') {
     const brand = ascii(8, 12);
-    if (['heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'mif1', 'msf1'].includes(brand)) {
+    if (
+      ['heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'mif1', 'msf1'].includes(brand)
+    ) {
       return 'heic';
     }
   }
@@ -41,7 +43,8 @@ export async function detectImage(file: File): Promise<ImageKind | undefined> {
 }
 
 /** For the file picker. The bytes still decide. */
-export const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif';
+export const IMAGE_ACCEPT =
+  'image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif';
 
 export const IMAGE_KIND_LABEL: Record<ImageKind, string> = {
   jpg: 'JPEG',

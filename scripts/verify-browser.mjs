@@ -213,7 +213,10 @@ let brokenLinks = 0;
 for (const fixtureName of SOURCES) {
   // Ask the interface what it offers for this file, rather than telling it.
   await page.goto(base, { waitUntil: 'networkidle' });
-  await page.setInputFiles('input[type=file]:not([capture])', join(fixtures, fixtureName));
+  await page.setInputFiles(
+    'input[type=file]:not([capture])',
+    join(fixtures, fixtureName),
+  );
   await page.getByRole('radiogroup').first().waitFor({ timeout: 15000 });
 
   const targets = (
@@ -228,7 +231,10 @@ for (const fixtureName of SOURCES) {
 
   for (const target of targets) {
     await page.goto(base, { waitUntil: 'networkidle' });
-    await page.setInputFiles('input[type=file]:not([capture])', join(fixtures, fixtureName));
+    await page.setInputFiles(
+      'input[type=file]:not([capture])',
+      join(fixtures, fixtureName),
+    );
 
     // Wait for the row, then choose the target.
     await page.getByRole('radiogroup').first().waitFor({ timeout: 15000 });
@@ -418,7 +424,10 @@ for (const [label, name, text] of [
 
 // --- The page must stay usable while a conversion runs ---------------------
 await page.goto(base, { waitUntil: 'networkidle' });
-await page.setInputFiles('input[type=file]:not([capture])', join(fixtures, 'sample.xlsx'));
+await page.setInputFiles(
+  'input[type=file]:not([capture])',
+  join(fixtures, 'sample.xlsx'),
+);
 await page.getByRole('radiogroup').first().waitFor();
 await page.getByRole('radio', { name: '.pdf', exact: true }).first().click();
 await page

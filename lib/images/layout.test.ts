@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { MAX_PAGE_PT, PAGE_PT, PT_PER_MM, layoutPage, within } from './layout';
 import { DEFAULT_SETTINGS, type PdfSettings } from './types';
 
-const a4 = (over: Partial<PdfSettings> = {}): PdfSettings => ({ ...DEFAULT_SETTINGS, ...over });
+const a4 = (over: Partial<PdfSettings> = {}): PdfSettings => ({
+  ...DEFAULT_SETTINGS,
+  ...over,
+});
 
 describe('laying out a page', () => {
   it('turns A4 to suit the picture when orientation is automatic', () => {
@@ -11,12 +14,20 @@ describe('laying out a page', () => {
   });
 
   it('obeys a fixed orientation even when the picture disagrees', () => {
-    expect(layoutPage(400, 300, a4({ orientation: 'portrait' })).page).toEqual([...PAGE_PT.a4]);
-    expect(layoutPage(300, 400, a4({ size: 'letter', orientation: 'landscape' })).page).toEqual([792, 612]);
+    expect(layoutPage(400, 300, a4({ orientation: 'portrait' })).page).toEqual([
+      ...PAGE_PT.a4,
+    ]);
+    expect(
+      layoutPage(300, 400, a4({ size: 'letter', orientation: 'landscape' })).page,
+    ).toEqual([792, 612]);
   });
 
   it('fits inside the margins and centres what is left', () => {
-    const { page, box } = layoutPage(400, 300, a4({ margin: 10, orientation: 'portrait' }));
+    const { page, box } = layoutPage(
+      400,
+      300,
+      a4({ margin: 10, orientation: 'portrait' }),
+    );
     const m = 10 * PT_PER_MM;
     expect(box.width).toBeCloseTo(page[0] - 2 * m, 6);
     expect(box.width / box.height).toBeCloseTo(400 / 300, 6);
@@ -25,7 +36,11 @@ describe('laying out a page', () => {
   });
 
   it('fills the box on cover and says what is cut', () => {
-    const { page, box, crop } = layoutPage(400, 300, a4({ fit: 'cover', orientation: 'portrait', margin: 0 }));
+    const { page, box, crop } = layoutPage(
+      400,
+      300,
+      a4({ fit: 'cover', orientation: 'portrait', margin: 0 }),
+    );
     expect(box).toEqual({ x: 0, y: 0, width: page[0], height: page[1] });
     expect(crop).toBeDefined();
     // The kept part has the box's shape.
@@ -46,7 +61,9 @@ describe('laying out a page', () => {
   });
 
   it('combines a cover cut with the crop already made', () => {
-    expect(within({ x: 0.5, y: 0, w: 0.5, h: 1 }, { x: 0.5, y: 0.25, w: 0.5, h: 0.5 })).toEqual({
+    expect(
+      within({ x: 0.5, y: 0, w: 0.5, h: 1 }, { x: 0.5, y: 0.25, w: 0.5, h: 0.5 }),
+    ).toEqual({
       x: 0.75,
       y: 0.25,
       w: 0.25,

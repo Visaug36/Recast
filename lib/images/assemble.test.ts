@@ -19,7 +19,9 @@ async function bytes(name: string) {
  * features that the test runtime lacks.
  */
 async function readPdf(blob: Blob) {
-  const doc = await PDFDocument.load(new Uint8Array(await blob.arrayBuffer()), { updateMetadata: false });
+  const doc = await PDFDocument.load(new Uint8Array(await blob.arrayBuffer()), {
+    updateMetadata: false,
+  });
   const pages = doc.getPages().map((page) => {
     const { width, height } = page.getSize();
     const xobjects = page.node.Resources()?.lookupMaybe(PDFName.of('XObject'), PDFDict);
@@ -37,8 +39,28 @@ describe('what a file is', () => {
   });
 
   it('recognises a HEIC photo by its brand, and not an AVIF', () => {
-    const heic = new Uint8Array([0, 0, 0, 24, ...new TextEncoder().encode('ftypheic'), 0, 0, 0, 0]);
-    const avif = new Uint8Array([0, 0, 0, 24, ...new TextEncoder().encode('ftypavif'), 0, 0, 0, 0]);
+    const heic = new Uint8Array([
+      0,
+      0,
+      0,
+      24,
+      ...new TextEncoder().encode('ftypheic'),
+      0,
+      0,
+      0,
+      0,
+    ]);
+    const avif = new Uint8Array([
+      0,
+      0,
+      0,
+      24,
+      ...new TextEncoder().encode('ftypavif'),
+      0,
+      0,
+      0,
+      0,
+    ]);
     expect(sniffImage(heic)).toBe('heic');
     expect(sniffImage(avif)).toBeUndefined();
   });
@@ -54,8 +76,18 @@ describe('writing the PDF', () => {
   it('puts each picture on its own page, in order, and names Recast as the producer', async () => {
     const files = await assemble(
       [
-        { bytes: await bytes('photo.jpg'), type: 'jpg', layout: layoutPage(400, 300, DEFAULT_SETTINGS), stem: 'photo' },
-        { bytes: await bytes('transparent.png'), type: 'png', layout: layoutPage(240, 160, { ...DEFAULT_SETTINGS, orientation: 'portrait' }), stem: 'transparent' },
+        {
+          bytes: await bytes('photo.jpg'),
+          type: 'jpg',
+          layout: layoutPage(400, 300, DEFAULT_SETTINGS),
+          stem: 'photo',
+        },
+        {
+          bytes: await bytes('transparent.png'),
+          type: 'png',
+          layout: layoutPage(240, 160, { ...DEFAULT_SETTINGS, orientation: 'portrait' }),
+          stem: 'transparent',
+        },
       ],
       'combined',
       'images.pdf',
@@ -89,11 +121,20 @@ describe('writing the PDF', () => {
 
   it('keeps a transparent PNG transparent rather than flattening it', async () => {
     const files = await assemble(
-      [{ bytes: await bytes('transparent.png'), type: 'png', layout: layoutPage(240, 160, DEFAULT_SETTINGS), stem: 't' }],
+      [
+        {
+          bytes: await bytes('transparent.png'),
+          type: 'png',
+          layout: layoutPage(240, 160, DEFAULT_SETTINGS),
+          stem: 't',
+        },
+      ],
       'combined',
       't.pdf',
     );
-    const raw = new TextDecoder('latin1').decode(new Uint8Array(await files[0]!.blob.arrayBuffer()));
+    const raw = new TextDecoder('latin1').decode(
+      new Uint8Array(await files[0]!.blob.arrayBuffer()),
+    );
     // pdf-lib carries an alpha channel as a soft mask on the image.
     expect(raw).toMatch(/\/SMask/);
   });

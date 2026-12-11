@@ -212,18 +212,42 @@ export function resizeRect(
 
   // Where the crop is pinned: the opposite edge or corner, or the centre line
   // of an edge handle.
-  const anchorX = handle.includes('w') ? rect.x + rect.w : handle.includes('e') ? rect.x : rect.x + rect.w / 2;
-  const anchorY = handle.includes('n') ? rect.y + rect.h : handle.includes('s') ? rect.y : rect.y + rect.h / 2;
+  const anchorX = handle.includes('w')
+    ? rect.x + rect.w
+    : handle.includes('e')
+      ? rect.x
+      : rect.x + rect.w / 2;
+  const anchorY = handle.includes('n')
+    ? rect.y + rect.h
+    : handle.includes('s')
+      ? rect.y
+      : rect.y + rect.h / 2;
 
-  const roomX = handle.includes('w') ? anchorX : handle.includes('e') ? 1 - anchorX : 2 * Math.min(anchorX, 1 - anchorX);
-  const roomY = handle.includes('n') ? anchorY : handle.includes('s') ? 1 - anchorY : 2 * Math.min(anchorY, 1 - anchorY);
+  const roomX = handle.includes('w')
+    ? anchorX
+    : handle.includes('e')
+      ? 1 - anchorX
+      : 2 * Math.min(anchorX, 1 - anchorX);
+  const roomY = handle.includes('n')
+    ? anchorY
+    : handle.includes('s')
+      ? 1 - anchorY
+      : 2 * Math.min(anchorY, 1 - anchorY);
 
   const shrink = Math.min(1, roomX / w, roomY / h);
   w *= shrink;
   h *= shrink;
   if (w < MIN_CROP || h < MIN_CROP) return rect;
 
-  const x = handle.includes('w') ? anchorX - w : handle.includes('e') ? anchorX : anchorX - w / 2;
-  const y = handle.includes('n') ? anchorY - h : handle.includes('s') ? anchorY : anchorY - h / 2;
+  const x = handle.includes('w')
+    ? anchorX - w
+    : handle.includes('e')
+      ? anchorX
+      : anchorX - w / 2;
+  const y = handle.includes('n')
+    ? anchorY - h
+    : handle.includes('s')
+      ? anchorY
+      : anchorY - h / 2;
   return { x, y, w, h };
 }

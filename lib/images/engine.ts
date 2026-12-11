@@ -71,10 +71,16 @@ async function preparePage(request: PageRequest, settings: PdfSettings) {
     if (isUntouched(edit) && !layout.crop && bitmap.width * bitmap.height <= MAX_PIXELS) {
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (kind === 'jpg' && jpegOrientation(bytes) === 1) {
-        return { page: { bytes, type: 'jpg', layout, stem } satisfies PreparedPage, reduced: false };
+        return {
+          page: { bytes, type: 'jpg', layout, stem } satisfies PreparedPage,
+          reduced: false,
+        };
       }
       if (kind === 'png') {
-        return { page: { bytes, type: 'png', layout, stem } satisfies PreparedPage, reduced: false };
+        return {
+          page: { bytes, type: 'png', layout, stem } satisfies PreparedPage,
+          reduced: false,
+        };
       }
     }
 
@@ -104,7 +110,12 @@ async function preparePage(request: PageRequest, settings: PdfSettings) {
     const finalLayout = { page: layout.page, box: layout.box };
 
     return {
-      page: { bytes, type: transparent ? 'png' : 'jpg', layout: finalLayout, stem } satisfies PreparedPage,
+      page: {
+        bytes,
+        type: transparent ? 'png' : 'jpg',
+        layout: finalLayout,
+        stem,
+      } satisfies PreparedPage,
       reduced: factor < 1,
     };
   } finally {
@@ -130,7 +141,11 @@ export class ImageDecodeError extends Error {
 }
 
 /** True if any pixel is less than fully opaque. Sampled in rows to bound the cost. */
-function hasTransparency(context: OffscreenCanvasRenderingContext2D, width: number, height: number) {
+function hasTransparency(
+  context: OffscreenCanvasRenderingContext2D,
+  width: number,
+  height: number,
+) {
   const rows = Math.max(1, Math.floor(4_000_000 / Math.max(1, width)));
   for (let y = 0; y < height; y += rows) {
     const data = context.getImageData(0, y, width, Math.min(rows, height - y)).data;

@@ -13,7 +13,11 @@ export function movePage<T>(list: readonly T[], from: number, to: number): T[] {
 }
 
 /** Puts a copy straight after the original, so it is found where it was made. */
-export function duplicatePage<T>(list: readonly T[], index: number, copy: (item: T) => T): T[] {
+export function duplicatePage<T>(
+  list: readonly T[],
+  index: number,
+  copy: (item: T) => T,
+): T[] {
   if (index < 0 || index >= list.length) return [...list];
   const next = [...list];
   next.splice(index + 1, 0, copy(list[index]!));

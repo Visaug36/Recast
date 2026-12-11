@@ -75,7 +75,10 @@ function storeSink(jobId: string): Sink {
   };
 }
 
-function runOne(request: WorkerRequest, sink: Sink = storeSink(request.jobId)): Promise<void> {
+function runOne(
+  request: WorkerRequest,
+  sink: Sink = storeSink(request.jobId),
+): Promise<void> {
   return new Promise<void>((resolve) => {
     const active = getWorker();
     let settled = false;

@@ -34,7 +34,11 @@ export interface PageLayout {
 }
 
 /** Lays out one picture of `width` × `height` pixels on one page. */
-export function layoutPage(width: number, height: number, settings: PdfSettings): PageLayout {
+export function layoutPage(
+  width: number,
+  height: number,
+  settings: PdfSettings,
+): PageLayout {
   const margin = Math.max(0, settings.margin) * PT_PER_MM;
 
   if (settings.size === 'fit') {
@@ -70,7 +74,11 @@ export function layoutPage(width: number, height: number, settings: PdfSettings)
         ? { x: (1 - box / image) / 2, y: 0, w: box / image, h: 1 }
         : { x: 0, y: (1 - image / box) / 2, w: 1, h: image / box };
     const exact = crop.w === 1 && crop.h === 1;
-    return { page, box: { x: mx, y: my, width: cw, height: ch }, ...(exact ? {} : { crop }) };
+    return {
+      page,
+      box: { x: mx, y: my, width: cw, height: ch },
+      ...(exact ? {} : { crop }),
+    };
   }
 
   const scale = Math.min(cw / width, ch / height);
