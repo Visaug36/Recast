@@ -11,6 +11,36 @@ would be two places to keep true, and the numbers below are the link.
 
 ---
 
+## Stage E (v2) — The image tools · 11 Dec
+
+**Shipped.** Five batch tools in the Images workspace, each at its own page
+under `/w/images/`: convert between JPEG, PNG and WebP; resize by a
+percentage, to fit a box, or to an exact size, with "Never make an image
+bigger" on by default; compress at a chosen quality, optionally to a longest
+side, showing the sizes before and after; crop every picture to one shape,
+each crop centred on its own picture and movable by drag or arrow keys; and
+rotate or flip. Any number of pictures go in, run one at a time in the worker,
+and each row has its own outcome, Retry and Remove, with Download all as ZIP.
+Photos are read the right way up from their camera turn first. A PNG made into
+a JPEG gets white behind its see-through areas, and says so. Camera details are
+left out of anything re-drawn, and the row says that too. A picture already
+in the asked-for shape, or one that compressing would make bigger, is kept
+byte for byte. WebP is only offered where the browser can write it. The home,
+workspace, palette and matrix pages pick the five tools up from the
+workspaces. No new dependency.
+
+**Broke.** Nothing that shipped. In development: the lint rule refused a ref
+written during render and a state set inside an effect, which moved the WebP
+check to `useSyncExternalStore`; and the image tools first pulled pdf-lib in
+through the shared decoder, which moved `decode` to its own module.
+
+**Taught.** Measure what comes out, not what was asked for. The browser check
+opens every download again and reads its colours at known places, so a turn
+the wrong way or a crop off-centre fails, where checking the size alone would
+pass both.
+
+---
+
 ## Stage D (v2) — Read text (OCR) · 11 Dec
 
 **Shipped.** Read text, listed in both the PDF and Images workspaces and

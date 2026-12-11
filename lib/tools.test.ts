@@ -27,7 +27,10 @@ describe('the tool palette', () => {
 
   it('finds a pair by its words in any order, or by extension', () => {
     expect(search(items, 'pdf word').map((i) => i.id)).toContain('docx-pdf');
-    expect(search(items, '.heic').map((i) => i.id)).toEqual(['images-to-pdf']);
+    expect(search(items, '.heic').map((i) => i.id)).toEqual([
+      'images-to-pdf',
+      'img-convert',
+    ]);
     expect(search(items, 'scan notes').map((i) => i.id)).toEqual(['scan-to-pdf']);
     expect(search(items, 'black out').map((i) => i.id)).toEqual(['pdf-redact']);
     expect(search(items, '')).toHaveLength(items.length);

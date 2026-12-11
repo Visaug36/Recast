@@ -295,6 +295,8 @@ export function photoCaution(
   limits: Capacity = capacity(),
   /** What to do about it, finishing "…is the way around it." */
   remedy = 'choosing One per image, or fewer photos at a time,',
+  /** What is being made, starting the sentence. */
+  action = 'Making this PDF',
 ): SizeCaution | undefined {
   if (photos.length === 0) return undefined;
   const largest = Math.max(
@@ -312,7 +314,7 @@ export function photoCaution(
     estimate,
     budget: limits.budget,
     message:
-      `These photos may be too much for this browser at once. Making this PDF can ` +
+      `These photos may be too much for this browser at once. ${action} can ` +
       `need around ${readableSize(estimate)} of memory, and ${where}. That is an ` +
       `estimate rather than a measurement, so it may work anyway. If the page closes, ` +
       `${remedy} is the way around it.`,

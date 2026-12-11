@@ -5,7 +5,10 @@ import { assemble, combinedFilename, stemOf, type PreparedPage } from './assembl
 import { jpegOrientation } from './exif';
 import { cropPixels, editedFrame, isUntouched } from './geometry';
 import { layoutPage, within } from './layout';
+import { decode, hasTransparency } from './raster';
 import type { PageRequest, PdfSettings } from './types';
+
+export { ImageDecodeError } from './raster';
 
 /**
  * The most pixels one page is drawn at. 25 megapixels is a 6000 × 4000 photo,
@@ -121,35 +124,4 @@ async function preparePage(request: PageRequest, settings: PdfSettings) {
   } finally {
     bitmap.close();
   }
-}
-
-async function decode(file: File): Promise<ImageBitmap> {
-  try {
-    // 'from-image' is the default in current browsers; it is spelled out
-    // because a photo on its side is the commonest complaint about this tool.
-    return await createImageBitmap(file, { imageOrientation: 'from-image' });
-  } catch {
-    throw new ImageDecodeError(file.name);
-  }
-}
-
-export class ImageDecodeError extends Error {
-  constructor(readonly filename: string) {
-    super(`Could not decode ${filename}`);
-    this.name = 'ImageDecodeError';
-  }
-}
-
-/** True if any pixel is less than fully opaque. Sampled in rows to bound the cost. */
-function hasTransparency(
-  context: OffscreenCanvasRenderingContext2D,
-  width: number,
-  height: number,
-) {
-  const rows = Math.max(1, Math.floor(4_000_000 / Math.max(1, width)));
-  for (let y = 0; y < height; y += rows) {
-    const data = context.getImageData(0, y, width, Math.min(rows, height - y)).data;
-    for (let i = 3; i < data.length; i += 4) if (data[i]! < 255) return true;
-  }
-  return false;
 }

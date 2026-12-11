@@ -16,6 +16,7 @@ import type {
 } from '@/lib/scan/types';
 import type { PdfInfo, PdfToolRequest, PdfToolResult } from '@/lib/pdf/types';
 import type { OcrRequest, OcrResult } from '@/lib/ocr/types';
+import type { ImageEditRequest, ImageEditResult } from '@/lib/images/tools';
 
 installPolyfills();
 
@@ -106,8 +107,16 @@ export interface OcrWorkerRequest {
   request: OcrRequest;
 }
 
+/** The Images workspace: one image through convert, resize, compress, crop or turn. */
+export interface ImageEditWorkerRequest {
+  kind: 'image-edit';
+  jobId: string;
+  request: ImageEditRequest;
+}
+
 export type WorkerRequest =
   | ConvertRequest
+  | ImageEditWorkerRequest
   | OcrWorkerRequest
   | PdfToolWorkerRequest
   | PdfInfoRequest
@@ -126,6 +135,7 @@ export type ConvertResponse =
   | { jobId: string; info: PdfInfo }
   | { jobId: string; thumbs: Blob[] }
   | { jobId: string; ocr: OcrResult }
+  | { jobId: string; edited: ImageEditResult }
   | { jobId: string; error: string }
   | { jobId: string; progress: Progress }
   | { jobId: string; detected: Format | undefined; expanded?: number };
@@ -189,6 +199,11 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 
   if (request.kind === 'ocr') {
     await ocr(request, reply);
+    return;
+  }
+
+  if (request.kind === 'image-edit') {
+    await imageEdit(request, reply);
     return;
   }
 
@@ -282,6 +297,44 @@ async function imagesPdf(
     reply({
       jobId,
       error: 'The PDF engine did not load. Reload the page and try again.',
+    });
+  }
+}
+
+async function imageEdit(
+  request: ImageEditWorkerRequest,
+  reply: (message: ConvertResponse) => void,
+) {
+  const { jobId } = request;
+  let engine: typeof import('@/lib/images/edit');
+  let raster: typeof import('@/lib/images/raster');
+  try {
+    // Loaded on first use: a canvas and a few hundred lines, no PDF library.
+    [engine, raster] = await Promise.all([
+      import('@/lib/images/edit'),
+      import('@/lib/images/raster'),
+    ]);
+  } catch (cause) {
+    console.error('[recast] image tools failed to load', cause);
+    reply({
+      jobId,
+      error: 'The image tools did not load. Reload the page and try again.',
+    });
+    return;
+  }
+  const name = request.request.file.name;
+  try {
+    reply({ jobId, edited: await engine.editImage(request.request) });
+  } catch (cause) {
+    console.error('[recast] image tool failed', cause);
+    reply({
+      jobId,
+      error:
+        cause instanceof raster.ImageDecodeError
+          ? `Recast could not open ${name}. The picture may be damaged, or in a format this browser cannot read. HEIC photos open in Safari only.`
+          : cause instanceof engine.EncodeUnsupportedError
+            ? `This browser cannot write ${cause.kind === 'webp' ? 'WebP' : cause.kind.toUpperCase()} pictures. Choose another format, or use Chrome, Edge or Firefox.`
+            : `Recast could not finish ${name}. Try a smaller size, and if it happens again, the console has the details.`,
     });
   }
 }

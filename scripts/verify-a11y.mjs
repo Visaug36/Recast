@@ -94,6 +94,29 @@ const SCREENS = [
       await page.getByText(/ is ready\.$/).waitFor({ timeout: 180000 });
     },
   },
+  { name: 'Convert images, empty', path: '/w/images/convert/' },
+  {
+    name: 'Compress images, done',
+    path: '/w/images/compress/',
+    async setup(page) {
+      await page.setInputFiles('input[type=file]', [
+        join(fixtures, 'photo.jpg'),
+        join(fixtures, 'transparent.png'),
+      ]);
+      await page.getByRole('button', { name: 'Compress 2 pictures' }).click();
+      await page.getByText('2 pictures are ready.').waitFor({ timeout: 60000 });
+    },
+  },
+  {
+    name: 'Crop images, adjusting one',
+    path: '/w/images/crop/',
+    async setup(page) {
+      await page.setInputFiles('input[type=file]', [join(fixtures, 'photo.jpg')]);
+      await page.getByRole('button', { name: 'Adjust the crop of photo.jpg' }).click();
+      await page.getByRole('group', { name: /Crop of photo\.jpg/ }).waitFor();
+    },
+  },
+  { name: 'Rotate images, empty', path: '/w/images/rotate/' },
   { name: 'PDF workspace', path: '/w/pdf/' },
   { name: 'a PDF tool, empty', path: '/w/pdf/organize/' },
   {

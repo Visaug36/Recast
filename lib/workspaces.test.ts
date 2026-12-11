@@ -8,6 +8,9 @@ import {
   pairsInto,
   sharedTools,
   summary,
+  IMAGE_TOOLS,
+  imageTool,
+  imageToolSlug,
   workspace,
   workspaceOf,
 } from './workspaces';
@@ -61,9 +64,23 @@ describe('the workspaces', () => {
     expect(images.tools.map((t) => t.href)).toEqual([
       '/w/images/to-pdf/',
       '/w/images/scan/',
+      '/w/images/convert/',
+      '/w/images/resize/',
+      '/w/images/compress/',
+      '/w/images/crop/',
+      '/w/images/rotate/',
       '/w/images/read-text/',
     ]);
-    expect(summary(images)).toBe('Images to PDF, Scan to PDF and Read text (OCR)');
+    expect(summary(images)).toBe('Images to PDF, Scan to PDF, Convert images and 5 more');
+  });
+
+  it('find each image tool by its slug, and nothing else', () => {
+    for (const tool of IMAGE_TOOLS) {
+      expect(tool.href).toBe(`/w/images/${imageToolSlug(tool)}/`);
+      expect(imageTool(imageToolSlug(tool))).toBe(tool);
+    }
+    expect(imageTool('to-pdf')).toBeUndefined();
+    expect(imageTool('nope')).toBeUndefined();
   });
 
   it('list Read text in both the PDF and Images workspaces, and count it once', () => {

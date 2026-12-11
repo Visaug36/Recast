@@ -10,6 +10,67 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 
 ---
 
+## 2026-12-11 — Recast 2, Stage E: the image tools
+
+### Image formats still stay out of the converter registry
+
+The Stage A note said image formats would join the registry once there were
+image-to-image edges. There are now, and they still stay out. The registry
+routes one file to one format with no settings, and every image tool is its
+settings: a size, a quality, a crop, a turn. Putting JPEG, PNG and WebP in the
+registry would also add them to the "Just convert" lane and the matrix as
+pairs with no way to say how. So the tools have their own engine
+(`lib/images/edit.ts`), one worker message (`image-edit`) and one runner entry
+(`editImage`), on the same single job line as everything else. Photos dropped
+on "Just convert" still go to Images to PDF.
+
+**Rejected:** registering the nine image pairs at fixed settings. A
+conversion that silently picks a quality and a size is the kind of hidden
+loss the warnings exist to prevent.
+
+### One pass per picture: decode, turn, crop, scale, encode
+
+Every tool sends the same request: a target kind, a quality, an optional
+resize, an optional edit (turns, flips, crop) and whether to keep the original
+when the result is not smaller. The worker decodes once with the camera's turn
+applied, draws once on an OffscreenCanvas with one transform, and encodes once.
+Five tools share one tested path instead of five.
+
+### Nothing is re-encoded for nothing
+
+A picture whose result would be the same kind, size and shape is handed back
+byte for byte, with a note. Compress goes further: if the new file is not
+smaller, the original is kept. JPEG to JPEG at a quality would otherwise lose
+a generation and gain nothing.
+
+### See-through areas become white in JPEG, and the row says so
+
+JPEG has no transparency. Black is what a canvas gives by default and is
+almost never wanted, so see-through pixels are filled white, and a "changed"
+warning says which picture it happened to. WebP and PNG keep them.
+
+### Camera details are left out of a re-drawn picture
+
+A canvas writes no EXIF, so time, place and camera are gone from anything
+redrawn. That suits a privacy tool, and the row says it happened rather than
+leaving it to be discovered. The camera's turn is applied to the pixels first,
+so nothing comes out sideways.
+
+### WebP is offered only where the browser can write it
+
+Safari asked for WebP returns PNG without an error. The page asks the browser
+once (`toDataURL('image/webp')`) and leaves WebP out of the choices where the
+answer is no, with a line saying why. The worker also checks the blob it got
+back and refuses with a plain message if the kind is wrong.
+
+### 25 megapixels and 16,384 pixels a side
+
+The same 25 MP ceiling as Images to PDF, so a resize cannot ask the browser
+for a canvas it will refuse. A bigger result is held to 25 MP and keeps its
+shape, with a warning.
+
+---
+
 ## 2026-12-11 — Recast 2, Stage D: reading text
 
 ### Tesseract's core is used directly, not tesseract.js
@@ -286,7 +347,8 @@ The registry describes one file in and one file out, between document formats.
 Images to PDF takes many photos and an edit per photo. It has its own engine
 (`lib/images/`), worker message and runner entry (`makePdf`), sharing the one
 job line so it never runs beside a conversion. Image formats join the registry
-when there are image-to-image edges to route.
+when there are image-to-image edges to route. (Stage E revisited this and kept
+them out: see "Image formats still stay out of the converter registry".)
 
 ### A photo nobody edited goes into the PDF untouched
 
