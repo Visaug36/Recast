@@ -67,10 +67,13 @@ export function onLaunch(fn: (files: File[]) => void): void {
   });
 }
 
-export type Kind = 'image' | 'pdf' | 'document' | 'unknown';
+export type Kind = 'image' | 'pdf' | 'document' | 'empty' | 'unknown';
 
 /** What a file is, as far as Recast's tools are concerned. */
 export async function kindOf(file: File): Promise<Kind> {
+  // Detection goes by the name when there are no bytes to read, and an empty
+  // file named .pdf would be sent to a PDF tool only to fail there.
+  if (file.size === 0) return 'empty';
   if (await detectImage(file)) return 'image';
   const detection = await detectFormat(file);
   // A ZIP is Word, Excel or PowerPoint until the converter opens it and says
@@ -98,11 +101,13 @@ export interface Choice {
 
 /**
  * The tools that can take what arrived. Photos get the photo tools, PDFs the
- * PDF tools, and anything else, or a mix, goes to Just convert, which sends
- * photos on to Images to PDF by itself.
+ * PDF tools, and documents go to Just convert. A mix with photos in it is
+ * offered both halves: Just convert for the documents and PDFs, Images to PDF
+ * for the photos, each saying how many of the files it takes, so nothing is
+ * sent somewhere the person did not pick.
  */
 export function choicesFor(kinds: readonly Kind[]): Choice[] {
-  const known = kinds.filter((k) => k !== 'unknown');
+  const known = kinds.filter((k) => k !== 'unknown' && k !== 'empty');
   if (known.length === 0) return [];
   const only = (k: Kind) => known.every((x) => x === k);
   if (only('image'))
@@ -116,5 +121,10 @@ export function choicesFor(kinds: readonly Kind[]): Choice[] {
       ...PDF_TOOLS.map((tool) => ({ tool, takes: ['pdf'] as const })),
       { tool: READ_TEXT, takes: ['pdf'] },
     ];
-  return [{ tool: JUST_CONVERT, takes: ['document', 'pdf', 'image'] }];
+  if (!known.includes('image'))
+    return [{ tool: JUST_CONVERT, takes: ['document', 'pdf'] }];
+  return [
+    { tool: JUST_CONVERT, takes: ['document', 'pdf'] },
+    { tool: IMAGES_TO_PDF, takes: ['image'] },
+  ];
 }

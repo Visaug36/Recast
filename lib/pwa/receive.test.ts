@@ -19,22 +19,30 @@ describe('what to offer', () => {
     expect(tools).toContain(READ_TEXT);
   });
 
-  it('sends documents and mixes to Just convert, which takes everything', () => {
+  it('sends documents, and documents with PDFs, to Just convert', () => {
+    for (const kinds of [['document'], ['document', 'pdf']] as const) {
+      const choices = choicesFor(kinds);
+      expect(choices.map((c) => c.tool)).toEqual([JUST_CONVERT]);
+      expect(choices[0]!.takes).toEqual(['document', 'pdf']);
+    }
+  });
+
+  it('splits a mix with photos between Just convert and Images to PDF', () => {
     for (const kinds of [
-      ['document'],
       ['pdf', 'image'],
       ['document', 'image', 'pdf'],
     ] as const) {
       const choices = choicesFor(kinds);
-      expect(choices).toHaveLength(1);
-      expect(choices[0]!.tool).toBe(JUST_CONVERT);
-      expect(choices[0]!.takes).toEqual(['document', 'pdf', 'image']);
+      expect(choices.map((c) => c.tool)).toEqual([JUST_CONVERT, IMAGES_TO_PDF]);
+      expect(choices[0]!.takes).toEqual(['document', 'pdf']);
+      expect(choices[1]!.takes).toEqual(['image']);
     }
   });
 
   it('offers nothing for files Recast cannot open, and ignores them in a mix', () => {
     expect(choicesFor([])).toEqual([]);
     expect(choicesFor(['unknown'])).toEqual([]);
+    expect(choicesFor(['empty'])).toEqual([]);
     expect(choicesFor(['unknown', 'pdf'])[0]!.tool).toBe(JUST_CONVERT);
     expect(choicesFor(['unknown', 'image'])[0]!.tool).toBe(IMAGES_TO_PDF);
   });
@@ -46,6 +54,9 @@ describe('telling what arrived', () => {
     expect(await kindOf(fixture('sample.pdf'))).toBe('pdf');
     expect(await kindOf(fixture('sample.md'))).toBe('document');
     expect(await kindOf(fixture('sample.docx'))).toBe('document');
+    expect(await kindOf(new File([], 'empty.pdf', { type: 'application/pdf' }))).toBe(
+      'empty',
+    );
     const lying = new File([await fixture('sample.pdf').arrayBuffer()], 'notes.txt');
     expect(await kindOf(lying)).toBe('pdf');
     expect(
