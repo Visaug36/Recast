@@ -86,6 +86,20 @@ describe('the format tiles', () => {
  * on `txt`, and the tiles exist so a row is identifiable before its label is
  * read. So it inverts, and these are the terms of the exception.
  */
+describe('the photo tile', () => {
+  it('has a colour no document format uses', () => {
+    const fillOf = (kind: Parameters<typeof FormatIcon>[0]['format']) => {
+      const { container, unmount } = render(<FormatIcon format={kind} />);
+      const fill = container.querySelector('rect')!.getAttribute('fill')!;
+      unmount();
+      return fill;
+    };
+    const img = fillOf('img');
+    expect(img).toBe('#a3306b');
+    expect(FORMATS.map(fillOf)).not.toContain(img);
+  });
+});
+
 describe('the one tile with a theme', () => {
   /** `--format-md: #1f1d26;` from one block of globals.css. */
   function variable(selector: string, name: string): string {

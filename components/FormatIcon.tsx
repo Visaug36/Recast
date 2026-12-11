@@ -44,7 +44,16 @@ interface Tile {
   themed?: { fill: string; ink: string };
 }
 
-const TILES: Record<Format, Tile> = {
+/**
+ * What a tile can stand for: a document format, or `img` for photos.
+ *
+ * Images are not a registry format (photos are an input to a tool, not one end
+ * of a conversion pair), but the Images workspace and its tool still need a
+ * tile that sits beside the other fourteen.
+ */
+export type TileKind = Format | 'img';
+
+const TILES: Record<TileKind, Tile> = {
   pdf: {
     fill: '#c8332b',
     text: 'PDF',
@@ -122,6 +131,14 @@ const TILES: Record<Format, Tile> = {
     y: 16.2,
     tracking: -0.3,
   },
+  img: {
+    fill: '#a3306b',
+    text: 'IMG',
+    ink: '#ffffff',
+    size: 8.2,
+    y: 16.2,
+    tracking: -0.3,
+  },
   json: {
     fill: '#c9a227',
     text: 'JSON',
@@ -133,7 +150,7 @@ const TILES: Record<Format, Tile> = {
 };
 
 interface FormatIconProps {
-  format: Format;
+  format: TileKind;
   /** Rendered size in pixels. 20 in a job row, 30 on a format tile. */
   size?: number;
   className?: string;
