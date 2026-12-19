@@ -23,7 +23,6 @@ import { remember } from '@/lib/recent';
 import {
   ContentError,
   encode,
-  normaliseUrl,
   type QrContent,
   type QrKind,
 } from '@/lib/qr/content';
@@ -48,6 +47,7 @@ import {
   layout,
 } from '@/lib/qr/shapes';
 import { QR_TOOLS, workspace } from '@/lib/workspaces';
+import { MAX_BATCH, batchRows } from '@/lib/qr/batch';
 
 const accent = workspace('qr')!.accent;
 
@@ -190,54 +190,6 @@ function contentOf(kind: QrKind, f: Fields): QrContent {
   }
 }
 
-/** Splits a CSV line on commas, keeping quoted commas. */
-function csvCells(line: string): string[] {
-  const cells: string[] = [];
-  let cell = '';
-  let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i]!;
-    if (quoted) {
-      if (c === '"' && line[i + 1] === '"') {
-        cell += '"';
-        i += 1;
-      } else if (c === '"') quoted = false;
-      else cell += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ',' || c === ';' || c === '\t') {
-      cells.push(cell);
-      cell = '';
-    } else cell += c;
-  }
-  cells.push(cell);
-  return cells.map((x) => x.trim());
-}
-
-/** A list's lines as codes to make: what goes in each, and what to call its file. */
-export function batchRows(
-  list: string,
-  asLinks: boolean,
-): { text: string; name: string }[] {
-  const used = new Map<string, number>();
-  const rows = list
-    .split(/\r?\n/)
-    .map((line) => csvCells(line))
-    .filter((cells) => cells[0]);
-  // A header row such as "url,name" is skipped.
-  if (rows[0] && /^(url|link|text|content|data)$/i.test(rows[0][0]!)) rows.shift();
-  return rows.map((cells, i) => {
-    const text = asLinks ? normaliseUrl(cells[0]!) : cells[0]!;
-    const base =
-      (cells[1] || (asLinks ? text.replace(/^[a-z]+:\/\//i, '') : text))
-        .replace(/[^\p{L}\p{N}._-]+/gu, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, 60) || `code-${i + 1}`;
-    const seen = used.get(base) ?? 0;
-    used.set(base, seen + 1);
-    return { text, name: seen ? `${base}-${seen + 1}` : base };
-  });
-}
-
 export default function QrMaker({ batch = false }: { batch?: boolean }) {
   const tool = QR_TOOLS.find((t) => t.id === (batch ? 'qr-batch' : 'qr-make'))!;
   useEffect(() => remember(tool), [tool]);
@@ -245,6 +197,8 @@ export default function QrMaker({ batch = false }: { batch?: boolean }) {
   const [kind, setKind] = useState<QrKind>('link');
   const [fields, setFields] = useState<Record<QrKind, Fields>>(EMPTY);
   const [list, setList] = useState('');
+  const [listIsCsv, setListIsCsv] = useState(false);
+  const stopBatch = useRef(false);
   const [asLinks, setAsLinks] = useState(true);
   const [dots, setDots] = useState<DotStyle>('square');
   const [corners, setCorners] = useState<CornerStyle>('square');
@@ -292,7 +246,7 @@ export default function QrMaker({ batch = false }: { batch?: boolean }) {
     frame: framed ? { color: frameColor, caption, captionColor } : undefined,
   };
 
-  const rows = batch ? batchRows(list, asLinks) : [];
+  const rows = batch ? batchRows(list, asLinks, listIsCsv) : [];
 
   // What the preview shows: the code itself, or the first of the list.
   const built = build();
@@ -378,7 +332,12 @@ export default function QrMaker({ batch = false }: { batch?: boolean }) {
   }
 
   async function addList(file: File) {
-    setList(await file.text());
+    try {
+      setList(await file.text());
+      setListIsCsv(/\.csv$/i.test(file.name) || file.type === 'text/csv');
+    } catch {
+      setSaid(`${file.name} could not be read. Try saving it again, then choose it.`);
+    }
   }
 
   usePastedFiles((files: File[]) => {
@@ -443,41 +402,66 @@ export default function QrMaker({ batch = false }: { batch?: boolean }) {
 
   async function saveAll() {
     if (rows.length === 0) return;
+    if (rows.length > MAX_BATCH) {
+      setSaid(
+        `That is ${rows.length.toLocaleString()} codes. One ZIP holds up to ${MAX_BATCH.toLocaleString()}; split the list and save it in parts.`,
+      );
+      return;
+    }
     setBusy(true);
+    stopBatch.current = false;
     const files = [];
     const failed: string[] = [];
+    let stopped = false;
     try {
       for (const [i, row] of rows.entries()) {
+        if (stopBatch.current) {
+          stopped = true;
+          break;
+        }
         setSaid(`Making code ${i + 1} of ${rows.length}…`);
-        let made;
+        // One row that fails is named and left out; it never ends the batch.
         try {
-          made = await drawn(row.text, pngSize);
-        } catch (cause) {
-          failed.push(
-            cause instanceof TooLongError
-              ? `${row.name} is too long for a code`
-              : `${row.name} could not be drawn`,
-          );
-          continue;
+          let made;
+          try {
+            made = await drawn(row.text, pngSize);
+          } catch (cause) {
+            failed.push(
+              cause instanceof TooLongError
+                ? `${row.name} is too long for a code`
+                : `${row.name} could not be drawn`,
+            );
+            continue;
+          }
+          // Each one is read back too, not only the first.
+          const read = await decodeCanvas(made.canvas, 4000);
+          if (read !== row.text) {
+            failed.push(`${row.name} did not scan when checked`);
+            continue;
+          }
+          files.push({
+            blob: await canvasToPng(made.canvas),
+            filename: `${row.name}.png`,
+          });
+          files.push({
+            blob: new Blob([toSvg(made.shaped, style, 1024, logo?.url)], {
+              type: 'image/svg+xml',
+            }),
+            filename: `${row.name}.svg`,
+          });
+        } catch {
+          failed.push(`${row.name} could not be made`);
         }
-        // Each one is read back too, not only the first.
-        const read = await decodeCanvas(made.canvas, 4000);
-        if (read !== row.text) {
-          failed.push(`${row.name} did not scan when checked`);
-          continue;
-        }
-        files.push({ blob: await canvasToPng(made.canvas), filename: `${row.name}.png` });
-        files.push({
-          blob: new Blob([toSvg(made.shaped, style, 1024, logo?.url)], {
-            type: 'image/svg+xml',
-          }),
-          filename: `${row.name}.svg`,
-        });
       }
       if (files.length > 0) downloadBlob(await zipFiles(files), `${stem}.zip`);
+      const made = files.length / 2;
       setSaid(
-        `${plural(files.length / 2, 'code')} saved as PNG and SVG in one ZIP.${failed.length ? ` Left out: ${failed.join('; ')}.` : ''}`,
+        made === 0
+          ? `No codes were saved.${failed.length ? ` ${failed.join('; ')}.` : ''}`
+          : `${plural(made, 'code')} saved as PNG and SVG in one ZIP.${stopped ? ' Stopped before the end of the list.' : ''}${failed.length ? ` Left out: ${failed.join('; ')}.` : ''}`,
       );
+    } catch {
+      setSaid('Recast could not put the codes in a ZIP. Try again, or a shorter list.');
     } finally {
       setBusy(false);
     }
@@ -550,7 +534,10 @@ export default function QrMaker({ batch = false }: { batch?: boolean }) {
                         'https://example.com/menu,menu\nhttps://example.com/wifi,wifi'
                       }
                       value={list}
-                      onChange={(event) => setList(event.target.value)}
+                      onChange={(event) => {
+                        setList(event.target.value);
+                        if (!event.target.value.trim()) setListIsCsv(false);
+                      }}
                     />
                   )}
                 </Field>
@@ -923,7 +910,19 @@ export default function QrMaker({ batch = false }: { batch?: boolean }) {
                 ? 'Making the codes…'
                 : `Save ${plural(rows.length, 'code')} as a ZIP`}
             </button>
-          ) : (
+          ) : null}
+          {batch && busy ? (
+            <button
+              type="button"
+              className={`${BUTTON} w-full`}
+              onClick={() => {
+                stopBatch.current = true;
+              }}
+            >
+              Stop
+            </button>
+          ) : null}
+          {!batch ? (
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
@@ -950,7 +949,7 @@ export default function QrMaker({ batch = false }: { batch?: boolean }) {
                 PDF
               </button>
             </div>
-          )}
+          ) : null}
           <p role="status" className={HINT}>
             {said}
           </p>

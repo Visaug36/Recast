@@ -130,6 +130,16 @@ export default function DocumentEditor() {
   const opener = useRef<HTMLInputElement>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [title, setTitle] = useState('Document');
+  // The draft is saved from a timer, which would see the title of the render
+  // that set it, not the one just chosen; the ref always holds the latest.
+  const titleNow = useRef('Document');
+  const rename = (next: string) => {
+    titleNow.current = next;
+    setTitle(next);
+  };
+  // A drag that starts inside the editor is the writer moving their own words,
+  // which the browser does well; only drops from elsewhere are cleaned.
+  const draggingInside = useRef(false);
   const [active, setActive] = useState<Record<Mark, boolean>>({
     bold: false,
     italic: false,
@@ -152,7 +162,7 @@ export default function DocumentEditor() {
       try {
         localStorage.setItem(
           DRAFT_KEY,
-          JSON.stringify({ title, html: blocksToHtml(blocks()) }),
+          JSON.stringify({ title: titleNow.current, html: blocksToHtml(blocks()) }),
         );
         setKept(true);
       } catch {
@@ -176,7 +186,7 @@ export default function DocumentEditor() {
       el.innerHTML = blocksToHtml(domToBlocks(inert(draft.html))) || '<p><br></p>';
       // Counted after the first paint, like any other edit.
       queueMicrotask(() => {
-        setTitle(draft.title);
+        rename(draft.title);
         setText(blocksToText(domToBlocks(el)));
       });
     } else {
@@ -311,7 +321,13 @@ export default function DocumentEditor() {
       setSaid('Open a Markdown, text or HTML file, or add a picture.');
       return;
     }
-    const source = await file.text();
+    let source: string;
+    try {
+      source = await file.text();
+    } catch {
+      setSaid(`${file.name} could not be read. Try saving it again, then open it.`);
+      return;
+    }
     const html = /\.html?$/i.test(file.name)
       ? source
       : /\.txt$/i.test(file.name)
@@ -326,7 +342,7 @@ export default function DocumentEditor() {
     const el = editor.current;
     if (!el) return;
     el.innerHTML = blocksToHtml(domToBlocks(inert(html))) || '<p><br></p>';
-    setTitle(file.name.replace(/\.[^.]+$/, ''));
+    rename(file.name.replace(/\.[^.]+$/, ''));
     setSaid(`Opened ${file.name}.`);
     refresh();
   }
@@ -334,9 +350,48 @@ export default function DocumentEditor() {
   useHandOff((files: File[]) => void openFile(files));
 
   function onPaste(event: React.ClipboardEvent<HTMLDivElement>) {
-    const data = event.clipboardData;
-    const files = Array.from(data.files ?? []).filter((f) => f.type.startsWith('image/'));
     event.preventDefault();
+    insertTransfer(event.clipboardData);
+  }
+
+  /**
+   * Text dragged in from another page arrives as its HTML, remote pictures and
+   * all, and the browser would insert it as it is and fetch them. It goes
+   * through the same cleaning as a paste, at the point where it was dropped.
+   */
+  function onDrop(event: React.DragEvent<HTMLDivElement>) {
+    if (draggingInside.current) return;
+    const data = event.dataTransfer;
+    const hasFiles = Array.from(data.files).length > 0;
+    if (!hasFiles && !data.getData('text/html') && !data.getData('text/plain')) return;
+    event.preventDefault();
+    if (!hasFiles) caretAt(event.clientX, event.clientY);
+    insertTransfer(data);
+  }
+
+  function caretAt(x: number, y: number) {
+    const doc = document as Document & {
+      caretPositionFromPoint?: (
+        x: number,
+        y: number,
+      ) => { offsetNode: Node; offset: number } | null;
+      caretRangeFromPoint?: (x: number, y: number) => Range | null;
+    };
+    let range: Range | null = null;
+    const position = doc.caretPositionFromPoint?.(x, y);
+    if (position) {
+      range = document.createRange();
+      range.setStart(position.offsetNode, position.offset);
+    } else range = doc.caretRangeFromPoint?.(x, y) ?? null;
+    if (!range || !editor.current?.contains(range.startContainer)) return;
+    range.collapse(true);
+    const selection = document.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  }
+
+  function insertTransfer(data: DataTransfer) {
+    const files = Array.from(data.files ?? []).filter((f) => f.type.startsWith('image/'));
     if (files.length > 0) {
       void addPictures(files);
       return;
@@ -440,6 +495,10 @@ export default function DocumentEditor() {
       downloadBlob(file.blob, file.filename);
       const warning = out.result.warnings?.[0]?.message;
       setSaid(warning ?? `${file.filename} is saved.`);
+    } catch {
+      setSaid(
+        'The document could not be saved. Try again, or save it in another format.',
+      );
     } finally {
       setBusy(null);
     }
@@ -497,7 +556,10 @@ export default function DocumentEditor() {
               {...props}
               className={INPUT}
               value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) => {
+                rename(event.target.value);
+                refresh();
+              }}
               onBlur={refresh}
             />
           )}
@@ -615,12 +677,13 @@ export default function DocumentEditor() {
         className={`${EDITOR_CLASS} mt-2`}
         onInput={refresh}
         onPaste={onPaste}
-        onDrop={(event) => {
-          const files = Array.from(event.dataTransfer.files);
-          if (files.length === 0) return;
-          event.preventDefault();
-          void addPictures(files);
+        onDragStart={() => {
+          draggingInside.current = true;
         }}
+        onDragEnd={() => {
+          draggingInside.current = false;
+        }}
+        onDrop={onDrop}
       />
 
       <p className={`${HINT} mt-2`} data-testid="editor-counts">
@@ -677,9 +740,11 @@ export default function DocumentEditor() {
                 className={TOOL}
                 onClick={() => {
                   if (editor.current) editor.current.innerHTML = '<p><br></p>';
-                  setTitle('Document');
+                  rename('Document');
                   setClearing(false);
                   refresh();
+                  // The button that had focus is gone; the editor takes it.
+                  focusEditor();
                 }}
               >
                 Clear it

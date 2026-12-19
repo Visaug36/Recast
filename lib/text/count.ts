@@ -48,10 +48,13 @@ export function countWords(text: string, useSegmenter = true): number {
 
 export function countCharacters(text: string, useSegmenter = true): number {
   const seg = useSegmenter ? segmenter('grapheme') : null;
-  if (seg) {
-    return Array.from(seg.segment(text)).length;
-  }
-  return [...text].length;
+  // Counted in a loop, not by building an array of every character: a long
+  // text is counted on each keystroke.
+  let n = 0;
+  const parts: Iterable<unknown> = seg ? seg.segment(text) : text;
+  const it = parts[Symbol.iterator]();
+  while (!it.next().done) n++;
+  return n;
 }
 
 export function countSentences(text: string, useSegmenter = true): number {
@@ -66,7 +69,10 @@ export function countParagraphs(text: string): number {
   return text.split(/\n/).filter((line) => /[\p{L}\p{N}]/u.test(line)).length;
 }
 
-export function textStats(text: string, useSegmenter = true): TextStats {
+export function textStats(source: string, useSegmenter = true): TextStats {
+  // A Windows line end is one character, not two: CR LF is one grapheme, but
+  // would count as two spaces below.
+  const text = source.replace(/\r\n?/g, '\n');
   const words = countWords(text, useSegmenter);
   const characters = countCharacters(text, useSegmenter);
   const spaces = countCharacters(text.replace(/[^\s]/g, ''), false);
@@ -93,4 +99,69 @@ export function readableDuration(seconds: number): string {
   const h = Math.floor(roundMin / 60);
   const m = roundMin % 60;
   return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+const TEXT_BLOCKS = new Set([
+  'ADDRESS',
+  'ARTICLE',
+  'ASIDE',
+  'BLOCKQUOTE',
+  'BR',
+  'DD',
+  'DIV',
+  'DL',
+  'DT',
+  'FIGCAPTION',
+  'FIGURE',
+  'FOOTER',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+  'HEADER',
+  'HR',
+  'LI',
+  'MAIN',
+  'NAV',
+  'OL',
+  'P',
+  'PRE',
+  'SECTION',
+  'TABLE',
+  'TD',
+  'TH',
+  'TR',
+  'UL',
+]);
+
+/**
+ * The words of an HTML document, without its tags, scripts or styles, with a
+ * line between blocks. `innerText` would do this only for a page on screen;
+ * for a parsed file it is `textContent`, which runs `<p>One</p><p>Two</p>`
+ * into one word.
+ */
+export function htmlToText(doc: Document): string {
+  const out: string[] = [];
+  const walk = (node: Node) => {
+    if (node.nodeType === 3) {
+      out.push(node.textContent ?? '');
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    const tag = (node as Element).tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'TEMPLATE')
+      return;
+    const block = TEXT_BLOCKS.has(tag);
+    if (block) out.push('\n');
+    for (const child of Array.from(node.childNodes)) walk(child);
+    if (block) out.push('\n');
+    else if (tag === 'TD' || tag === 'TH') out.push('\t');
+  };
+  if (doc.body) walk(doc.body);
+  return out
+    .join('')
+    .replace(/[ \t]*\n[ \t\n]*/g, (m) => (m.split('\n').length > 2 ? '\n\n' : '\n'))
+    .trim();
 }

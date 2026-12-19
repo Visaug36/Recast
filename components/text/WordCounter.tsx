@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
 import FormatIcon from '@/components/FormatIcon';
 import { BUTTON, HINT, PANEL, TOOL } from '@/components/pdf/ui';
 import { useHandOff } from '@/lib/handoff';
 import { usePastedFiles } from '@/lib/paste';
 import { remember } from '@/lib/recent';
-import { readableDuration, textStats } from '@/lib/text/count';
+import { htmlToText, readableDuration, textStats } from '@/lib/text/count';
 import { TEXT_TOOLS, workspace } from '@/lib/workspaces';
 
 const accent = workspace('text')!.accent;
@@ -22,9 +22,7 @@ function isTextFile(file: File): boolean {
 
 /** The words of an HTML file, without its tags, scripts or styles. */
 function htmlText(source: string): string {
-  const doc = new DOMParser().parseFromString(source, 'text/html');
-  doc.querySelectorAll('script, style, noscript').forEach((el) => el.remove());
-  return doc.body?.innerText || doc.body?.textContent || '';
+  return htmlToText(new DOMParser().parseFromString(source, 'text/html'));
 }
 
 export default function WordCounter() {
@@ -33,7 +31,10 @@ export default function WordCounter() {
   const [text, setText] = useState('');
   const [said, setSaid] = useState('');
   const picker = useRef<HTMLInputElement>(null);
-  const stats = textStats(text);
+  // Counting a long text on every keystroke would make typing lag; the counts
+  // follow a moment behind instead.
+  const counted = useDeferredValue(text);
+  const stats = textStats(counted);
 
   async function open(files: File[]) {
     const file = files.find(isTextFile);
@@ -43,7 +44,13 @@ export default function WordCounter() {
       );
       return;
     }
-    const raw = await file.text();
+    let raw: string;
+    try {
+      raw = await file.text();
+    } catch {
+      setSaid(`${file.name} could not be read. Try saving it again, then open it.`);
+      return;
+    }
     setText(/\.html?$/i.test(file.name) ? htmlText(raw) : raw);
     setSaid(`Counting ${file.name}.`);
   }

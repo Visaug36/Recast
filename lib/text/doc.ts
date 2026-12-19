@@ -124,20 +124,39 @@ function marksOf(el: Element, marks: Marks): Marks {
   // Pasted text often says so in a style rather than a tag.
   const style = (el as HTMLElement).style;
   if (style) {
+    // A style can also take a mark away: Google Docs wraps every copy in
+    // <b style="font-weight:normal">, which is not bold at all.
     const weight = style.fontWeight;
-    if (weight === 'bold' || Number(weight) >= 600) next.bold = true;
-    if (style.fontStyle === 'italic') next.italic = true;
+    if (weight === 'bold' || weight === 'bolder' || Number(weight) >= 600)
+      next.bold = true;
+    else if (
+      weight === 'normal' ||
+      weight === 'lighter' ||
+      (weight && Number(weight) < 600)
+    )
+      next.bold = false;
+    if (style.fontStyle === 'italic' || style.fontStyle === 'oblique') next.italic = true;
+    else if (style.fontStyle === 'normal') next.italic = false;
     const line = style.textDecorationLine || style.textDecoration || '';
     if (line.includes('underline')) next.underline = true;
     if (line.includes('line-through')) next.strike = true;
+    if (line === 'none') {
+      next.underline = false;
+      next.strike = false;
+    }
   }
   return next;
 }
 
+/** A picture Recast holds itself, and nothing else: base64 is all that follows. */
+export const IMAGE_SRC = /^data:image\/(png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/;
+
 /** An image element as a block, if its picture is one Recast holds itself. */
 function imageBlock(el: Element): DocBlock | null {
   const src = el.getAttribute('src') ?? '';
-  if (!/^data:image\/(png|jpeg|gif);base64,/.test(src)) return null;
+  // The whole address is checked, not its start: the src is written back into
+  // HTML, and anything after a valid prefix would be markup of someone else's.
+  if (!IMAGE_SRC.test(src)) return null;
   const width = Number(el.getAttribute('data-width') || el.getAttribute('width')) || 0;
   const height = Number(el.getAttribute('data-height') || el.getAttribute('height')) || 0;
   if (!width || !height) return null;
@@ -175,12 +194,24 @@ function inline(
     return;
   }
   if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+  // Two paragraphs inside one quote, cell or list item stay two lines, not
+  // one run of words with the space between them gone.
+  if (isBlock(el) && runs.length > 0 && !runs[runs.length - 1]!.text.endsWith('\n'))
+    runs.push({ text: '\n', ...marks });
   const inner = marksOf(el, marks);
   for (const child of Array.from(el.childNodes)) inline(child, inner, runs, flush, push);
 }
 
-/** Runs from an element's content, pictures and nested blocks left out. */
-function runsOf(el: Element, skip?: (child: Element) => boolean): Run[] {
+/**
+ * Runs from an element's content, nested blocks left out. A picture inside a
+ * heading, quote, list item or cell cannot stay there in the model, so it is
+ * lifted out into `lifted` and placed after the block, never dropped.
+ */
+function runsOf(
+  el: Element,
+  lifted: DocBlock[],
+  skip?: (child: Element) => boolean,
+): Run[] {
   const runs: Run[] = [];
   for (const child of Array.from(el.childNodes)) {
     if (child.nodeType === 1 && skip?.(child as Element)) continue;
@@ -189,28 +220,33 @@ function runsOf(el: Element, skip?: (child: Element) => boolean): Run[] {
       {},
       runs,
       () => {},
-      () => {},
+      (block) => lifted.push(block),
     );
   }
   return tidy(runs);
 }
 
-function listItems(list: Element, depth: number, items: ListItem[]): void {
+function listItems(
+  list: Element,
+  depth: number,
+  items: ListItem[],
+  lifted: DocBlock[],
+): void {
   for (const li of Array.from(list.children)) {
     if (li.tagName === 'UL' || li.tagName === 'OL') {
-      listItems(li, Math.min(depth + 1, MAX_DEPTH), items);
+      listItems(li, Math.min(depth + 1, MAX_DEPTH), items, lifted);
       continue;
     }
     if (li.tagName !== 'LI') continue;
     const nested = (c: Element) => c.tagName === 'UL' || c.tagName === 'OL';
-    const runs = runsOf(li, nested);
+    const runs = runsOf(li, lifted, nested);
     if (runs.length > 0) items.push({ runs, depth });
     for (const child of Array.from(li.children))
-      if (nested(child)) listItems(child, Math.min(depth + 1, MAX_DEPTH), items);
+      if (nested(child)) listItems(child, Math.min(depth + 1, MAX_DEPTH), items, lifted);
   }
 }
 
-function tableRows(table: Element): Run[][][] {
+function tableRows(table: Element, lifted: DocBlock[]): Run[][][] {
   const rows: Run[][][] = [];
   const trs = table.tagName === 'TR' ? [table] : Array.from(table.querySelectorAll('tr'));
   for (const tr of trs) {
@@ -224,7 +260,7 @@ function tableRows(table: Element): Run[][][] {
     const cells = Array.from(tr.children).filter(
       (c) => c.tagName === 'TD' || c.tagName === 'TH',
     );
-    rows.push(cells.map((cell) => runsOf(cell)));
+    rows.push(cells.map((cell) => runsOf(cell, lifted)));
   }
   const width = Math.max(0, ...rows.map((r) => r.length));
   return rows
@@ -251,16 +287,17 @@ export function domToBlocks(root: Element): DocBlock[] {
     flushLoose();
     const el = node as Element;
     const tag = el.tagName;
+    const lifted: DocBlock[] = [];
     if (/^H[1-6]$/.test(tag)) {
-      const runs = runsOf(el);
+      const runs = runsOf(el, lifted);
       const level = Math.min(3, Number(tag[1])) as 1 | 2 | 3;
       if (runs.length > 0) blocks.push({ kind: 'heading', level, runs });
     } else if (tag === 'UL' || tag === 'OL') {
       const items: ListItem[] = [];
-      listItems(el, 0, items);
+      listItems(el, 0, items, lifted);
       if (items.length > 0) blocks.push({ kind: 'list', ordered: tag === 'OL', items });
     } else if (tag === 'BLOCKQUOTE') {
-      const runs = runsOf(el);
+      const runs = runsOf(el, lifted);
       if (runs.length > 0) blocks.push({ kind: 'quote', runs });
     } else if (
       tag === 'TABLE' ||
@@ -271,7 +308,7 @@ export function domToBlocks(root: Element): DocBlock[] {
     ) {
       // A table's parts found on their own, as a browser's edit can leave them,
       // are still read as a table.
-      const rows = tableRows(el);
+      const rows = tableRows(el, lifted);
       if (rows.length > 0) blocks.push({ kind: 'table', rows });
     } else if (tag === 'HR') {
       blocks.push({ kind: 'rule' });
@@ -292,6 +329,7 @@ export function domToBlocks(root: Element): DocBlock[] {
       for (const child of Array.from(el.childNodes)) inline(child, {}, runs, flush, push);
       flush();
     }
+    blocks.push(...lifted);
   };
 
   for (const child of Array.from(root.childNodes)) visit(child);
@@ -369,7 +407,7 @@ export function blocksToHtml(blocks: readonly DocBlock[]): string {
         break;
       case 'image':
         out.push(
-          `<p><img src="${block.src}" alt="${escapeHtml(block.alt)}" data-width="${block.width}" data-height="${block.height}"></p>`,
+          `<p><img src="${escapeHtml(block.src)}" alt="${escapeHtml(block.alt)}" data-width="${block.width}" data-height="${block.height}"></p>`,
         );
         break;
       case 'rule':
@@ -385,10 +423,32 @@ function escapeMd(text: string): string {
   return text.replace(/([\\`*_[\]#|<>~])/g, '\\$1');
 }
 
+/** A code span that holds any backticks: the fence is one longer than the longest run inside. */
+function codeSpan(text: string, inTable: boolean): string {
+  const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((m) => m.length));
+  const fence = '`'.repeat(longest + 1);
+  const body = inTable ? text.replace(/\|/g, '\\|') : text;
+  const pad = body.startsWith('`') || body.endsWith('`') ? ' ' : '';
+  return `${fence}${pad}${body}${pad}${fence}`;
+}
+
+/**
+ * A line that starts like a list item or a setext underline would become one;
+ * its marker is escaped so a paragraph stays a paragraph.
+ */
+export function escapeLineStarts(md: string): string {
+  return md.replace(
+    /(^|\n)([ \t]*)([-+]|\d{1,9}[.)])(?=[ \t]|$)/g,
+    (_, nl, sp, marker: string) =>
+      `${nl}${sp}${/^\d/.test(marker) ? marker.replace(/([.)])$/, '\\$1') : `\\${marker}`}`,
+  );
+}
+
 function runsMd(runs: readonly Run[], inTable = false): string {
+  let previous = '';
   return runs
     .map((r) => {
-      let text = r.code ? `\`${r.text.replace(/`/g, '\u02cb')}\`` : escapeMd(r.text);
+      let text = r.code ? codeSpan(r.text, inTable) : escapeMd(r.text);
       // A line break inside a paragraph; a table cell cannot hold one.
       text = text.replace(/\n/g, inTable ? ' ' : '  \n');
       // Marks wrap the words, never the spaces around them, or Markdown ignores them.
@@ -407,6 +467,11 @@ function runsMd(runs: readonly Run[], inTable = false): string {
         if (t) text = text.replace(t, `<u>${t}</u>`);
       }
       if (r.link) text = `[${text}](${r.link.replace(/\)/g, '%29')})`;
+      // Two neighbouring runs with different marks would run their markers
+      // together (**a*****b***), which no reader parses as meant. An invisible
+      // zero-width space between them keeps both sets of markers apart.
+      if (/[*~]$/.test(previous) && /^[*~]/.test(text)) text = `\u200b${text}`;
+      previous = text;
       return text;
     })
     .join('');
@@ -428,11 +493,15 @@ export function blocksToMarkdown(blocks: readonly DocBlock[]): MarkdownOut {
         parts.push(`${'#'.repeat(block.level)} ${runsMd(block.runs)}`);
         break;
       case 'paragraph':
-        parts.push(runsMd(block.runs));
+        parts.push(
+          block.runs.length === 1 && block.runs[0]!.code
+            ? runsMd(block.runs)
+            : escapeLineStarts(runsMd(block.runs)),
+        );
         break;
       case 'quote':
         parts.push(
-          runsMd(block.runs)
+          escapeLineStarts(runsMd(block.runs))
             .split('\n')
             .map((l) => `> ${l}`)
             .join('\n'),

@@ -175,7 +175,9 @@ export function encode(content: QrContent): string {
       return `SMSTO:${dialable(content.number)}:${content.message}`;
     case 'phone':
       need(content.number, 'the number');
-      return `tel:${dialable(content.number)}`;
+      // A # in a URI starts the fragment, so it is written as %23 or the
+      // phone dials a number that stops short of it.
+      return `tel:${dialable(content.number).replace(/#/g, '%23')}`;
     case 'location': {
       const lat = Number(content.lat.replace(',', '.'));
       const lng = Number(content.lng.replace(',', '.'));
@@ -192,13 +194,22 @@ export function encode(content: QrContent): string {
     case 'event': {
       need(content.title, 'a title');
       need(content.start, 'when it starts');
-      const start = icsTime(content.start, content.allDay);
+      // A start with no time is a date, whatever the switch says, and is
+      // labelled as one so a calendar does not read it as midnight.
+      const dateOnly = content.allDay || !content.start.includes('T');
+      if (content.end && content.end.slice(0, 16) < content.start.slice(0, 16))
+        throw new ContentError('The end is before the start. Change one of them.');
+      const start = icsTime(content.start, dateOnly);
+      // An all-day event's end is the day after its last day: "Dec 20 to Dec
+      // 22" ends on the 23rd, or a calendar shows one day too few.
       const end = content.end
-        ? icsTime(content.end, content.allDay)
-        : content.allDay
+        ? dateOnly
+          ? icsTime(nextDay(content.end), true)
+          : icsTime(content.end, false)
+        : dateOnly
           ? icsTime(nextDay(content.start), true)
           : '';
-      const value = content.allDay ? ';VALUE=DATE' : '';
+      const value = dateOnly ? ';VALUE=DATE' : '';
       const lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
@@ -222,7 +233,7 @@ export function encode(content: QrContent): string {
 
 /** What a scanned code says, as the fields the reader shows. */
 export type Scanned =
-  | { kind: 'link'; url: string; host: string; scheme: string }
+  | { kind: 'link'; url: string; host: string; scheme: string; disguised?: boolean }
   | { kind: 'text'; text: string }
   | { kind: 'wifi'; ssid: string; password: string; security: string; hidden: boolean }
   | { kind: 'contact'; name: string; fields: [string, string][] }
@@ -299,6 +310,35 @@ function readIcsTime(value: string): string {
   return m[4] ? `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}` : `${m[1]}-${m[2]}-${m[3]}`;
 }
 
+/** Percent-decoding that shows a stray % as it is instead of throwing. */
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/**
+ * A number a phone can be asked to dial: digits, spaces and the usual
+ * punctuation. A code with * or # is a service code (USSD), which some phones
+ * run the moment it is dialled, so it is shown but never offered as a link.
+ */
+export function isPlainNumber(number: string): boolean {
+  return /^\+?[\d\s().-]{3,}$/.test(number.trim());
+}
+
+/** A file name for a saved contact or event, from text the code holds. */
+export function savedName(name: string, fallback: string): string {
+  const clean = name
+    .replace(/[\\/:*?"<>|\u0000-\u001f\u202a-\u202e\u2066-\u2069]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60)
+    .trim();
+  return clean || fallback;
+}
+
 export function parse(raw: string): Scanned {
   const text = raw.trim();
   if (/^WIFI:/i.test(text)) {
@@ -345,7 +385,7 @@ export function parse(raw: string): Scanned {
     const params = new URLSearchParams(query);
     return {
       kind: 'email',
-      to: decodeURIComponent(address),
+      to: safeDecode(address),
       subject: params.get('subject') ?? '',
       body: params.get('body') ?? '',
     };
@@ -364,17 +404,24 @@ export function parse(raw: string): Scanned {
     }
     return { kind: 'sms', number: sms[1] ?? '', message };
   }
-  if (/^tel:/i.test(text)) return { kind: 'phone', number: text.slice(4) };
+  if (/^tel:/i.test(text)) return { kind: 'phone', number: safeDecode(text.slice(4)) };
   const geo = /^geo:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/i.exec(text);
-  if (geo) return { kind: 'location', lat: Number(geo[1]), lng: Number(geo[2]) };
+  if (geo && Math.abs(Number(geo[1])) <= 90 && Math.abs(Number(geo[2])) <= 180)
+    return { kind: 'location', lat: Number(geo[1]), lng: Number(geo[2]) };
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(text) && !/\s/.test(text)) {
     try {
       const url = new URL(text);
       return {
         kind: 'link',
-        url: text,
+        // The address as the browser reads it, not as written: invisible and
+        // right-to-left characters are percent-encoded, so what is shown is
+        // where the link goes.
+        url: url.href,
         host: url.host,
         scheme: url.protocol.replace(/:$/, ''),
+        // `https://bank.com@evil.example` goes to evil.example; the part before
+        // the @ is only there to fool a reader.
+        disguised: Boolean(url.username || url.password),
       };
     } catch {
       // Not a URL after all: shown as text.

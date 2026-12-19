@@ -276,8 +276,11 @@ export function layout(text: string, style: QrStyle): Layout {
   let clear: { r0: number; r1: number; c0: number; c1: number } | undefined;
   if (style.logo) {
     const share = Math.min(0.3, Math.max(0.1, style.logo.size));
-    const lw = size * share;
-    const lh = lw / Math.max(0.2, Math.min(5, style.logo.aspect));
+    // The logo fits inside a square of that share, whichever way it is long:
+    // a tall logo sized by its width alone would cover the corner patterns.
+    const aspect = Math.max(0.2, Math.min(5, style.logo.aspect));
+    const lw = size * share * Math.min(1, aspect);
+    const lh = size * share * Math.min(1, 1 / aspect);
     const lx = (size - lw) / 2;
     const ly = (size - lh) / 2;
     logo = { x: ox + lx, y: oy + ly, w: lw, h: lh };

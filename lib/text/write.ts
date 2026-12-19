@@ -218,6 +218,7 @@ export async function docToPdf(
   title: string,
 ): Promise<{ bytes: Uint8Array; warnings: Warning[] }> {
   const content: Record<string, unknown>[] = [];
+  let gifs = 0;
   for (const block of blocks) {
     switch (block.kind) {
       case 'heading':
@@ -263,7 +264,12 @@ export async function docToPdf(
       }
       case 'image': {
         // pdfmake draws PNG and JPEG; a GIF is drawn from its first frame by the editor.
-        if (block.src.startsWith('data:image/gif')) break;
+        // A GIF can still arrive from an opened or pasted HTML file; it is
+        // named rather than left out in silence.
+        if (block.src.startsWith('data:image/gif')) {
+          gifs++;
+          break;
+        }
         const size = fitted(block.width, block.height, PDF_MAX_WIDTH);
         content.push({
           image: block.src,
@@ -292,5 +298,19 @@ export async function docToPdf(
     }
   }
   if (content.length === 0) fail('The document is empty. Type something first.');
-  return renderPdf(pdfDocument(content, { info: { title } }));
+  const out = await renderPdf(pdfDocument(content, { info: { title } }));
+  if (gifs === 0) return out;
+  return {
+    ...out,
+    warnings: [
+      ...out.warnings,
+      {
+        severity: 'lost',
+        message:
+          gifs === 1
+            ? 'One GIF picture was left out: PDF output takes PNG and JPEG pictures.'
+            : `${gifs} GIF pictures were left out: PDF output takes PNG and JPEG pictures.`,
+      },
+    ],
+  };
 }
