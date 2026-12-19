@@ -68,8 +68,7 @@ dark) and white on the dark theme's `plum` (4.92:1).
 ### Workspace accents
 
 The ten `accent-*` values are each workspace's own colour. They mark a workspace
-and nothing else: its dot on the home page, its format line, the underline of
-its active tab. Purple is still the brand: main buttons, the converting row and
+and nothing else: its dot on the home page and its format line. Purple is still the brand: main buttons, the converting row and
 the focus ring never take an accent.
 
 ### Why `ink` is not called `body`

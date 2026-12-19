@@ -51,8 +51,7 @@ All text colours clear WCAG AA (4.5:1) on every surface in their theme.
 
 ### Workspace and format colours
 
-Unchanged from v3: each workspace keeps its accent for its dot, its format line
-and its tab underline, and each format keeps its own tile colour. They are how a
+Unchanged from v3: each workspace keeps its accent for its dot and its format line, and each format keeps its own tile colour. They are how a
 PDF is told from a Word file at a glance, so they are not restyled.
 
 ## 2. Type

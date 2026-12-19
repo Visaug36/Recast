@@ -92,9 +92,12 @@ export default function Home() {
       <main className="flex-1">
         {/* v4: a calm, tinted page. Purple is kept for the one thing that
             matters here, the button that opens the file chooser. */}
-        <section className="px-4 pt-8 pb-10 sm:px-10 sm:pt-14 sm:pb-14">
-          <div className="mx-auto grid max-w-6xl gap-9 lg:grid-cols-[1fr_520px] lg:items-center lg:gap-14">
-            <div className="min-w-0">
+        <section className="mx-auto max-w-6xl px-4 pt-8 pb-10 sm:px-10 sm:pt-14 sm:pb-14">
+          {/* On a phone the drop card comes straight after the promise, so the
+              one thing to do is on the first screen; on a laptop it sits at
+              right, beside the promise and the numbers. */}
+          <div className="grid gap-8 lg:grid-cols-[1fr_500px] lg:gap-x-14 lg:gap-y-0">
+            <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-end">
               <p className="inline-flex items-center gap-2 rounded-full bg-plum-wash px-3 py-1.5 font-mono text-[13px]/[1.3] text-plum-text">
                 <span aria-hidden="true" className="size-1.5 rounded-full bg-plum" />
                 Recast 4 · everything runs in this tab
@@ -108,29 +111,13 @@ export default function Home() {
                 Your browser reads and rewrites every file. Close the tab and nothing is
                 left on any server, because nothing was ever sent.
               </p>
-
-              <ul className="mt-7 flex flex-wrap gap-x-8 gap-y-3">
-                {[
-                  [String(counts.formats), 'formats'],
-                  [String(counts.pairs), 'pairs'],
-                  [String(allTools().length), 'tools'],
-                  ['0', 'uploads'],
-                ].map(([value, label]) => (
-                  <li key={label} className="flex items-baseline gap-2">
-                    <span className="font-mono text-[28px]/[1] font-semibold text-label">
-                      {value}
-                    </span>
-                    <span className="text-[14.5px] text-secondary">{label}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <OffOriginCount />
             </div>
 
-            <div className="rounded-card border border-separator bg-surface p-4 shadow-card sm:p-6">
-              <div className="mb-3 flex items-baseline justify-between gap-3">
-                <h2 className="text-[17px] font-bold text-label">Just convert</h2>
+            <div className="rounded-card border border-separator bg-surface p-4 shadow-card sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <h2 className="shrink-0 text-[17px] font-bold text-label">
+                  Just convert
+                </h2>
                 <span className="text-small text-secondary">
                   any file, any format it can become
                 </span>
@@ -206,6 +193,26 @@ export default function Home() {
                   ))}
                 </div>
               )}
+            </div>
+
+            <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start">
+              <ul className="flex flex-wrap gap-x-8 gap-y-3 lg:mt-7">
+                {[
+                  [String(counts.formats), 'formats'],
+                  [String(counts.pairs), 'pairs'],
+                  [String(allTools().length), 'tools'],
+                  ['0', 'uploads'],
+                ].map(([value, label]) => (
+                  <li key={label} className="flex items-baseline gap-2">
+                    <span className="font-mono text-[28px]/[1] font-semibold text-label">
+                      {value}
+                    </span>
+                    <span className="text-[14.5px] text-secondary">{label}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <OffOriginCount />
             </div>
           </div>
         </section>

@@ -36,8 +36,7 @@ counted are **Spline Sans Mono**. Both are self-hosted through `next/font`:
   squares. There is no purple hero field. Everything else is a neutral carrying
   a trace of the same hue.
 - **Each workspace has its own accent** (`accent-pdf`, `accent-word` and so on).
-  It marks that workspace only: its dot on the home page, its format line and
-  the underline of its active tab. An accent never fills a button and never
+  It marks that workspace only: its dot on the home page and its format line. An accent never fills a button and never
   carries the focus ring. Format tiles keep their own colours.
 - **Purple carrying text uses `plum-text`.** As a fill, border or focus ring,
   `plum` itself.

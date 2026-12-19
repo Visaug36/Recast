@@ -181,10 +181,10 @@ export default function WorkspaceScreen({ id }: { id: WorkspaceId }) {
                   }
                 }}
                 className={[
-                  'recast-motion flex-1 rounded-[10px] border-b-2 px-3 py-2 text-[15px] font-semibold',
+                  'recast-motion flex-1 rounded-[10px] px-3 py-2 text-[15px] font-semibold',
                   tab === t
-                    ? `${ws.accent.border} bg-surface text-label shadow-card`
-                    : 'border-transparent text-secondary hover:text-label',
+                    ? 'bg-surface text-label shadow-card ring-1 ring-control'
+                    : 'text-secondary hover:text-label',
                 ].join(' ')}
               >
                 {t === 'from' ? `From ${ws.name}` : `To ${ws.name}`}
