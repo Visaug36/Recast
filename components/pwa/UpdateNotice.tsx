@@ -16,7 +16,7 @@ export default function UpdateNotice() {
   return (
     <div
       role="status"
-      className="fixed inset-x-3 bottom-3 z-30 mx-auto flex max-w-md items-center gap-3 rounded-control border border-separator bg-surface px-4 py-3 shadow-lg sm:bottom-5"
+      className="fixed inset-x-3 bottom-3 z-30 mx-auto flex max-w-md items-center gap-3 rounded-card border border-separator bg-surface px-4 py-3 shadow-lg sm:bottom-5"
     >
       <p className="flex-1 text-[14.5px]/[20px] text-label">
         A new version of Recast is ready.

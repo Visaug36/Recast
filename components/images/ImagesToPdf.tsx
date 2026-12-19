@@ -3,7 +3,7 @@
 import PasteHint from '@/components/PasteHint';
 import { useEffect, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
-import FormatIcon from '@/components/FormatIcon';
+import ToolHeading from '@/components/ToolHeading';
 import JobWarnings from '@/components/JobWarnings';
 import CropStage from '@/components/images/CropStage';
 import PageStrip, { type StripPage } from '@/components/images/PageStrip';
@@ -332,15 +332,11 @@ export default function ImagesToPdf() {
         trail={[{ name: 'Images', href: '/w/images/' }, { name: IMAGES_TO_PDF.name }]}
       />
 
-      <div className="mt-4 flex items-center gap-3">
-        <FormatIcon format="img" size={36} />
-        <div>
-          <h1 className="text-title text-label">Images to PDF</h1>
-          <p className={`font-mono text-[13px] ${accent.text}`}>
-            .jpg .png .webp .gif .avif .heic → .pdf
-          </p>
-        </div>
-      </div>
+      <ToolHeading id={'images-to-pdf'} fallback="img" title="Images to PDF">
+        <p className={`mt-0.5 font-mono text-[13px] ${accent.text}`}>
+          .jpg .png .webp .gif .avif .heic → .pdf
+        </p>
+      </ToolHeading>
 
       {notices.length > 0 ? (
         <ul role="status" className="mt-4 space-y-1">
@@ -356,8 +352,10 @@ export default function ImagesToPdf() {
         <section
           aria-label="Add photos"
           className={[
-            'recast-motion mt-6 flex flex-col items-center rounded-control border-2 border-dashed px-6 py-14 text-center',
-            dropping ? 'border-accent-images bg-fill' : 'border-control',
+            'recast-motion mt-6 flex flex-col items-center rounded-card border-[1.5px] border-dashed px-6 py-14 text-center',
+            dropping
+              ? 'border-accent-images bg-plum-track'
+              : 'border-plum-edge bg-plum-wash',
           ].join(' ')}
         >
           <p className="text-[19px] font-semibold text-label">Drop photos here</p>

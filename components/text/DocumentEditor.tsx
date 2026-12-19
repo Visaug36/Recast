@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
-import FormatIcon from '@/components/FormatIcon';
+import ToolHeading from '@/components/ToolHeading';
 import { BUTTON, Field, HINT, INPUT, Note, PANEL, TOOL } from '@/components/pdf/ui';
 import { downloadBlob } from '@/lib/files/download';
 import { useHandOff } from '@/lib/handoff';
@@ -17,9 +17,7 @@ import {
   fileStem,
   type DocBlock,
 } from '@/lib/text/doc';
-import { TEXT_TOOLS, workspace } from '@/lib/workspaces';
-
-const accent = workspace('text')!.accent;
+import { TEXT_TOOLS } from '@/lib/workspaces';
 
 /** Where the draft is kept, on this device only, between visits. */
 const DRAFT_KEY = 'recast-document-draft';
@@ -511,13 +509,9 @@ export default function DocumentEditor() {
       <Breadcrumb
         trail={[{ name: 'Text and Markdown', href: '/w/text/' }, { name: tool.name }]}
       />
-      <div className="mt-4 flex items-center gap-3">
-        <FormatIcon format="docx" size={36} />
-        <div>
-          <h1 className="text-title text-label">{tool.name}</h1>
-          <p className={`text-[14px] ${accent.text}`}>{tool.blurb}</p>
-        </div>
-      </div>
+      <ToolHeading id={tool.id} fallback="docx" title={tool.name}>
+        <p className={`mt-0.5 text-[14.5px] text-secondary`}>{tool.blurb}</p>
+      </ToolHeading>
 
       <input
         ref={picker}

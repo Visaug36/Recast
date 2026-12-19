@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
-import FormatIcon from '@/components/FormatIcon';
+import ToolHeading from '@/components/ToolHeading';
 import JobWarnings from '@/components/JobWarnings';
 import PageStrip, { type StripPage } from '@/components/images/PageStrip';
 import Segmented from '@/components/images/Segmented';
@@ -311,15 +311,11 @@ export default function Scanner() {
         trail={[{ name: 'Images', href: '/w/images/' }, { name: SCAN_TO_PDF.name }]}
       />
 
-      <div className="mt-4 flex items-center gap-3">
-        <FormatIcon format="img" size={36} />
-        <div>
-          <h1 className="text-title text-label">Scan to PDF</h1>
-          <p className={`font-mono text-[13px] ${accent.text}`}>
-            photo of a page → flat page → .pdf
-          </p>
-        </div>
-      </div>
+      <ToolHeading id={'scan-to-pdf'} fallback="img" title="Scan to PDF">
+        <p className={`mt-0.5 font-mono text-[13px] ${accent.text}`}>
+          photo of a page → flat page → .pdf
+        </p>
+      </ToolHeading>
 
       <div aria-live="polite">
         {reading > 0 ? (
@@ -342,8 +338,10 @@ export default function Scanner() {
         <section
           aria-label="Add pages"
           className={[
-            'recast-motion mt-6 grid gap-6 rounded-control border-2 border-dashed px-6 py-10 sm:grid-cols-[1fr_auto] sm:items-center sm:px-10',
-            dropping ? 'border-accent-images bg-fill' : 'border-control',
+            'recast-motion mt-6 grid gap-6 rounded-card border-[1.5px] border-dashed px-6 py-10 sm:grid-cols-[1fr_auto] sm:items-center sm:px-10',
+            dropping
+              ? 'border-accent-images bg-plum-track'
+              : 'border-plum-edge bg-plum-wash',
           ].join(' ')}
         >
           <div>

@@ -3,7 +3,7 @@
 import PasteHint from '@/components/PasteHint';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
-import FormatIcon from '@/components/FormatIcon';
+import ToolHeading from '@/components/ToolHeading';
 import JobWarnings from '@/components/JobWarnings';
 import CropStage from '@/components/images/CropStage';
 import Segmented from '@/components/images/Segmented';
@@ -49,7 +49,7 @@ import {
 } from '@/lib/images/types';
 import { editImage } from '@/lib/jobs/runner';
 import { remember } from '@/lib/recent';
-import { imageTool, workspace } from '@/lib/workspaces';
+import { imageTool } from '@/lib/workspaces';
 import { useHandOff } from '@/lib/handoff';
 import { usePastedFiles } from '@/lib/paste';
 
@@ -114,8 +114,6 @@ const LONG_SIDES = [0, 3840, 2048, 1600, 1280] as const;
 
 let itemCounter = 0;
 const nextId = () => `image-${itemCounter++}`;
-
-const accent = workspace('images')!.accent;
 
 let webpAnswer: boolean | undefined;
 
@@ -474,13 +472,9 @@ export default function ImageToolScreen({ slug }: { slug: ImageToolSlug }) {
       />
       <Breadcrumb trail={[{ name: 'Images', href: '/w/images/' }, { name: tool.name }]} />
 
-      <div className="mt-4 flex items-center gap-3">
-        <FormatIcon format="img" size={36} />
-        <div>
-          <h1 className="text-title text-label">{tool.name}</h1>
-          <p className={`text-[14px] ${accent.text}`}>{tool.blurb}</p>
-        </div>
-      </div>
+      <ToolHeading id={tool.id} fallback="img" title={tool.name}>
+        <p className={`mt-0.5 text-[14.5px] text-secondary`}>{tool.blurb}</p>
+      </ToolHeading>
 
       {notices.length > 0 ? (
         <ul role="status" className="mt-4 space-y-1">
@@ -496,8 +490,10 @@ export default function ImageToolScreen({ slug }: { slug: ImageToolSlug }) {
         <section
           aria-label="Add pictures"
           className={[
-            'recast-motion mt-6 flex flex-col items-center rounded-control border-2 border-dashed px-6 py-14 text-center',
-            dropping ? 'border-accent-images bg-fill' : 'border-control',
+            'recast-motion mt-6 flex flex-col items-center rounded-card border-[1.5px] border-dashed px-6 py-14 text-center',
+            dropping
+              ? 'border-accent-images bg-plum-track'
+              : 'border-plum-edge bg-plum-wash',
           ].join(' ')}
         >
           <p className="text-[19px] font-semibold text-label">Drop pictures here</p>

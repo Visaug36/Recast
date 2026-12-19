@@ -2,15 +2,13 @@
 
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
-import FormatIcon from '@/components/FormatIcon';
+import ToolHeading from '@/components/ToolHeading';
 import { BUTTON, HINT, PANEL, TOOL } from '@/components/pdf/ui';
 import { useHandOff } from '@/lib/handoff';
 import { usePastedFiles } from '@/lib/paste';
 import { remember } from '@/lib/recent';
 import { htmlToText, readableDuration, textStats } from '@/lib/text/count';
-import { TEXT_TOOLS, workspace } from '@/lib/workspaces';
-
-const accent = workspace('text')!.accent;
+import { TEXT_TOOLS } from '@/lib/workspaces';
 
 /** Text files the counter opens as they are; anything else is turned away. */
 function isTextFile(file: File): boolean {
@@ -74,13 +72,9 @@ export default function WordCounter() {
       <Breadcrumb
         trail={[{ name: 'Text and Markdown', href: '/w/text/' }, { name: tool.name }]}
       />
-      <div className="mt-4 flex items-center gap-3">
-        <FormatIcon format="txt" size={36} />
-        <div>
-          <h1 className="text-title text-label">{tool.name}</h1>
-          <p className={`text-[14px] ${accent.text}`}>{tool.blurb}</p>
-        </div>
-      </div>
+      <ToolHeading id={tool.id} fallback="txt" title={tool.name}>
+        <p className={`mt-0.5 text-[14.5px] text-secondary`}>{tool.blurb}</p>
+      </ToolHeading>
       <input
         ref={picker}
         type="file"

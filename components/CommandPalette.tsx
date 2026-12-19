@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import FormatIcon from '@/components/FormatIcon';
+import ToolIcon from '@/components/ToolIcon';
 import { paletteItems, search } from '@/lib/tools';
 
 interface CommandPaletteProps {
@@ -73,7 +73,7 @@ export default function CommandPalette({ onClose }: CommandPaletteProps) {
         role="dialog"
         aria-modal="true"
         aria-label="Find a tool"
-        className="w-full max-w-[560px] overflow-hidden rounded-control border border-separator bg-surface shadow-[0_24px_60px_-20px_rgb(0_0_0/0.45)]"
+        className="w-full max-w-[560px] overflow-hidden rounded-card border border-separator bg-surface shadow-[0_24px_60px_-20px_rgb(0_0_0/0.45)]"
       >
         <input
           ref={input}
@@ -112,11 +112,11 @@ export default function CommandPalette({ onClose }: CommandPaletteProps) {
               onMouseMove={() => setActive(index)}
               onClick={() => open(index)}
               className={[
-                'flex cursor-pointer items-center gap-3 px-5 py-2.5',
-                index === active ? 'bg-fill' : '',
+                'mx-2 flex cursor-pointer items-center gap-3 rounded-control px-3 py-2',
+                index === active ? 'bg-plum-wash' : '',
               ].join(' ')}
             >
-              <FormatIcon format={item.icon} size={22} />
+              <ToolIcon id={item.id} fallback={item.icon} size={28} />
               <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-label">
                 {item.name}
               </span>

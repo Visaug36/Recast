@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
-import FormatIcon from '@/components/FormatIcon';
+import ToolHeading from '@/components/ToolHeading';
 import PasteHint from '@/components/PasteHint';
 import Segmented from '@/components/images/Segmented';
 import {
@@ -38,9 +38,7 @@ import {
 } from '@/lib/media/plan';
 import { usePastedFiles } from '@/lib/paste';
 import { remember } from '@/lib/recent';
-import { mediaTool, workspace } from '@/lib/workspaces';
-
-const accent = workspace('media')!.accent;
+import { mediaTool } from '@/lib/workspaces';
 
 type Slug = 'convert' | 'audio' | 'trim' | 'compress' | 'gif';
 
@@ -314,13 +312,9 @@ export default function MediaToolScreen({ slug }: { slug: Slug }) {
       }}
     >
       <Breadcrumb trail={[{ name: 'Media', href: '/w/media/' }, { name: tool.name }]} />
-      <div className="mt-4 flex items-center gap-3">
-        <FormatIcon format="media" size={36} />
-        <div>
-          <h1 className="text-title text-label">{tool.name}</h1>
-          <p className={`text-[14px] ${accent.text}`}>{tool.blurb}</p>
-        </div>
-      </div>
+      <ToolHeading id={tool.id} fallback="media" title={tool.name}>
+        <p className={`mt-0.5 text-[14.5px] text-secondary`}>{tool.blurb}</p>
+      </ToolHeading>
 
       <input
         ref={picker}
@@ -353,8 +347,10 @@ export default function MediaToolScreen({ slug }: { slug: Slug }) {
         <section
           aria-label="Choose a file"
           className={[
-            'recast-motion mt-6 flex flex-col items-center rounded-control border-2 border-dashed px-6 py-10 text-center',
-            dropping ? 'border-accent-media bg-fill' : 'border-control',
+            'recast-motion mt-6 flex flex-col items-center rounded-card border-[1.5px] border-dashed px-6 py-10 text-center',
+            dropping
+              ? 'border-accent-media bg-plum-track'
+              : 'border-plum-edge bg-plum-wash',
           ].join(' ')}
         >
           <p className="text-[19px] font-semibold text-label">
