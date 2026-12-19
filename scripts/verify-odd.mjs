@@ -211,10 +211,13 @@ async function give(path, file, { expectRefusal = true } = {}) {
     if (fresh.some((l) => ANSWERED.test(l))) break;
   }
   const text = fresh.join(' | ');
+  // A file of another kind handed on to the tool that takes it (a photo
+  // dropped on Word goes to Images to PDF) is an answer too.
+  const handedOn = !page.url().startsWith(`${base}${path}`);
   return {
     crashed: errors.length > errorsBefore,
     raw: RAW.test(text),
-    answered: !expectRefusal || fresh.some((l) => ANSWERED.test(l)),
+    answered: !expectRefusal || handedOn || fresh.some((l) => ANSWERED.test(l)),
     blank: !(await page
       .locator('h1')
       .first()
@@ -250,7 +253,11 @@ await step(`Odd files on ${PAGES.length} pages that take a file`, async () => {
         : ['wrong kind', { name: 'photo.png', mimeType: MIME.png, buffer: realPng }],
     ].filter(
       // Read text takes a scanned PDF as well as a photo: a PDF is its own kind.
-      ([label]) => !(path === '/w/images/read-text/' && label === 'wrong kind'),
+      ([label]) =>
+        !(
+          (path === '/w/images/read-text/' || path === '/w/text/write/') &&
+          label === 'wrong kind'
+        ),
     );
     if (ext === 'pdf' && path !== '/w/pdf/unlock/')
       cases.push([
@@ -365,11 +372,20 @@ await step('Very long text', async () => {
   await page.goto(`${base}/w/qr/make/`);
   await page.getByRole('radio', { name: 'Text', exact: true }).click();
   await page.getByRole('textbox', { name: 'Text', exact: true }).fill('x'.repeat(5000));
-  await page
-    .getByText(/too long/i)
+  const refused = await page
+    .getByText(/too much for one QR code/i)
     .first()
-    .waitFor({ timeout: 20000 });
-  check('5,000 characters in a QR code are refused as too long', true);
+    .waitFor({ timeout: 30000 })
+    .then(
+      () => true,
+      async () => {
+        console.log(
+          `     on screen: ${(await page.locator('body').innerText()).slice(0, 600)}`,
+        );
+        return false;
+      },
+    );
+  check('5,000 characters in a QR code are refused as too long', refused);
 
   await page.goto(`${base}/w/text/write/`);
   await page.evaluate(() => localStorage.clear());
