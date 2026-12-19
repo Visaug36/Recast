@@ -47,6 +47,9 @@ export interface Precache {
 export function groupOf(path: string): Group | null {
   const p = path.replace(/^\/+/, '');
   if (p === 'sw.js' || p === '.nojekyll' || p.endsWith('.map')) return null;
+  // The design boards are published beside the app for review, not part of
+  // it: half a megabyte of embedded fonts nobody using Recast needs offline.
+  if (p.startsWith('design/')) return null;
   if (p.startsWith('recast-worker/ocr/')) return 'ocr';
   if (p.startsWith('recast-worker/')) return 'engine';
   if (p.startsWith('fonts/')) return 'cjk';

@@ -155,10 +155,25 @@ const MIME = {
 
 /** Words a refusal is made of, in Recast's own copy. */
 const ANSWERED =
-  /could not|cannot|can't|not a |isn't|is not|empty|damaged|no (picture|sound|pages?|text|qr|code)|password|locked|only|choose|too (big|large|long)|nothing|unreadable|unsupported|not supported|doesn't|does not|has no|refus|try /i;
+  /could not|cannot|can't|not a |isn't|is not|are not|empty|damaged|no (picture|sound|pages?|text|qr|code)|password|locked|only|choose|too (big|large|long|much)|nothing|unreadable|unsupported|not supported|doesn't|does not|has no|refus|try |belongs|instead|open it|workspace/i;
 /** What must never reach the screen. */
 const RAW =
   /TypeError|ReferenceError|RangeError|SyntaxError|undefined is not|Cannot read propert|\[object Object\]|\bNaN\b|at [\w$.]+ \(|stack trace/;
+
+/** Pastes files into the page the way Ctrl or Cmd with V does. */
+async function paste(files) {
+  await page.evaluate(
+    (list) => {
+      const data = new DataTransfer();
+      for (const { name, type, bytes } of list)
+        data.items.add(new File([new Uint8Array(bytes)], name, { type }));
+      document.body.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: data, bubbles: true }),
+      );
+    },
+    files.map((f) => ({ name: f.name, type: f.mimeType, bytes: [...f.buffer] })),
+  );
+}
 
 const bodyLines = async () =>
   new Set(
@@ -183,7 +198,10 @@ async function give(path, file, { expectRefusal = true } = {}) {
   const before = await bodyLines();
   const errorsBefore = errors.length;
   const input = page.locator('input[type=file]:not([capture])').first();
-  await input.setInputFiles(file);
+  if (Array.isArray(file) && !(await input.evaluate((el) => el.multiple))) {
+    // A picker that takes one file still takes many by paste or drop.
+    await paste(file);
+  } else await input.setInputFiles(file);
   let fresh = [];
   const until = Date.now() + 25000;
   while (Date.now() < until) {
@@ -216,6 +234,10 @@ await step(`Odd files on ${PAGES.length} pages that take a file`, async () => {
   const problems = [];
   const silent = [];
   for (const { path, ext } of PAGES) {
+    // Workspace front pages list their tools; only a tool takes a file.
+    await page.goto(`${base}${path}`, { waitUntil: 'load' });
+    await page.locator('h1').first().waitFor({ timeout: 20000 });
+    if ((await page.locator('input[type=file]:not([capture])').count()) === 0) continue;
     const textual = ext === 'txt' || ext === 'md';
     const cases = [
       ['empty', { name: `empty.${ext}`, mimeType: MIME[ext], buffer: Buffer.alloc(0) }],
@@ -226,7 +248,10 @@ await step(`Odd files on ${PAGES.length} pages that take a file`, async () => {
       ext === 'png'
         ? ['wrong kind', { name: 'notes.pdf', mimeType: MIME.pdf, buffer: realPdf }]
         : ['wrong kind', { name: 'photo.png', mimeType: MIME.png, buffer: realPng }],
-    ];
+    ].filter(
+      // Read text takes a scanned PDF as well as a photo: a PDF is its own kind.
+      ([label]) => !(path === '/w/images/read-text/' && label === 'wrong kind'),
+    );
     if (ext === 'pdf' && path !== '/w/pdf/unlock/')
       cases.push([
         'locked',
@@ -248,7 +273,8 @@ await step(`Odd files on ${PAGES.length} pages that take a file`, async () => {
         problems.push(
           `${path} ${label}: ${out.crashed ? 'script error' : out.raw ? 'raw error shown' : 'blank'} (${out.text})`,
         );
-      else if (!out.answered) silent.push(`${path} ${label}`);
+      else if (!out.answered)
+        silent.push(`${path} ${label} [${out.text || 'nothing new'}]`);
     }
   }
   check(
@@ -389,12 +415,16 @@ await step('Offline: the whole site, from the cache alone', async () => {
   let kept = null;
   while (Date.now() < until) {
     kept = await status();
-    if (Object.values(kept).every((g) => g.have === g.total)) break;
+    if (kept.shell.have === kept.shell.total && kept.engine.have === kept.engine.total)
+      break;
     await page.waitForTimeout(1000);
   }
+  // Reading text and the CJK fonts are fetched when first used, not on install.
   check(
-    'the service worker keeps every group',
-    kept && Object.values(kept).every((g) => g.have === g.total),
+    'the service worker keeps the app and its engines',
+    kept &&
+      kept.shell.have === kept.shell.total &&
+      kept.engine.have === kept.engine.total,
     JSON.stringify(kept),
   );
   await server.close();

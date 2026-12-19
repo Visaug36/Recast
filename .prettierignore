@@ -5,3 +5,4 @@ pnpm-lock.yaml
 public/recast-worker
 test/fixtures
 design/
+docs/design/*.html

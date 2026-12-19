@@ -66,7 +66,7 @@ const fits = (page) =>
 /** Opens a page and says whether it shows its heading. */
 async function load(page, path) {
   await page.goto(`${base}${path}`, { waitUntil: 'load', timeout: 60000 });
-  return page
+  const shown = await page
     .locator('h1')
     .first()
     .waitFor({ timeout: 20000 })
@@ -74,6 +74,11 @@ async function load(page, path) {
       () => true,
       () => false,
     );
+  // Next prefetches the pages linked from this one. Leaving before those
+  // reads finish makes WebKit report each cancelled fetch as an error, which
+  // is the test hurrying, not the site failing; a person reads the page first.
+  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+  return shown;
 }
 
 function watch(page, label) {
