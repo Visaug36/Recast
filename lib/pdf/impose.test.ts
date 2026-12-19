@@ -225,3 +225,49 @@ describe('print layouts, read back', () => {
     expect(angle(sheets, 'P2')).toBe(0);
   });
 });
+
+describe('print layouts keep annotations (v3 review)', () => {
+  it('draws a text box written by Annotate into a handout sheet', async () => {
+    const file = asFile(await makePdf(labels(2)), 'deck.pdf');
+    const annotated = await runPdfTool(
+      {
+        tool: 'annotate',
+        file,
+        flatten: false,
+        marks: [
+          {
+            kind: 'text',
+            page: 0,
+            color: '#c8332b',
+            size: 14,
+            box: { x: 0.1, y: 0.1, w: 0.6, h: 0.08 },
+            text: 'Inkedword',
+          },
+        ],
+      },
+      NO_PIXELS,
+    );
+    const marked = asFile(
+      new Uint8Array(await annotated.files[0]!.blob.arrayBuffer()),
+      'marked.pdf',
+    );
+    // Before: the word is in the annotation only, not the page's own text.
+    expect(
+      (await placed(new Uint8Array(await marked.arrayBuffer())))[0]!.words.map(
+        (w) => w.text,
+      ),
+    ).not.toContain('Inkedword');
+    const result = await runPdfTool(
+      {
+        tool: 'print',
+        file: marked,
+        layout: { kind: 'handouts', perPage: 2, lines: false, paper: 'a4' },
+      },
+      NO_PIXELS,
+    );
+    const sheets = await placed(
+      new Uint8Array(await result.files[0]!.blob.arrayBuffer()),
+    );
+    expect(sheets[0]!.words.map((w) => w.text).join(' ')).toContain('Inkedword');
+  });
+});

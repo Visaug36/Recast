@@ -9,7 +9,13 @@ import { downloadBlob } from '@/lib/files/download';
 import { useHandOff } from '@/lib/handoff';
 import { usePastedFiles } from '@/lib/paste';
 import { decodeCanvas, decodeFile } from '@/lib/qr/browser';
-import { isWebLink, parse, type Scanned } from '@/lib/qr/content';
+import {
+  isPlainNumber,
+  isWebLink,
+  parse,
+  savedName,
+  type Scanned,
+} from '@/lib/qr/content';
 import { remember } from '@/lib/recent';
 import { QR_TOOLS, workspace } from '@/lib/workspaces';
 
@@ -40,12 +46,26 @@ export default function QrReader() {
   const stream = useRef<MediaStream | null>(null);
   const picker = useRef<HTMLInputElement>(null);
 
+  // Each press of the camera button is one attempt. A camera that opens after
+  // the page was left, or after a picture was chosen instead, belongs to an
+  // attempt nobody is waiting for, and is shut at once rather than left on.
+  const attempt = useRef(0);
+  const mounted = useRef(true);
+
   function stop() {
+    attempt.current++;
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
     setCamera('off');
   }
-  useEffect(() => () => stream.current?.getTracks().forEach((t) => t.stop()), []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      stream.current?.getTracks().forEach((t) => t.stop());
+      stream.current = null;
+    };
+  }, []);
 
   function show(raw: string, from: string) {
     setFound({ raw, scanned: parse(raw), from });
@@ -73,8 +93,12 @@ export default function QrReader() {
           `No QR code was found in ${picture.name}. Try a sharper picture, with the whole code in it.`,
         );
       } else show(raw, picture.name);
-    } catch {
-      setSaid(`${picture.name} could not be opened as a picture.`);
+    } catch (error) {
+      setSaid(
+        error instanceof Error && error.message === 'too-big'
+          ? `${picture.name} is larger than 100 MB. Take a screenshot of the code and choose that instead.`
+          : `${picture.name} could not be opened as a picture.`,
+      );
     }
   }
 
@@ -91,12 +115,19 @@ export default function QrReader() {
       return;
     }
     setCamera('starting');
+    const mine = ++attempt.current;
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({
+      const opened = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
         audio: false,
       });
+      if (!mounted.current || mine !== attempt.current) {
+        opened.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      stream.current = opened;
     } catch {
+      if (!mounted.current || mine !== attempt.current) return;
       setCamera('off');
       setSaid(
         'The camera could not be opened. Allow it in the browser, or choose a picture of the code instead.',
@@ -303,6 +334,12 @@ function Result({ found }: { found: Found }) {
               what is sent.
             </Note>
           ) : null}
+          {scanned.disguised ? (
+            <Note>
+              This link hides where it goes: everything before the @ is a disguise, and it
+              really opens {scanned.host}. Be careful with it.
+            </Note>
+          ) : null}
           {/xn--/i.test(scanned.host) ? (
             <Note>
               The address uses letters from another alphabet. Check it is the site you
@@ -379,7 +416,7 @@ function Result({ found }: { found: Found }) {
               onClick={() =>
                 downloadBlob(
                   new Blob([raw], { type: 'text/vcard' }),
-                  `${scanned.name || 'contact'}.vcf`,
+                  `${savedName(scanned.name, 'contact')}.vcf`,
                 )
               }
             >
@@ -406,7 +443,7 @@ function Result({ found }: { found: Found }) {
                 : `BEGIN:VCALENDAR\r\nVERSION:2.0\r\n${raw}\r\nEND:VCALENDAR`;
               downloadBlob(
                 new Blob([ics], { type: 'text/calendar' }),
-                `${scanned.title || 'event'}.ics`,
+                `${savedName(scanned.title, 'event')}.ics`,
               );
             }}
           >
@@ -423,15 +460,24 @@ function Result({ found }: { found: Found }) {
             <Row label="Message" value={scanned.body} />
           </dl>
           <div className="flex flex-wrap gap-2">
-            <OpenLink
-              href={
-                raw.trim().toLowerCase().startsWith('mailto:')
-                  ? raw.trim()
-                  : `mailto:${scanned.to}`
-              }
-            >
-              Write the email
-            </OpenLink>
+            {/^[^\s@?&#]+@[^\s@?&#]+$/.test(scanned.to) ? (
+              <OpenLink
+                href={`mailto:${scanned.to}${
+                  scanned.subject || scanned.body
+                    ? `?${[
+                        scanned.subject
+                          ? `subject=${encodeURIComponent(scanned.subject)}`
+                          : '',
+                        scanned.body ? `body=${encodeURIComponent(scanned.body)}` : '',
+                      ]
+                        .filter(Boolean)
+                        .join('&')}`
+                    : ''
+                }`}
+              >
+                Write the email
+              </OpenLink>
+            ) : null}
             <CopyButton text={scanned.to} label="Copy the address" />
           </div>
         </>
@@ -444,11 +490,13 @@ function Result({ found }: { found: Found }) {
             <Row label="Message" value={scanned.message} />
           </dl>
           <div className="flex flex-wrap gap-2">
-            <OpenLink
-              href={`sms:${scanned.number}${scanned.message ? `?body=${encodeURIComponent(scanned.message)}` : ''}`}
-            >
-              Write the message
-            </OpenLink>
+            {isPlainNumber(scanned.number) ? (
+              <OpenLink
+                href={`sms:${scanned.number.replace(/[^\d+]/g, '')}${scanned.message ? `?body=${encodeURIComponent(scanned.message)}` : ''}`}
+              >
+                Write the message
+              </OpenLink>
+            ) : null}
             <CopyButton text={scanned.number} label="Copy the number" />
           </div>
         </>
@@ -459,8 +507,18 @@ function Result({ found }: { found: Found }) {
           <dl className="space-y-3">
             <Row label="Number" value={scanned.number} />
           </dl>
+          {!isPlainNumber(scanned.number) ? (
+            <Note>
+              This is a service code, not a plain phone number. Some phones run a code
+              like this as soon as it is dialled, so Recast does not offer to call it.
+            </Note>
+          ) : null}
           <div className="flex flex-wrap gap-2">
-            <OpenLink href={`tel:${scanned.number}`}>Call</OpenLink>
+            {isPlainNumber(scanned.number) ? (
+              <OpenLink href={`tel:${scanned.number.replace(/[^\d+]/g, '')}`}>
+                Call
+              </OpenLink>
+            ) : null}
             <CopyButton text={scanned.number} label="Copy the number" />
           </div>
         </>

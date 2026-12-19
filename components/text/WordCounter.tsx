@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
 import FormatIcon from '@/components/FormatIcon';
 import { BUTTON, HINT, PANEL, TOOL } from '@/components/pdf/ui';
 import { useHandOff } from '@/lib/handoff';
 import { usePastedFiles } from '@/lib/paste';
 import { remember } from '@/lib/recent';
-import { readableDuration, textStats } from '@/lib/text/count';
+import { htmlToText, readableDuration, textStats } from '@/lib/text/count';
 import { TEXT_TOOLS, workspace } from '@/lib/workspaces';
 
 const accent = workspace('text')!.accent;
@@ -22,9 +22,7 @@ function isTextFile(file: File): boolean {
 
 /** The words of an HTML file, without its tags, scripts or styles. */
 function htmlText(source: string): string {
-  const doc = new DOMParser().parseFromString(source, 'text/html');
-  doc.querySelectorAll('script, style, noscript').forEach((el) => el.remove());
-  return doc.body?.innerText || doc.body?.textContent || '';
+  return htmlToText(new DOMParser().parseFromString(source, 'text/html'));
 }
 
 export default function WordCounter() {
@@ -33,7 +31,11 @@ export default function WordCounter() {
   const [text, setText] = useState('');
   const [said, setSaid] = useState('');
   const picker = useRef<HTMLInputElement>(null);
-  const stats = textStats(text);
+  const box = useRef<HTMLTextAreaElement>(null);
+  // Counting a long text on every keystroke would make typing lag; the counts
+  // follow a moment behind instead.
+  const counted = useDeferredValue(text);
+  const stats = textStats(counted);
 
   async function open(files: File[]) {
     const file = files.find(isTextFile);
@@ -43,7 +45,13 @@ export default function WordCounter() {
       );
       return;
     }
-    const raw = await file.text();
+    let raw: string;
+    try {
+      raw = await file.text();
+    } catch {
+      setSaid(`${file.name} could not be read. Try saving it again, then open it.`);
+      return;
+    }
     setText(/\.html?$/i.test(file.name) ? htmlText(raw) : raw);
     setSaid(`Counting ${file.name}.`);
   }
@@ -96,6 +104,7 @@ export default function WordCounter() {
             Your text
           </label>
           <textarea
+            ref={box}
             id="count-text"
             value={text}
             onChange={(event) => {
@@ -116,7 +125,15 @@ export default function WordCounter() {
               Open a text file
             </button>
             {text ? (
-              <button type="button" className={TOOL} onClick={() => setText('')}>
+              <button
+                type="button"
+                className={TOOL}
+                onClick={() => {
+                  setText('');
+                  // The Clear button goes away; the text box takes the focus.
+                  box.current?.focus();
+                }}
+              >
                 Clear
               </button>
             ) : null}
@@ -126,7 +143,12 @@ export default function WordCounter() {
           </p>
         </div>
 
-        <section aria-label="Counts" className={`${PANEL} h-fit lg:sticky lg:top-6`}>
+        <section
+          aria-label="Counts"
+          aria-busy={counted !== text}
+          data-counting={counted !== text ? 'yes' : 'no'}
+          className={`${PANEL} h-fit lg:sticky lg:top-6`}
+        >
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-1">
             {rows.map(([label, value]) => (
               <div key={label}>

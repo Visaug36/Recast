@@ -11,6 +11,7 @@ import type { Warning } from '@/lib/registry/types';
 import { fail, note } from '@/lib/registry/shared';
 import { rotationOf } from './frame';
 import { bookletOrder } from './order';
+import { paintAnnotations } from './printable';
 import type { PrintLayout, PrintPaper } from './types';
 
 export { bookletOrder };
@@ -273,8 +274,17 @@ export async function impose(
   const count = src.getPageCount();
   if (count === 0) fail('This PDF has no pages to lay out.');
   const out = await Doc.create();
+  // Marks and filled fields are drawn into their pages first: an embedded page
+  // carries its content, not its annotations.
+  const { links } = paintAnnotations(src);
   const pages = await sources(src, out);
   const warnings: Warning[] = [];
+  if (links > 0)
+    warnings.push(
+      note(
+        'Links are not clickable in a print layout; the pages are drawn as they look.',
+      ),
+    );
 
   switch (layout.kind) {
     case 'handouts': {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
 import FormatIcon from '@/components/FormatIcon';
 import PasteHint from '@/components/PasteHint';
@@ -27,6 +27,7 @@ import {
   GIF_WIDTHS,
   PRESETS,
   clampRange,
+  rangeProblem,
   formatTime,
   isMediaFile,
   parseTime,
@@ -99,12 +100,19 @@ export default function MediaToolScreen({ slug }: { slug: Slug }) {
   const picker = useRef<HTMLInputElement>(null);
   const player = useRef<HTMLVideoElement & HTMLAudioElement>(null);
   const stopper = useRef<AbortController | null>(null);
+  const stopButton = useRef<HTMLButtonElement>(null);
+  // Each file chosen is one generation. A slow read of an earlier file that
+  // finishes after a later one was chosen is ignored, not shown as its details.
+  const generation = useRef(0);
+
+  // Leaving the page stops the work: it would otherwise go on decoding in the
+  // background, holding memory, with nobody to give the result to.
+  useEffect(() => () => stopper.current?.abort(), []);
 
   useEffect(() => {
     void ENGINE().then((engine) =>
-      // Sound-only work can run on Recast's own PCM and MP3 code, so only the
-      // video tools are turned away up front.
-      setSupported(NEEDS_PICTURE.includes(slug) ? engine.hasWebCodecs() : true),
+      // Each tool asks only for the part of WebCodecs it cannot do without.
+      setSupported(engine.canRun(slug)),
     );
   }, [slug]);
 
@@ -136,6 +144,8 @@ export default function MediaToolScreen({ slug }: { slug: Slug }) {
       return;
     }
     stopper.current?.abort();
+    const mine = ++generation.current;
+    const current = () => mine === generation.current;
     setFile(chosen);
     setInfo(null);
     setPreview(URL.createObjectURL(chosen));
@@ -143,6 +153,7 @@ export default function MediaToolScreen({ slug }: { slug: Slug }) {
     try {
       const engine = await ENGINE();
       const found = await engine.probe(chosen);
+      if (!current()) return;
       if (NEEDS_PICTURE.includes(slug) && !found.video) {
         setState({
           kind: 'failed',
@@ -172,6 +183,7 @@ export default function MediaToolScreen({ slug }: { slug: Slug }) {
       }
       setState({ kind: 'ready' });
     } catch (error) {
+      if (!current()) return;
       setState({
         kind: 'failed',
         message:
@@ -187,6 +199,10 @@ export default function MediaToolScreen({ slug }: { slug: Slug }) {
 
   function job(): MediaJob | string {
     const duration = info?.duration ?? 0;
+    if (slug !== 'convert' && slug !== 'compress') {
+      const problem = rangeProblem(start, end, duration);
+      if (problem) return problem;
+    }
     const range = clampRange(start, end, duration);
     const trimmed = range.start > 0.05 || range.end < duration - 0.05;
     switch (slug) {
@@ -227,7 +243,11 @@ export default function MediaToolScreen({ slug }: { slug: Slug }) {
     }
     const stop = new AbortController();
     stopper.current = stop;
+    const mine = generation.current;
     setState({ kind: 'running', progress: 0 });
+    // The run button is disabled while it works, which would drop keyboard
+    // focus to the page; Stop takes it instead.
+    requestAnimationFrame(() => stopButton.current?.focus());
     try {
       const engine = await ENGINE();
       const result = await engine.runMedia(file, made, {
@@ -241,7 +261,8 @@ export default function MediaToolScreen({ slug }: { slug: Slug }) {
       setState({ kind: 'done', result, url: URL.createObjectURL(result.blob) });
     } catch (error) {
       if (stop.signal.aborted) {
-        setState({ kind: 'ready' });
+        // A later file's own message is left as it is.
+        if (mine === generation.current) setState({ kind: 'ready' });
         return;
       }
       console.error('[recast] media tool failed', error);
@@ -523,6 +544,7 @@ export default function MediaToolScreen({ slug }: { slug: Slug }) {
             </button>
             {state.kind === 'running' ? (
               <button
+                ref={stopButton}
                 type="button"
                 className={BUTTON}
                 onClick={() => stopper.current?.abort()}
@@ -558,8 +580,10 @@ export default function MediaToolScreen({ slug }: { slug: Slug }) {
         data-state={state.kind}
         className={`${HINT} mt-4 min-h-5`}
       >
+        {/* The progress bar carries the number; the status says only that the
+            work began, so a screen reader is not read every percent. */}
         {state.kind === 'running'
-          ? `Working… ${Math.round(state.progress * 100)}%`
+          ? 'Working…'
           : state.kind === 'failed'
             ? state.message
             : state.kind === 'done'
@@ -641,6 +665,9 @@ function Range({
   const [startText, setStartText] = useState(formatTime(start));
   const [endText, setEndText] = useState(formatTime(end));
   const [said, setSaid] = useState('');
+  const rangeNote = useId();
+  const saidNote = useId();
+  const wrong = end <= start;
   const [shownStart, setShownStart] = useState(start);
   const [shownEnd, setShownEnd] = useState(end);
   // When the numbers change from outside (a new file, a button), the fields follow.
@@ -678,6 +705,8 @@ function Range({
                 {...props}
                 className={INPUT}
                 inputMode="decimal"
+                aria-invalid={wrong || undefined}
+                aria-describedby={`${rangeNote} ${saidNote}`}
                 value={startText}
                 onChange={(event) => setStartText(event.target.value)}
                 onBlur={(event) => commit('start', event.target.value)}
@@ -698,6 +727,8 @@ function Range({
                 {...props}
                 className={INPUT}
                 inputMode="decimal"
+                aria-invalid={wrong || undefined}
+                aria-describedby={`${rangeNote} ${saidNote}`}
                 value={endText}
                 onChange={(event) => setEndText(event.target.value)}
                 onBlur={(event) => commit('end', event.target.value)}
@@ -716,13 +747,15 @@ function Range({
         <button type="button" className={TOOL} onClick={playPart}>
           Play this part
         </button>
-        <p className={HINT}>
+        <p className={HINT} role="status" aria-live="polite" id={rangeNote}>
           {end <= start
             ? 'The end is before the start.'
             : `Keeps ${length(kept)} of ${length(duration)}.`}
         </p>
       </div>
-      {said ? <p className={HINT}>{said}</p> : null}
+      <p className={HINT} role="alert" id={saidNote}>
+        {said}
+      </p>
     </fieldset>
   );
 }

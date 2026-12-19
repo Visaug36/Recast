@@ -107,6 +107,10 @@ describe('groups', () => {
     expect(groupOf('fonts/NotoSansKR.ttf')).toBe('cjk');
   });
 
+  it('leaves the design boards out of the offline copy', () => {
+    expect(groupOf('design/v4-options.html')).toBeNull();
+  });
+
   it('leaves out the worker itself and what a host never serves', () => {
     expect(groupOf('sw.js')).toBeNull();
     expect(groupOf('.nojekyll')).toBeNull();

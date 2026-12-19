@@ -10,7 +10,7 @@ import {
   isRtl,
   type DocBlock,
 } from './doc';
-import { readableDuration, textStats } from './count';
+import { htmlToText, readableDuration, textStats } from './count';
 import { docToDocx, docToPdf } from './write';
 
 /** A 2 × 1 PNG, red then blue, as a data URL. */
@@ -228,5 +228,111 @@ describe('the document writers', () => {
   it('refuses an empty document', async () => {
     await expect(docToDocx([], 'Empty')).rejects.toThrow('The document is empty');
     await expect(docToPdf([], 'Empty')).rejects.toThrow('The document is empty');
+  });
+});
+
+describe('the v3 review fixes: the document model', () => {
+  it('keeps a picture whose address carries markup out, and escapes what it writes', () => {
+    const hostile = `<img src='${PNG}" onerror="alert(1)' width="2" height="1">`;
+    const blocks = domToBlocks(html(`<p>a</p>${hostile}`));
+    expect(blocks.some((b) => b.kind === 'image')).toBe(false);
+    const out = blocksToHtml([
+      { kind: 'image', src: `${PNG}" onerror="x`, width: 2, height: 1, alt: '' },
+    ]);
+    expect(out).not.toContain('" onerror');
+  });
+
+  it('does not make a Google Docs paste bold', () => {
+    const blocks = domToBlocks(
+      html(
+        '<b style="font-weight:normal" id="docs-internal-guid-1"><p><span style="font-weight:400">plain</span></p></b>',
+      ),
+    );
+    const runs = blocks.flatMap((b) => ('runs' in b ? b.runs : []));
+    expect(runs.map((r) => r.text).join('')).toBe('plain');
+    expect(runs.some((r) => r.bold)).toBe(false);
+  });
+
+  it('keeps paragraphs apart inside a quote and a table cell', () => {
+    const [quote] = domToBlocks(
+      html('<blockquote><p>first</p><p>second</p></blockquote>'),
+    );
+    expect(quote?.kind === 'quote' && quote.runs.map((r) => r.text).join('')).toBe(
+      'first\nsecond',
+    );
+    const [table] = domToBlocks(
+      html('<table><tr><td><p>one</p><p>two</p></td></tr></table>'),
+    );
+    expect(
+      table?.kind === 'table' && table.rows[0]![0]!.map((r) => r.text).join(''),
+    ).toBe('one\ntwo');
+  });
+
+  it('lifts a picture out of a list, heading, quote and cell rather than dropping it', () => {
+    const img = `<img src="${PNG}" width="2" height="1">`;
+    for (const markup of [
+      `<ul><li>x${img}</li></ul>`,
+      `<h2>x${img}</h2>`,
+      `<blockquote>x${img}</blockquote>`,
+      `<table><tr><td>x${img}</td></tr></table>`,
+    ]) {
+      const blocks = domToBlocks(html(markup));
+      expect(blocks.map((b) => b.kind)).toContain('image');
+    }
+  });
+
+  it('writes Markdown that reads back as written', () => {
+    const { markdown } = blocksToMarkdown([
+      {
+        kind: 'paragraph',
+        runs: [
+          { text: 'a', bold: true },
+          { text: 'b', bold: true, italic: true },
+        ],
+      },
+      { kind: 'paragraph', runs: [{ text: '- not a list' }] },
+      { kind: 'paragraph', runs: [{ text: '1. not a list either' }] },
+      { kind: 'table', rows: [[[{ text: 'a|b', code: true }]], [[{ text: 'x' }]]] },
+      { kind: 'paragraph', runs: [{ text: 'use `tick`', code: true }] },
+    ]);
+    expect(markdown).not.toContain('*****');
+    expect(markdown).toContain('\\- not a list');
+    expect(markdown).toContain('1\\. not a list either');
+    expect(markdown).toContain('`a\\|b`');
+    expect(markdown).toContain('`` use `tick` ``');
+  });
+
+  it('names a GIF the PDF leaves out', async () => {
+    const gif =
+      'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    const { warnings } = await docToPdf(
+      [
+        { kind: 'paragraph', runs: [{ text: 'hello' }] },
+        { kind: 'image', src: gif, width: 1, height: 1, alt: '' },
+      ],
+      'gif',
+    );
+    expect(warnings.some((w) => /GIF/.test(w.message))).toBe(true);
+  });
+});
+
+describe('the v3 review fixes: the word counter', () => {
+  it('counts a Windows line end as one character', () => {
+    const unix = textStats('one two\nthree');
+    const windows = textStats('one two\r\nthree');
+    expect(windows.characters).toBe(unix.characters);
+    expect(windows.charactersNoSpaces).toBe(unix.charactersNoSpaces);
+  });
+
+  it('keeps the words of an HTML file apart', () => {
+    const doc = new DOMParser().parseFromString(
+      '<p>One</p><p>Two</p><script>var x</script><ul><li>three</li><li>four</li></ul>',
+      'text/html',
+    );
+    const text = htmlToText(doc);
+    const stats = textStats(text);
+    expect(stats.words).toBe(4);
+    expect(stats.paragraphs).toBe(4);
+    expect(text).not.toContain('var');
   });
 });

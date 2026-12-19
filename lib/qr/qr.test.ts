@@ -1,6 +1,6 @@
 import jsQR from 'jsqr';
 import { describe, expect, it } from 'vitest';
-import { ContentError, encode, parse } from './content';
+import { ContentError, encode, isPlainNumber, parse, savedName } from './content';
 import { checkStyle, contrast, hex, rasterize, toSvg } from './render';
 import {
   type CornerDotStyle,
@@ -273,5 +273,70 @@ describe('every style offered scans', () => {
       }).problems,
     ).toHaveLength(1);
     expect(contrast(hex('#767676')!, hex('#ffffff')!)).toBeGreaterThan(4.5);
+  });
+});
+
+describe('the v3 review fixes', () => {
+  it('reads a malformed mailto without throwing', () => {
+    expect(parse('mailto:a%E0@b.com').kind).toBe('email');
+  });
+
+  it('says when a link hides where it goes, and shows the address as the browser reads it', () => {
+    const scanned = parse('https://bank.example@evil.example/\u202egpj.exe');
+    expect(scanned.kind).toBe('link');
+    if (scanned.kind !== 'link') return;
+    expect(scanned.host).toBe('evil.example');
+    expect(scanned.disguised).toBe(true);
+    expect(scanned.url).not.toContain('\u202e');
+  });
+
+  it('never offers to dial a service code', () => {
+    expect(isPlainNumber('+961 1 234 567')).toBe(true);
+    expect(isPlainNumber('*#06#')).toBe(false);
+    expect(isPlainNumber('123?body=x')).toBe(false);
+  });
+
+  it('turns away a place off the globe', () => {
+    expect(parse('geo:91,10').kind).toBe('text');
+    expect(parse('geo:45,10').kind).toBe('location');
+  });
+
+  it('makes safe file names from what a code holds', () => {
+    expect(savedName('../../etc/passwd', 'contact')).not.toMatch(/[/\\]/);
+    expect(savedName('   ', 'contact')).toBe('contact');
+  });
+
+  it('ends an all-day event the day after its last day, and refuses an end before the start', () => {
+    const base = {
+      kind: 'event' as const,
+      title: 'Trip',
+      location: '',
+      description: '',
+    };
+    const ics = encode({ ...base, start: '2026-12-20', end: '2026-12-22', allDay: true });
+    expect(ics).toContain('DTEND;VALUE=DATE:20261223');
+    const dateOnly = encode({ ...base, start: '2026-12-20', end: '', allDay: false });
+    expect(dateOnly).toContain('DTSTART;VALUE=DATE:20261220');
+    expect(() =>
+      encode({
+        ...base,
+        start: '2026-12-20T10:00',
+        end: '2026-12-19T10:00',
+        allDay: false,
+      }),
+    ).toThrow(/before the start/);
+  });
+
+  it('keeps the # of a phone code', () => {
+    expect(encode({ kind: 'phone', number: '*123#' })).toBe('tel:*123%23');
+  });
+
+  it('fits a tall logo inside its square', () => {
+    const shaped = layout('hello', {
+      ...DEFAULT_STYLE,
+      logo: { aspect: 0.2, size: 0.3 },
+    });
+    expect(shaped.logo!.h).toBeLessThanOrEqual(shaped.modules * 0.3 + 1e-9);
+    expect(shaped.logo!.y).toBeGreaterThan(0);
   });
 });

@@ -174,3 +174,54 @@ jobs:
           path: docs/screenshots/after/
           if-no-files-found: warn
           retention-days: 14
+
+  # Every page in Chromium, Firefox and WebKit at three window sizes and on a
+  # small cheap Android screen; odd and broken files on every tool; and every
+  # tool offline. A job of its own, so it runs beside the checks above.
+  everywhere:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+
+      - name: Build static export
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          pnpm build
+
+      - name: Every page in three engines, three sizes and a small phone
+        timeout-minutes: 45
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          pnpm verify:everywhere
+
+      - name: Odd files on every tool, and every tool offline
+        if: always()
+        timeout-minutes: 30
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          pnpm verify:odd
+
+      - name: The v4 options board
+        if: always()
+        timeout-minutes: 10
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          SCRATCH="$RUNNER_TEMP" DUMP_SHOTS=1 pnpm verify:design
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: design-board-shots
+          path: ${{ runner.temp }}/recast-design-shots
+          retention-days: 14

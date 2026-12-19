@@ -17,6 +17,7 @@ import { remember } from '@/lib/recent';
 import type { Progress } from '@/lib/registry/types';
 import { pdfTool, workspace } from '@/lib/workspaces';
 import { useHandOff } from '@/lib/handoff';
+import { mayDiscardMarks } from '@/lib/pdf/unsaved';
 import { usePastedFiles } from '@/lib/paste';
 
 /** What a tool's own panel gets from the screen around it. */
@@ -32,6 +33,8 @@ export interface PanelProps {
   setFiles: (files: File[]) => void;
   /** Opens the file picker again, to add files. */
   addMore: () => void;
+  /** True once the latest run has finished and its file is ready. */
+  done: boolean;
 }
 
 export type Panel = ComponentType<PanelProps>;
@@ -133,6 +136,14 @@ export default function PdfToolScreen({ slug }: { slug: string }) {
       if (await looksLikePdf(file)) accepted.push(file);
       else refused.push(`${file.name} is not a PDF, so this tool cannot open it.`);
     }
+    // Opening another PDF in the annotator would drop its unsaved marks.
+    if (
+      slug === 'annotate' &&
+      files.length > 0 &&
+      accepted.length > 0 &&
+      !mayDiscardMarks((m) => window.confirm(m))
+    )
+      return;
     const limit = intake === 'one' ? 1 : intake === 'two' ? 2 : Infinity;
     const next = intake === 'one' ? accepted.slice(0, 1) : [...files, ...accepted];
     if (next.length > limit) {
@@ -300,6 +311,8 @@ export default function PdfToolScreen({ slug }: { slug: string }) {
               className="recast-motion text-[14px] font-semibold text-plum-text underline-offset-4 hover:underline disabled:opacity-50"
               disabled={busy}
               onClick={() => {
+                if (slug === 'annotate' && !mayDiscardMarks((m) => window.confirm(m)))
+                  return;
                 setFiles([]);
                 setNotices([]);
               }}
@@ -319,6 +332,7 @@ export default function PdfToolScreen({ slug }: { slug: string }) {
                 outcome={outcome}
                 setFiles={setFiles}
                 addMore={() => picker.current?.click()}
+                done={status.state === 'done'}
               />
             )}
           />

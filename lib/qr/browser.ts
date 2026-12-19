@@ -67,18 +67,82 @@ export async function decodeCanvas(
   return null;
 }
 
+/** The largest picture file the reader opens; a QR code never needs more. */
+export const MAX_PICTURE_BYTES = 100 * 1024 * 1024;
+/** Pictures are decoded at most this many pixels a side; the reader scales down further. */
+const DECODE_SIDE = 2400;
+
+/** A picture's size without decoding it into a bitmap, or null when it cannot be read. */
+function naturalSize(file: Blob): Promise<{ width: number; height: number } | null> {
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  return new Promise<{ width: number; height: number } | null>((resolve) => {
+    image.onload = () =>
+      resolve({ width: image.naturalWidth, height: image.naturalHeight });
+    image.onerror = () => resolve(null);
+    image.src = url;
+  }).finally(() => URL.revokeObjectURL(url));
+}
+
+/**
+ * A picture as a bitmap no larger than DECODE_SIDE a side. A 100-megapixel
+ * photo, or a small file that says it is 30 000 pixels wide, decoded whole
+ * would be hundreds of megabytes; on a phone that ends the tab.
+ */
+async function pictureBitmap(file: Blob): Promise<ImageBitmap | HTMLCanvasElement> {
+  const size = await naturalSize(file);
+  const side = size ? Math.max(size.width, size.height) : 0;
+  try {
+    if (size && side > DECODE_SIDE) {
+      const scale = DECODE_SIDE / side;
+      return await createImageBitmap(file, {
+        resizeWidth: Math.max(1, Math.round(size.width * scale)),
+        resizeHeight: Math.max(1, Math.round(size.height * scale)),
+        resizeQuality: 'high',
+      });
+    }
+    return await createImageBitmap(file);
+  } catch {
+    // An SVG, which createImageBitmap turns away in some browsers, still draws
+    // through an image element.
+    if (!size) throw new Error('unreadable');
+    const scale = Math.min(1, DECODE_SIDE / side);
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error('unreadable'));
+        image.src = url;
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(size.width * scale));
+      canvas.height = Math.max(1, Math.round(size.height * scale));
+      canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+}
+
 /** Reads a code from a picture file: a photo, a saved code or a screenshot. */
 export async function decodeFile(file: Blob): Promise<string | null> {
-  let bitmap: ImageBitmap;
+  if (file.size > MAX_PICTURE_BYTES) throw new Error('too-big');
+  let picture: ImageBitmap | HTMLCanvasElement;
   try {
-    bitmap = await createImageBitmap(file);
+    picture = await pictureBitmap(file);
   } catch {
     throw new Error('unreadable');
   }
   try {
-    return await decodeCanvas(bitmap);
+    return await decodeCanvas(picture);
   } finally {
-    bitmap.close();
+    if ('close' in picture) picture.close();
+    else {
+      picture.width = 0;
+      picture.height = 0;
+    }
   }
 }
 
@@ -116,15 +180,16 @@ export async function pngToPdf(
 export async function logoFrom(
   file: Blob,
 ): Promise<{ url: string; aspect: number } | null> {
+  if (file.size > MAX_PICTURE_BYTES) return null;
   try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+    const picture = await pictureBitmap(file);
+    const scale = Math.min(1, 512 / Math.max(picture.width, picture.height));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const aspect = bitmap.width / bitmap.height;
-    bitmap.close();
+    canvas.width = Math.max(1, Math.round(picture.width * scale));
+    canvas.height = Math.max(1, Math.round(picture.height * scale));
+    canvas.getContext('2d')!.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    const aspect = picture.width / picture.height;
+    if ('close' in picture) picture.close();
     return { url: canvas.toDataURL('image/png'), aspect };
   } catch {
     return null;

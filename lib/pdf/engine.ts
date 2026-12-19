@@ -307,7 +307,10 @@ export async function runPdfTool(
     }
     case 'print': {
       const doc = await openPdf(request.file);
-      const { doc: out, warnings } = await impose(doc, request.layout);
+      const { doc: out, warnings: laid } = await impose(doc, request.layout);
+      // Bookmarks do not survive a layout; filled fields are drawn in, but can
+      // no longer be filled, which carryWarnings already says.
+      const warnings = [...carryWarnings([doc]), ...laid];
       const suffix =
         request.layout.kind === 'folded' ? 'folded-sheet' : request.layout.kind;
       return {

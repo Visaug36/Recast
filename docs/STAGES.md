@@ -11,6 +11,28 @@ would be two places to keep true, and the numbers below are the link.
 
 ---
 
+## v3 review · 19 Dec
+
+**Shipped.** A full review of everything v3 added, about forty fixes, each with
+a test, and two new browser checks: `verify:everywhere` (every page in
+Chromium, Firefox and WebKit at three window sizes, each tool's main job in
+Firefox and WebKit, and a small cheap Android screen upright and sideways)
+and `verify:odd` (empty, damaged, wrong and locked files on every tool, 60
+files at once, two million characters, and every tool offline). The v4
+design research and options board, in `docs/design/`.
+
+**Broke.** Bugs 31 to 35, all found by reading the code rather than by a
+failing check: a script hole in the document editor, print layouts dropping
+every annotation, Stop ignored in Media, Google Docs pastes in bold, and
+highlights crossing the gutter of two-column papers. The new checks' first
+run found no app bug in Firefox, WebKit, the small phone or offline; five of
+its checks were themselves wrong and were fixed.
+
+**Taught.** Fifteen green browser checks covered the happy paths well and the
+odd ones not at all; the reading found what the checks could not ask.
+
+---
+
 ## v3.5 — Word counter and documents · 19 Dec
 
 **Shipped.** Two tools in Text and Markdown. The word counter: words,

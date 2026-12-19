@@ -427,6 +427,7 @@ for (const phone of PHONES) {
     // with taps and saved as Word.
     await page.goto(`${base}/w/text/count/`, { waitUntil: 'networkidle' });
     await page.getByLabel('Your text').fill('One two three. Four five.');
+    await page.locator('[data-counting="no"]').waitFor({ timeout: 10000 });
     check(
       tag('the word counter counts on a phone'),
       (await page.getByTestId('count-words').innerText()) === '5',

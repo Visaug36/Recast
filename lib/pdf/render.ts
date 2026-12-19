@@ -75,6 +75,24 @@ function here(): string {
 /** Pixels are capped so a huge page at a high DPI cannot exhaust memory. */
 export const MAX_RENDER_PIXELS = 40_000_000;
 
+/**
+ * iPhones and iPads refuse a canvas over 16,777,216 pixels (4096 × 4096): it
+ * draws blank or throws. An A4 page at 600 DPI is about 35 million, so on
+ * those devices pages are drawn just under that.
+ */
+export const IOS_CANVAS_PIXELS = 16_700_000;
+
+export function renderPixelCap(
+  nav: { userAgent: string; maxTouchPoints?: number } | undefined = globalThis.navigator,
+): number {
+  if (!nav) return MAX_RENDER_PIXELS;
+  const ios =
+    /iPhone|iPad|iPod/.test(nav.userAgent) ||
+    // iPadOS says it is a Mac; a Mac with a touch screen is an iPad.
+    (/Macintosh/.test(nav.userAgent) && (nav.maxTouchPoints ?? 0) > 1);
+  return ios ? IOS_CANVAS_PIXELS : MAX_RENDER_PIXELS;
+}
+
 export interface Renderer {
   pageCount: number;
   /** Draws one page (0-based) at `scale` pixels per point. */
@@ -125,15 +143,23 @@ export async function openRenderer(bytes: Uint8Array, name: string): Promise<Ren
     },
     async text(index) {
       const page = await doc.getPage(index + 1);
-      const content = await page.getTextContent();
-      page.cleanup();
+      let content;
+      try {
+        content = await page.getTextContent();
+      } finally {
+        page.cleanup();
+      }
       return content.items.map((item) => ('str' in item ? item.str : '')).join(' ');
     },
     async words(index) {
       const page = await doc.getPage(index + 1);
       const viewport = page.getViewport({ scale: 1 });
-      const content = await page.getTextContent();
-      page.cleanup();
+      let content;
+      try {
+        content = await page.getTextContent();
+      } finally {
+        page.cleanup();
+      }
       const runs: TextRun[] = [];
       for (const item of content.items) {
         if (!('str' in item) || !item.str.trim()) continue;
@@ -155,9 +181,10 @@ export async function openRenderer(bytes: Uint8Array, name: string): Promise<Ren
       const page = await doc.getPage(index + 1);
       let viewport = page.getViewport({ scale });
       const pixels = viewport.width * viewport.height;
-      if (pixels > MAX_RENDER_PIXELS) {
+      const cap = renderPixelCap();
+      if (pixels > cap) {
         viewport = page.getViewport({
-          scale: scale * Math.sqrt(MAX_RENDER_PIXELS / pixels),
+          scale: scale * Math.sqrt(cap / pixels),
         });
       }
       const canvas = new OffscreenCanvas(
@@ -165,12 +192,16 @@ export async function openRenderer(bytes: Uint8Array, name: string): Promise<Ren
         Math.max(1, Math.floor(viewport.height)),
       );
       // A page with no background of its own is white on paper.
-      await page.render({
-        canvas: canvas as unknown as HTMLCanvasElement,
-        viewport,
-        background: '#ffffff',
-      } as Parameters<typeof page.render>[0]).promise;
-      page.cleanup();
+      try {
+        await page.render({
+          canvas: canvas as unknown as HTMLCanvasElement,
+          viewport,
+          background: '#ffffff',
+        } as Parameters<typeof page.render>[0]).promise;
+      } finally {
+        // A failed render still lets the page go.
+        page.cleanup();
+      }
       return canvas;
     },
     async close() {
