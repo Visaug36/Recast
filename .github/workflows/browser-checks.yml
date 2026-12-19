@@ -254,4 +254,4 @@ jobs:
         timeout-minutes: 10
         run: |
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
-          SCRATCH="$RUNNER_TEMP" DUMP_SHOTS=1 pnpm verify:look
+          SCRATCH="$RUNNER_TEMP" DUMP_SHOTS=1 DUMP_README=1 pnpm verify:look

@@ -19,6 +19,18 @@ const { check, finish } = checker();
 const shots = join(process.env.SCRATCH ?? tmpdir(), 'recast-look-shots');
 mkdirSync(shots, { recursive: true });
 
+/** The screens the README shows, taken at the size of the window. */
+const README = new Set([
+  'home-light-laptop',
+  'home-dark-laptop',
+  'home-light-phone',
+  'workspace-pdf-light-laptop',
+  'qr-make-dark-laptop',
+  'pdf-annotate-dark-phone',
+]);
+const readme = join(shots, 'readme');
+mkdirSync(readme, { recursive: true });
+
 const SCREENS = [
   ['home', '/'],
   ['workspace-pdf', '/w/pdf/'],
@@ -65,6 +77,8 @@ for (const scheme of ['light', 'dark']) {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       check(`${label}: fits the width`, overflow <= 1, `${overflow}px too wide`);
+      if (README.has(`${name}-${scheme}-${size}`))
+        await page.screenshot({ path: join(readme, `${name}-${scheme}-${size}.png`) });
       await page.screenshot({
         path: join(shots, `${name}-${scheme}-${size}.png`),
         fullPage: size === 'phone' || name === 'home',
@@ -101,6 +115,15 @@ if (process.env.DUMP_SHOTS) {
       console.log(`SHOT ${name} ${i / 4000} ${text.slice(i, i + 4000)}`);
   }
   await small.close();
+}
+
+// The README's screenshots, whole, for a maintainer to copy into docs/.
+if (process.env.DUMP_README) {
+  for (const name of readdirSync(readme).sort()) {
+    const text = readFileSync(join(readme, name)).toString('base64');
+    for (let i = 0; i < text.length; i += 4000)
+      console.log(`README ${name} ${i / 4000} ${text.slice(i, i + 4000)}`);
+  }
 }
 
 await browser.close();
