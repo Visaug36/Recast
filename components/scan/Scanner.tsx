@@ -86,11 +86,11 @@ const MARGIN_LABEL: Record<(typeof MARGINS)[number], string> = {
 const MARGIN_OPTIONS = MARGINS.map((m) => ({ value: m, label: MARGIN_LABEL[m] }));
 
 const BUTTON =
-  'recast-motion inline-flex h-11 items-center justify-center rounded-control border border-control bg-surface px-4 text-[15px] font-semibold text-label not-disabled:hover:border-plum not-disabled:hover:bg-plum-wash disabled:cursor-not-allowed disabled:opacity-50';
+  'recast-motion inline-flex h-11 items-center justify-center rounded-control border border-control px-4 text-[15px] font-semibold text-label hover:border-plum disabled:cursor-not-allowed disabled:opacity-50';
 const PRIMARY =
   'recast-motion inline-flex h-11 items-center justify-center rounded-control bg-plum px-5 text-[15px] font-semibold text-on-plum not-disabled:hover:bg-plum-deep disabled:cursor-not-allowed disabled:opacity-50';
 const TOOL =
-  'recast-motion inline-flex min-h-9 items-center justify-center rounded-control border border-control bg-surface px-3 text-[14px] font-medium text-label not-disabled:hover:border-plum not-disabled:hover:bg-plum-wash disabled:opacity-50';
+  'recast-motion inline-flex min-h-9 items-center justify-center rounded-control border border-control px-3 text-[14px] font-medium text-label hover:border-plum disabled:opacity-50';
 
 const accent = workspace('images')!.accent;
 
