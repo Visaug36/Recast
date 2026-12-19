@@ -11,6 +11,55 @@ would be two places to keep true, and the numbers below are the link.
 
 ---
 
+## v3.4 — Media · 19 Dec
+
+**Shipped.** A Media workspace with five tools: Convert a video (MP4, WebM,
+MOV, MKV), Video to sound (MP3, M4A, Opus, WAV, with an optional part),
+Trim video or audio with a preview, Make a video smaller (fit for WhatsApp,
+fit for email, just smaller, or under a size) and Video to GIF. Mediabunny on
+WebCodecs; LAME for MP3 as a separate file. `verify:media` records its own
+test video in the page and reads every download back.
+
+**Broke.** One bug, found by its test before it shipped: MP3s came out at
+32 kbps (bug 28).
+
+**Taught.** A media test does not need a media file: the browser can record
+one, and Node can write a WAV.
+
+---
+
+## v3.3 — QR Studio · 19 Dec
+
+**Shipped.** A QR Studio workspace: a maker for links, text, Wi-Fi, contact
+cards, email, SMS, phone numbers, places and events, with dot and corner
+shapes, colours, gradients, a logo and a frame with a caption, saved as PNG,
+SVG or PDF; a batch maker from a list into one ZIP; and a reader for the
+camera, a picture or a pasted screenshot that never opens anything by itself.
+
+**Broke.** Two corner styles that did not scan, caught by the test that
+decodes all 240 offered combinations (bug 27). They are not offered.
+
+**Taught.** A promise about every combination needs a test over every
+combination.
+
+---
+
+## v3.1 and v3.2 — Annotate a PDF, Print layouts · 19 Dec
+
+**Shipped.** Annotate a PDF: highlight, underline and strike out across words,
+a pen, text boxes, sticky notes and picture stamps, with undo, saved into the
+PDF as real annotations or locked into the pages. Print layouts: handouts with
+note lines, pages per sheet, booklets in saddle-stitch order, and the folded
+sheet (tarheyyi).
+
+**Broke.** On phones, a pen stroke could die before it began (bug 26), found
+by `verify:mobile` in CI.
+
+**Taught.** Run the phone check on every new drawing tool: a mouse never
+finds what a finger does.
+
+---
+
 ## Recast v3 — the plan · 19 Dec
 
 Five features, one stage each, on the `v3` branch and one pull request. Every

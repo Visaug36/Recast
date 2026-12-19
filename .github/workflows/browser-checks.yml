@@ -137,6 +137,14 @@ jobs:
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
           pnpm verify:qr
 
+      # Every Media tool on a video the browser records itself and a WAV tone:
+      # each download read back for its container, length, tracks and codecs.
+      - name: Media with the network watched
+        if: always()
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          pnpm verify:media
+
       # After-screenshots of the stage, light and dark, desktop and phone
       # width, for the pull request. Uploaded even when a check above failed,
       # because a picture of the failure is the fastest way to read it.

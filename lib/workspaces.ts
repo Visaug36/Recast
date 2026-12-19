@@ -293,6 +293,64 @@ export const QR_TOOLS: readonly Tool[] = [
   },
 ];
 
+/** The Media workspace: video and sound, on the browser's own codecs. */
+export const MEDIA_TOOLS: readonly Tool[] = [
+  {
+    id: 'media-convert',
+    name: 'Convert a video',
+    href: '/w/media/convert/',
+    icon: 'media',
+    blurb:
+      'MP4, WebM, MOV and MKV, one into another, copied without loss where it can be.',
+    keywords:
+      'video convert mp4 webm mov mkv m4v .mp4 .webm .mov .mkv quicktime matroska container change format',
+  },
+  {
+    id: 'media-audio',
+    name: 'Video to sound',
+    href: '/w/media/audio/',
+    icon: 'media',
+    blurb: 'The sound from a video or an audio file, as MP3, M4A, Opus or WAV.',
+    keywords:
+      'audio sound music mp3 m4a aac opus wav ogg flac extract audio from video convert audio .mp3 .m4a .wav song podcast',
+  },
+  {
+    id: 'media-trim',
+    name: 'Trim video or audio',
+    href: '/w/media/trim/',
+    icon: 'media',
+    blurb: 'Keep only the part you want, with a preview to find the start and the end.',
+    keywords: 'trim cut clip shorten start end video audio part section',
+  },
+  {
+    id: 'media-compress',
+    name: 'Make a video smaller',
+    href: '/w/media/compress/',
+    icon: 'media',
+    blurb: 'Fit for WhatsApp, fit for email, or under a size you choose.',
+    keywords:
+      'compress reduce shrink smaller size video whatsapp email mb megabytes send share',
+  },
+  {
+    id: 'media-gif',
+    name: 'Video to GIF',
+    href: '/w/media/gif/',
+    icon: 'media',
+    blurb: 'A few seconds of a video as an animated GIF that plays anywhere.',
+    keywords: 'gif animated animation video to gif clip meme loop',
+  },
+];
+
+/** A Media tool's slug: `trim` for `/w/media/trim/`. */
+export function mediaToolSlug(tool: Tool): string {
+  return tool.id.replace(/^media-/, '');
+}
+
+/** The Media tool at `/w/media/<slug>/`. */
+export function mediaTool(slug: string): Tool | undefined {
+  return MEDIA_TOOLS.find((tool) => mediaToolSlug(tool) === slug);
+}
+
 /**
  * The workspaces, in the order the home ledger shows them.
  *
@@ -328,6 +386,18 @@ export const WORKSPACES: readonly Workspace[] = [
     icon: 'qr',
     tools: QR_TOOLS,
     accent: { text: 'text-accent-qr', border: 'border-accent-qr', bg: 'bg-accent-qr' },
+  },
+  {
+    id: 'media',
+    name: 'Media',
+    formats: [],
+    icon: 'media',
+    tools: MEDIA_TOOLS,
+    accent: {
+      text: 'text-accent-media',
+      border: 'border-accent-media',
+      bg: 'bg-accent-media',
+    },
   },
   {
     id: 'word',

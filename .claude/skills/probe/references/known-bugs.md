@@ -606,6 +606,64 @@ not the size of what comes out.
 
 ---
 
+## Recast 3
+
+### 26. A finger's first touch ended the stroke on phones
+
+**Symptom** In Annotate a PDF, the phone check's pen stroke drew nothing and
+the page reported a script error, on both the iPhone and the Pixel.
+
+**Detected** By `verify:mobile` in CI, on its first run with the annotator.
+
+**Root cause** `setPointerCapture` throws for a pointer the browser is not
+tracking, and the stroke began after it. Real fingers are tracked; a pointer
+the browser lost track of, or a synthetic one, is not.
+
+**Fix** Capture is tried and its failure ignored; the stroke works without it.
+
+**Pinned by** `verify:mobile` → "a finger draws with the pen".
+
+**Shape to remember** A nice-to-have call placed before the essential one
+can take the essential one down with it.
+
+### 27. Two QR corner styles looked right and did not scan
+
+**Symptom** A square outer corner with a round centre, and dots with square
+centres, drew a clean code that jsQR could not find.
+
+**Detected** By the unit test that decodes every offered combination, before
+anything shipped.
+
+**Root cause** The finder pattern's ratio of dark to light, 1:1:3:1:1, is what
+readers look for. Some outer and inner shapes together moved it too far.
+
+**Fix** Each outer corner offers only the centres that keep the ratio, and
+alignment patterns are always drawn solid.
+
+**Pinned by** `qr.test.ts` → the 240 offered combinations, each decoded.
+
+**Shape to remember** "Every style scans" is a claim about a product of
+options, so the test has to walk the product, not a sample.
+
+### 28. MP3s came out at 32 kbps whatever was chosen
+
+**Symptom** An MP3 asked for at 128 kbps was written at 32.
+
+**Detected** By the unit test that reads every frame header of the MP3 back.
+
+**Root cause** `new Quality(128000)` is not a bitrate in Mediabunny 1.66; a
+bitrate is `new Quality({ bitrate })`. The number was read as something else
+and the encoder fell to its floor.
+
+**Fix** Every Quality is built from `{ bitrate }`.
+
+**Pinned by** `media.test.ts` → "writes an MP3 with LAME in its own worker".
+
+**Shape to remember** A constructor that accepts a bare number for several
+meanings will quietly pick one. Read the output, not the argument.
+
+---
+
 ## Two tests that passed for the wrong reason
 
 Worth recording separately, because a test that passes against broken code is

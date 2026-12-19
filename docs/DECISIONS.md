@@ -10,6 +10,56 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 
 ---
 
+## 2026-12-19 — Recast 3, Stage 4: Media
+
+### Media runs in the page, not in the conversion worker
+
+The codecs already run off the main thread: WebCodecs hands every frame to the
+browser's own encoder. What is left for JavaScript is reading and writing the
+container, which is light, and the GIF tool needs canvases and the trim tool a
+playing preview, both of which live in the page. So Mediabunny is loaded into
+the page, on demand, by the five Media tools only. The worker keeps its
+one-request-at-a-time queue for documents.
+
+### Copied where it can be, re-encoded only where it must be
+
+Converting a WebM to MKV, or an MP4 to MOV, moves the encoded video as it is:
+no quality is lost and it takes seconds. A codec the new container cannot
+hold is re-encoded with the first one this browser can write. A trim is
+copied only when its cut falls within a tenth of a second of a key frame;
+otherwise the cut part is re-encoded, so it starts where it was asked to.
+
+### The presets promise a size, and say so when they cannot keep it
+
+"Fit for WhatsApp" is H.264 in MP4, at most 720p, under 16 MB: the size
+WhatsApp sends as a video rather than a document. A browser without an H.264
+encoder is told so; Recast does not send a VP9 file that some phones will not
+play. "Fit for email" is under 19 MB, and "Under a size" takes any number of
+megabytes. The bitrate is worked out from the length, and if the encoder
+overshoots, the run is repeated once, scaled down. Past that, the page says
+the video is too long for that size and suggests trimming it.
+
+### MP3 is Recast's own glue around LAME's unchanged worker
+
+`lib/media/mp3.ts` is adapted from `@mediabunny/mp3-encoder`'s own code and
+keeps its MPL-2.0 header. The change: LAME is not inlined as a string, but
+fetched from `/recast-worker/lame/` as the package's own worker file, beside
+LAME's licence, and only when someone asks for an MP3. See the exception
+above.
+
+### GIFs are short and small on purpose
+
+Twenty seconds at most, 320, 480 or 640 pixels wide, 8, 12 or 15 frames a
+second, written by the GIF encoder from Stage E. Longer or larger GIFs run to
+tens of megabytes; a video file is the better format there.
+
+### Test media is made when the test runs
+
+The browser check records its video in the page with MediaRecorder (a moving
+picture and a tone), and the unit tests and the phone check make WAV tones in
+Node. No video file lives in the repo, and the test never depends on a codec
+the browser cannot write.
+
 ## 2026-12-19 — Recast 3: the plan
 
 Naram asked for v3 on 19 Dec and was away while it was built, so these choices

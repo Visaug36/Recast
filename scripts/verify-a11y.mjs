@@ -22,6 +22,7 @@ import { formPdf, letterPdf } from './pdf-scene.mjs';
 import { drawPage } from './ocr-scene.mjs';
 import { drawPhoto } from './scan-scene.mjs';
 import { checker, root, serve } from './static-server.mjs';
+import { wavFile } from './media-scene.mjs';
 
 const fixtures = join(root, 'test', 'fixtures');
 const { base, missing, close } = await serve(4178);
@@ -199,6 +200,31 @@ const SCREENS = [
   },
   { name: 'QR reader', path: '/w/qr/read/' },
   { name: 'QR Studio workspace', path: '/w/qr/' },
+  { name: 'Media workspace', path: '/w/media/' },
+  {
+    name: 'Video to sound, with a sound file',
+    path: '/w/media/audio/',
+    async setup(page) {
+      await page
+        .locator('input[type=file]')
+        .setInputFiles({ name: 'tone.wav', mimeType: 'audio/wav', buffer: wavFile(2) });
+      await page.getByRole('region', { name: 'Options' }).waitFor({ timeout: 60000 });
+    },
+  },
+  {
+    name: 'Trim, with a sound file and a result',
+    path: '/w/media/trim/',
+    async setup(page) {
+      await page
+        .locator('input[type=file]')
+        .setInputFiles({ name: 'tone.wav', mimeType: 'audio/wav', buffer: wavFile(2) });
+      await page.getByLabel('End', { exact: true }).fill('1');
+      await page.getByLabel('End', { exact: true }).press('Enter');
+      await page.getByRole('button', { name: 'Trim', exact: true }).click();
+      await page.getByTestId('media-result').waitFor({ timeout: 60000 });
+    },
+  },
+  { name: 'Make a video smaller', path: '/w/media/compress/' },
   {
     name: 'Compare, with differences',
     path: '/w/pdf/compare/',

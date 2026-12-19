@@ -35,10 +35,12 @@
     "verify:annotate": "node scripts/verify-annotate.mjs",
     "verify:print": "node scripts/verify-print.mjs",
     "verify:qr": "node scripts/verify-qr.mjs",
+    "verify:media": "node scripts/verify-media.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@e965/xlsx": "^0.20.3",
+    "@mediabunny/mp3-encoder": "^1.66.8",
     "@neslinesli93/qpdf-wasm": "0.3.1",
     "@tesseract.js-data/eng": "1.0.0",
     "docx": "^9.7.1",
@@ -46,6 +48,7 @@
     "jszip": "^3.10.2",
     "mammoth": "^1.12.3",
     "marked": "^18.0.13",
+    "mediabunny": "1.66.8",
     "next": "16.3.5",
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "^6.3.289",

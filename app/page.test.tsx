@@ -301,6 +301,7 @@ describe('nothing on the page leads nowhere', () => {
         '/w/ebooks/',
         '/w/opendocument/',
         '/w/qr/',
+        '/w/media/',
         'https://github.com/Visaug36/Recast',
         'https://github.com/Visaug36/Recast/blob/main/LICENSE',
         'https://github.com/Visaug36/Recast/issues',

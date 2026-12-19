@@ -23,6 +23,7 @@ import { PDFDocument } from 'pdf-lib';
 import { chromium } from 'playwright';
 import { checker, root, serve } from './static-server.mjs';
 import { drawPage, found } from './ocr-scene.mjs';
+import { readMedia, wavFile } from './media-scene.mjs';
 
 const PORT = 4190;
 const fixtures = join(root, 'test', 'fixtures');
@@ -522,6 +523,23 @@ try {
         () => true,
         () => false,
       ),
+  );
+
+  // v3: an MP3 made offline, so LAME's worker came from the install.
+  await page.goto(`${base}/w/media/audio/`);
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'tone.wav', mimeType: 'audio/wav', buffer: wavFile(2) });
+  const mp3 = await (async () => {
+    await page.getByRole('button', { name: 'Make the MP3', exact: true }).click();
+    await page.getByTestId('media-result').waitFor({ timeout: 90000 });
+    return save(page.getByRole('button', { name: 'Download tone.mp3' }));
+  })().catch(() => null);
+  const mp3Facts = mp3 ? await readMedia(mp3.bytes).catch(() => null) : null;
+  check(
+    'offline: making an MP3 from a sound file',
+    mp3Facts?.audio?.codec === 'mp3',
+    mp3Facts ? `${mp3Facts.duration.toFixed(2)} s` : 'nothing came out',
   );
 
   check('offline: the server was never reached', server.requests.length === before);

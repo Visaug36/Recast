@@ -24,6 +24,7 @@ import { SECRET, SECRET_BOX, bigPdf, letterPdf, pageTexts } from './pdf-scene.mj
 import { TRUE_CORNERS, drawPhoto } from './scan-scene.mjs';
 import { drawPage, found } from './ocr-scene.mjs';
 import { checker, root, serve, watchNetwork } from './static-server.mjs';
+import { readMedia, wavFile } from './media-scene.mjs';
 
 const fixtures = join(root, 'test', 'fixtures');
 const downloads = join(process.env.SCRATCH ?? '/tmp', 'recast-verify-mobile');
@@ -399,6 +400,28 @@ for (const phone of PHONES) {
     check(tag('the QR maker fits the screen'), await fits(page));
     await page.goto(`${base}/w/qr/read/`, { waitUntil: 'networkidle' });
     check(tag('the QR reader fits the screen'), await fits(page));
+
+    // 11. Media on a phone: a sound file into an MP3 with taps, read back.
+    // MP3 runs on Recast's own WASM, so it works where WebCodecs does not.
+    await page.goto(`${base}/w/media/audio/`, { waitUntil: 'networkidle' });
+    await page
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'tone.wav', mimeType: 'audio/wav', buffer: wavFile(2) });
+    await page.getByRole('button', { name: 'Make the MP3', exact: true }).tap();
+    await page.getByTestId('media-result').waitFor({ timeout: 120000 });
+    check(tag('the Media tool fits the screen with its result'), await fits(page));
+    const [sound] = await Promise.all([
+      page.waitForEvent('download', { timeout: 60000 }),
+      page.getByRole('button', { name: 'Download tone.mp3' }).tap(),
+    ]);
+    const soundPath = join(downloads, `${Date.now()}-${sound.suggestedFilename()}`);
+    await sound.saveAs(soundPath);
+    const soundFacts = await readMedia(readFileSync(soundPath));
+    check(
+      tag('a WAV becomes an MP3 of the same length'),
+      soundFacts.audio?.codec === 'mp3' && Math.abs(soundFacts.duration - 2) < 0.15,
+      `${soundFacts.audio?.codec}, ${soundFacts.duration.toFixed(2)} s`,
+    );
 
     // 7. iPhone only: a batch too big for an iOS tab is warned about first.
     if (phone.ios) {
