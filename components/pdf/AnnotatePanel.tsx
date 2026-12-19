@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -25,6 +26,8 @@ import {
 import { pdfWords } from '@/lib/jobs/runner';
 import type { Box, Mark, Point, Word } from '@/lib/pdf/types';
 import { readingOrder, selectWords } from '@/lib/pdf/words';
+import { moved } from '@/lib/pdf/marks';
+import { setUnsavedMarks } from '@/lib/pdf/unsaved';
 
 /** Pixels across for the page picture the marks are drawn on. */
 const PICTURE = 1400;
@@ -96,34 +99,6 @@ interface Placed {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const DOUBLE = /^(text|image)$/;
-
-/** Moves a mark by a step in fractions of the page. */
-function moved(mark: Mark, dx: number, dy: number): Mark {
-  const box = (b: Box): Box => ({
-    ...b,
-    x: clamp(b.x + dx, 0, 1 - b.w),
-    y: clamp(b.y + dy, 0, 1 - b.h),
-  });
-  switch (mark.kind) {
-    case 'text':
-    case 'image':
-      return { ...mark, box: box(mark.box) };
-    case 'note':
-      return {
-        ...mark,
-        at: { x: clamp(mark.at.x + dx, 0, 0.97), y: clamp(mark.at.y + dy, 0, 0.97) },
-      };
-    case 'ink':
-      return {
-        ...mark,
-        paths: mark.paths.map((path) =>
-          path.map((p) => ({ x: clamp(p.x + dx, 0, 1), y: clamp(p.y + dy, 0, 1) })),
-        ),
-      };
-    default:
-      return { ...mark, quads: mark.quads.map(box) };
-  }
-}
 
 /** The box a mark covers, for choosing it and outlining it. */
 function boundsOf(mark: Mark, page: { width: number; height: number }): Box {
@@ -274,7 +249,7 @@ type Gesture =
   | { kind: 'resize'; id: number; start: Placed[] }
   | { kind: 'tap'; at: Point };
 
-export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome }) => {
+export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome, done }) => {
   const file = files[0]!;
   const count = info.pages.length;
   const [page, setPage] = useState(0);
@@ -295,13 +270,14 @@ export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome }) => {
   const editor = useRef<HTMLTextAreaElement>(null);
   const imagePicker = useRef<HTMLInputElement>(null);
   const gesture = useRef<Gesture | null>(null);
+  const activePointer = useRef<number | null>(null);
   const typingFrom = useRef<Placed[] | null>(null);
   const [preview, setPreview] = useState<Gesture | null>(null);
 
   const size_ = info.pages[page] ?? { width: 595, height: 842, rotation: 0 };
   const W = size_.width;
   const H = size_.height;
-  const { urls } = usePageImages(file, PICTURE, [page]);
+  const { urls, error: drawError } = usePageImages(file, PICTURE, [page]);
   const src = urls[0];
 
   // The words of each page, read once when the page is first shown.
@@ -324,22 +300,47 @@ export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome }) => {
 
   // Pictures of image marks, kept as URLs while the tool is open.
   const made = useRef<string[]>([]);
+  const stampUrl = useRef<string | null>(null);
   useEffect(() => {
     const list = made.current;
     return () => {
       for (const url of list) URL.revokeObjectURL(url);
+      // The picture waiting to be placed is given back too.
+      if (stampUrl.current) URL.revokeObjectURL(stampUrl.current);
     };
   }, []);
-
-  // A tab with unsaved marks asks before it is closed.
   useEffect(() => {
-    if (marks.length === 0) return;
+    stampUrl.current = stamp?.url ?? null;
+  }, [stamp]);
+
+  // The marks as they were when last saved. A tab with marks added since asks
+  // before it is closed, and the screen asks before another PDF replaces them.
+  const [savedMarks, setSavedMarks] = useState<Placed[] | null>(null);
+  const [sentMarks, setSentMarks] = useState<Placed[] | null>(null);
+  const [wasDone, setWasDone] = useState(done);
+  if (done !== wasDone) {
+    setWasDone(done);
+    if (done) setSavedMarks(sentMarks);
+  }
+  const unsaved = marks.length > 0 && marks !== savedMarks;
+  // Counted once per change of marks, not on every pen move: a long PDF would
+  // otherwise be walked page by page for each point drawn.
+  const marksPerPage = useMemo(() => {
+    const counts: Record<number, number> = {};
+    for (const placed of marks)
+      counts[placed.mark.page] = (counts[placed.mark.page] ?? 0) + 1;
+    return counts;
+  }, [marks]);
+  useEffect(() => {
+    setUnsavedMarks(unsaved);
+    if (!unsaved) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [marks.length]);
+  }, [unsaved]);
+  useEffect(() => () => setUnsavedMarks(false), []);
 
   const add = useCallback(
     (mark: Mark, select = false) => {
@@ -414,9 +415,25 @@ export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome }) => {
     return { kind, page, color, quads: [box] };
   }
 
+  /** Puts a move or resize back where it began, as if it never happened. */
+  function cancelGesture() {
+    const g = gesture.current;
+    gesture.current = null;
+    activePointer.current = null;
+    setPreview(null);
+    if (g && (g.kind === 'move' || g.kind === 'resize')) live(() => g.start);
+  }
+
   function onPointerDown(event: ReactPointerEvent<SVGSVGElement>) {
     if (tool === 'scroll' || busy) return;
     if (event.button !== 0 && event.pointerType === 'mouse') return;
+    // One finger draws. A second one (a pinch, or a palm beside a stylus)
+    // ends the gesture rather than joining it, so no zigzag stroke is added.
+    if (gesture.current && activePointer.current !== event.pointerId) {
+      cancelGesture();
+      return;
+    }
+    activePointer.current = event.pointerId;
     const p = pointOf(event);
     // Capture keeps a stroke going past the page's edge. A pointer the browser
     // no longer tracks cannot be captured, and the stroke still works without.
@@ -448,7 +465,7 @@ export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome }) => {
 
   function onPointerMove(event: ReactPointerEvent<SVGSVGElement>) {
     const g = gesture.current;
-    if (!g) return;
+    if (!g || event.pointerId !== activePointer.current) return;
     const p = pointOf(event);
     if (g.kind === 'pen') {
       const last = g.points.at(-1)!;
@@ -473,11 +490,22 @@ export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome }) => {
           if (placed.id !== g.id) return placed;
           const mark = placed.mark;
           if (mark.kind !== 'text' && mark.kind !== 'image') return placed;
+          if (mark.kind === 'image') {
+            // The width is capped where the height would leave the page, so a
+            // picture keeps its shape at the bottom edge instead of stretching.
+            const ratio = mark.box.h / mark.box.w;
+            const w = clamp(
+              p.x - mark.box.x,
+              Math.max(0.03, 0.02 / ratio),
+              Math.min(1 - mark.box.x, (1 - mark.box.y) / ratio),
+            );
+            return {
+              ...placed,
+              mark: { ...mark, box: { ...mark.box, w, h: ratio * w } },
+            };
+          }
           const w = clamp(p.x - mark.box.x, 0.03, 1 - mark.box.x);
-          const h =
-            mark.kind === 'image'
-              ? clamp((mark.box.h / mark.box.w) * w, 0.02, 1 - mark.box.y)
-              : clamp(p.y - mark.box.y, 0.02, 1 - mark.box.y);
+          const h = clamp(p.y - mark.box.y, 0.02, 1 - mark.box.y);
           return { ...placed, mark: { ...mark, box: { ...mark.box, w, h } } };
         }),
       );
@@ -485,6 +513,8 @@ export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome }) => {
   }
 
   function onPointerUp(event: ReactPointerEvent<SVGSVGElement>) {
+    if (event.pointerId !== activePointer.current) return;
+    activePointer.current = null;
     const g = gesture.current;
     gesture.current = null;
     setPreview(null);
@@ -542,8 +572,14 @@ export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome }) => {
         imagePicker.current?.click();
         return;
       }
-      const w = 0.25;
-      const h = clamp((w * W) / stamp.aspect / H, 0.02, 0.9);
+      // A tall picture is made narrower rather than squashed to fit the page.
+      let w = 0.25;
+      let h = (w * W) / stamp.aspect / H;
+      if (h > 0.9) {
+        h = 0.9;
+        w = (h * H * stamp.aspect) / W;
+      }
+      h = Math.max(0.02, h);
       add(
         {
           kind: 'image',
@@ -595,6 +631,13 @@ export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome }) => {
       return;
     }
     if (typing) return;
+    // Arrow keys inside a toolbar choose a tool, a colour or a size; they never
+    // also move the chosen mark.
+    if (
+      event.defaultPrevented ||
+      (event.target as HTMLElement).closest('[role="radiogroup"], [role="radio"]')
+    )
+      return;
     if ((event.key === 'Delete' || event.key === 'Backspace') && chosen) {
       event.preventDefault();
       remove(chosen.id);
@@ -631,6 +674,7 @@ export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome }) => {
       );
       return;
     }
+    setSentMarks(marks);
     run({ tool: 'annotate', file, marks: list, flatten });
   }
 
@@ -647,8 +691,9 @@ export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome }) => {
             value={tool}
             options={TOOLS}
             onChange={(t) => {
+              // The picture is chosen with its own button or a tap on the page;
+              // arrowing through the tools must not open a file chooser.
               setTool(t);
-              if (t === 'image' && !stamp) imagePicker.current?.click();
             }}
           />
           <div className="flex flex-wrap items-center gap-2">
@@ -703,12 +748,7 @@ export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome }) => {
             setPage(p);
             setSelected(null);
           }}
-          marks={Object.fromEntries(
-            Array.from({ length: count }, (_, i) => [
-              i,
-              marks.filter((m) => m.mark.page === i).length,
-            ]),
-          )}
+          marks={marksPerPage}
         />
         <div
           className="relative overflow-hidden rounded-control border border-separator bg-white"
@@ -724,7 +764,9 @@ export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome }) => {
             />
           ) : (
             <p className={`${HINT} absolute inset-0 grid place-items-center`}>
-              Drawing page {page + 1}…
+              {drawError
+                ? `Page ${page + 1} could not be drawn. Your marks are safe; try another page.`
+                : `Drawing page ${page + 1}…`}
             </p>
           )}
           <svg
@@ -744,9 +786,8 @@ export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome }) => {
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
-            onPointerCancel={() => {
-              gesture.current = null;
-              setPreview(null);
+            onPointerCancel={(event) => {
+              if (event.pointerId === activePointer.current) cancelGesture();
             }}
           >
             {onPage.map((placed) => (

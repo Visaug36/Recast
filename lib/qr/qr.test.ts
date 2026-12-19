@@ -318,7 +318,12 @@ describe('the v3 review fixes', () => {
     const dateOnly = encode({ ...base, start: '2026-12-20', end: '', allDay: false });
     expect(dateOnly).toContain('DTSTART;VALUE=DATE:20261220');
     expect(() =>
-      encode({ ...base, start: '2026-12-20T10:00', end: '2026-12-19T10:00', allDay: false }),
+      encode({
+        ...base,
+        start: '2026-12-20T10:00',
+        end: '2026-12-19T10:00',
+        allDay: false,
+      }),
     ).toThrow(/before the start/);
   });
 
@@ -327,7 +332,10 @@ describe('the v3 review fixes', () => {
   });
 
   it('fits a tall logo inside its square', () => {
-    const shaped = layout('hello', { ...DEFAULT_STYLE, logo: { aspect: 0.2, size: 0.3 } });
+    const shaped = layout('hello', {
+      ...DEFAULT_STYLE,
+      logo: { aspect: 0.2, size: 0.3 },
+    });
     expect(shaped.logo!.h).toBeLessThanOrEqual(shaped.modules * 0.3 + 1e-9);
     expect(shaped.logo!.y).toBeGreaterThan(0);
   });

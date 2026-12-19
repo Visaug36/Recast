@@ -264,10 +264,13 @@ export const PrintPanel: Panel = ({ files, info, busy, run, outcome }) => {
         </div>
       ) : null}
 
+      {kind === 'booklet' && count < 2 ? (
+        <Note>A booklet needs at least two pages. This PDF has one.</Note>
+      ) : null}
       <button
         type="button"
         className={`${PRIMARY} w-full`}
-        disabled={busy}
+        disabled={busy || (kind === 'booklet' && count < 2)}
         onClick={() => run({ tool: 'print', file: files[0]!, layout })}
       >
         {busy

@@ -20,12 +20,7 @@ import { downloadBlob, zipFiles } from '@/lib/files/download';
 import { usePastedFiles } from '@/lib/paste';
 import { useHandOff } from '@/lib/handoff';
 import { remember } from '@/lib/recent';
-import {
-  ContentError,
-  encode,
-  type QrContent,
-  type QrKind,
-} from '@/lib/qr/content';
+import { ContentError, encode, type QrContent, type QrKind } from '@/lib/qr/content';
 import {
   canvasToPng,
   decodeCanvas,

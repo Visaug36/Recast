@@ -57,7 +57,20 @@ export function splitWords(
   return words;
 }
 
-/** Words grouped into lines and put in reading order, top to bottom, left to right. */
+/** A gap between words wider than this share of the page is a gutter, not a space. */
+const GUTTER = 0.035;
+
+/**
+ * Words grouped into lines and put in reading order: top to bottom, left to
+ * right, and column by column.
+ *
+ * Most papers have two columns. Read row by row across the page, a drag down
+ * the left column would pick up the right column's words on the same rows,
+ * and a highlight would span the gutter. So lines are cut at wide gaps; where
+ * several lines share a gap at the same place, that is a gutter, and each
+ * column is read to its end before the next. A line that crosses a gutter, a
+ * title over both columns, ends the columns above it.
+ */
 export function readingOrder(words: readonly Word[]): Word[] {
   const sorted = [...words].sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2));
   const lines: Word[][] = [];
@@ -75,7 +88,57 @@ export function readingOrder(words: readonly Word[]): Word[] {
       lines.push([word]);
     }
   }
-  return lines.flatMap((line) => line.sort((a, b) => a.x - b.x));
+  for (const line of lines) line.sort((a, b) => a.x - b.x);
+
+  // Each line cut at its wide gaps; the middle of each gap is a gutter vote.
+  const segmented = lines.map((line) => {
+    const segments: Word[][] = [[line[0]!]];
+    for (let i = 1; i < line.length; i++) {
+      const prev = line[i - 1]!;
+      if (line[i]!.x - (prev.x + prev.w) > GUTTER) segments.push([]);
+      segments.at(-1)!.push(line[i]!);
+    }
+    return segments;
+  });
+  const votes: number[] = [];
+  for (const segments of segmented)
+    for (let i = 1; i < segments.length; i++) {
+      const left = segments[i - 1]!.at(-1)!;
+      votes.push((left.x + left.w + segments[i]![0]!.x) / 2);
+    }
+  if (votes.length === 0) return lines.flat();
+  votes.sort((a, b) => a - b);
+  const gutters: number[] = [];
+  const needed = Math.max(3, Math.ceil(lines.length * 0.2));
+  for (let i = 0; i < votes.length;) {
+    let j = i;
+    while (j + 1 < votes.length && votes[j + 1]! - votes[i]! < 0.05) j++;
+    if (j - i + 1 >= needed) gutters.push((votes[i]! + votes[j]!) / 2);
+    i = j + 1;
+  }
+  if (gutters.length === 0) return lines.flat();
+
+  const out: Word[] = [];
+  const columns: Word[][] = Array.from({ length: gutters.length + 1 }, () => []);
+  const flushColumns = () => {
+    for (const column of columns) out.push(...column.splice(0));
+  };
+  for (const segments of segmented) {
+    for (const segment of segments) {
+      const x0 = segment[0]!.x;
+      const last = segment.at(-1)!;
+      const x1 = last.x + last.w;
+      if (gutters.some((g) => x0 < g - 0.01 && x1 > g + 0.01)) {
+        flushColumns();
+        out.push(...segment);
+        continue;
+      }
+      const centre = (x0 + x1) / 2;
+      columns[gutters.filter((g) => g < centre).length]!.push(...segment);
+    }
+  }
+  flushColumns();
+  return out;
 }
 
 /** The word nearest a point, by distance to its box. */

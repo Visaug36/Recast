@@ -217,7 +217,9 @@ function freeText(
   font: PDFFont,
   fontName: string,
 ): Built {
-  const text = mark.text.replace(/\s+$/, '');
+  // A tab is not a letter the built-in font has; it is four spaces, not a
+  // refusal about Western European letters.
+  const text = mark.text.replace(/\t/g, '    ').replace(/\s+$/, '');
   if (!text.trim()) fail('Type something in the text box first.');
   if (!winAnsi(font, text.replace(/\n/g, ' '))) {
     fail(
@@ -365,7 +367,10 @@ export async function annotate(
 ): Promise<AnnotateOutcome> {
   if (marks.length === 0) fail('Add a mark to the PDF first.');
   const pages = doc.getPages();
-  const font = await doc.embedFont(StandardFonts.Helvetica);
+  // Embedded only when a text box needs it, so marks alone add no unused font.
+  const font = marks.some((m) => m.kind === 'text')
+    ? await doc.embedFont(StandardFonts.Helvetica)
+    : (null as unknown as PDFFont);
   const fontName = 'Helv';
   const now = PDFString.fromDate(new Date());
   let added = 0;

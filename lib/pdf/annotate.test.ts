@@ -7,7 +7,9 @@ import { loadPdfjs } from '@/lib/registry/converters/_pdfread';
 import { annotate, rgbOf, wrapText } from './annotate';
 import { runPdfTool } from './engine';
 import { asFile, makePdf, NO_PIXELS, pageTexts } from './testing';
-import type { Mark } from './types';
+import { moved } from './marks';
+import { renderPixelCap } from './render';
+import type { Mark, Word } from './types';
 import { readingOrder, selectWords, splitWords } from './words';
 
 const PNG = new Uint8Array(readFileSync(join(process.cwd(), 'public', 'icon-192.png')));
@@ -264,5 +266,61 @@ describe('words on a page', () => {
     expect(selectWords(ordered, { x: 0.22, y: 0.135 }, { x: 0.3, y: 0.115 }).text).toBe(
       'quick brown fox',
     );
+  });
+});
+
+describe('the v3 review fixes', () => {
+  it('reads a two-column page column by column', () => {
+    // Two columns of three lines, side by side, with a title across both.
+    const words: Word[] = [{ text: 'Title', x: 0.1, y: 0.05, w: 0.8, h: 0.02 }];
+    for (let row = 0; row < 3; row++) {
+      const y = 0.1 + row * 0.03;
+      words.push({ text: `L${row}a`, x: 0.1, y, w: 0.15, h: 0.02 });
+      words.push({ text: `L${row}b`, x: 0.27, y, w: 0.15, h: 0.02 });
+      words.push({ text: `R${row}a`, x: 0.55, y, w: 0.15, h: 0.02 });
+      words.push({ text: `R${row}b`, x: 0.72, y, w: 0.15, h: 0.02 });
+    }
+    const ordered = readingOrder(words);
+    expect(ordered.map((w) => w.text).join(' ')).toBe(
+      'Title L0a L0b L1a L1b L2a L2b R0a R0b R1a R1b R2a R2b',
+    );
+    // A drag down the left column takes the left column only.
+    const picked = selectWords(ordered, { x: 0.12, y: 0.11 }, { x: 0.4, y: 0.17 });
+    expect(picked.text).toBe('L0a L0b L1a L1b L2a L2b');
+    for (const box of picked.boxes) expect(box.x + box.w).toBeLessThan(0.5);
+  });
+
+  it('moves a mark as one piece at the edge of the page', () => {
+    const ink: Mark = {
+      kind: 'ink',
+      page: 0,
+      color: '#000',
+      width: 2,
+      paths: [
+        [
+          { x: 0.9, y: 0.5 },
+          { x: 0.99, y: 0.6 },
+        ],
+      ],
+    };
+    const out = moved(ink, 0.05, 0);
+    if (out.kind !== 'ink') throw new Error('kind');
+    const [a, b] = out.paths[0]!;
+    expect(b!.x - a!.x).toBeCloseTo(0.09);
+    expect(b!.x).toBeLessThanOrEqual(1);
+  });
+
+  it('draws pages under the iPhone canvas limit on an iPhone', () => {
+    expect(
+      renderPixelCap({
+        userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
+      }),
+    ).toBeLessThan(16_777_216);
+    expect(
+      renderPixelCap({ userAgent: 'Mozilla/5.0 (Macintosh)', maxTouchPoints: 5 }),
+    ).toBeLessThan(16_777_216);
+    expect(
+      renderPixelCap({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/140' }),
+    ).toBeGreaterThan(16_777_216);
   });
 });
