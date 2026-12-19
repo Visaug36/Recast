@@ -10,6 +10,66 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 
 ---
 
+## 2026-12-19 — Recast 3: the plan
+
+Naram asked for v3 on 19 Dec and was away while it was built, so these choices
+were made without him and are written down for him to overturn.
+
+### The annotator is Recast's own, on pdf.js pictures, saved with pdf-lib
+
+pdf.js has an annotation editor, and it was the first thing looked at. It was
+**rejected** because it has no underline, strike-out or sticky-note tool, it
+needs pdf.js's whole viewer and its stylesheet on the page (Recast draws pages
+in the worker), and its toolbar is pdf.js's, not Recast's. Recast draws each
+page in the worker as it already does, puts its own layer over it for touch and
+mouse, and writes every mark with pdf-lib as a real PDF annotation with its own
+appearance stream, so readers that draw annotations themselves and readers that
+only paint appearances both show the same thing.
+
+### QR codes are drawn by Recast, and every style is decoded in a test
+
+`qrcode-generator` (MIT, no dependencies) gives the matrix; Recast turns it into
+shapes, then into SVG, PNG and PDF from the same shapes. **Rejected:**
+`qr-code-styling` (MIT). It draws through the DOM, so its output can only be
+checked in a browser, and its own demo offers combinations that do not scan.
+Drawing the shapes ourselves lets a unit test rasterise every combination
+offered and decode it with `jsqr` (Apache-2.0), which is also the reader.
+A combination that fails is not offered. The reader uses `jsqr` everywhere
+rather than `BarcodeDetector`, which Firefox and desktop Safari lack: one
+reader means one behaviour to test.
+
+### Media runs on WebCodecs through Mediabunny, not ffmpeg.wasm
+
+`mediabunny` (MPL-2.0) reads and writes MP4, MOV, WebM, MKV, MP3, WAV, Ogg and
+more in TypeScript and leaves the codecs to the browser's WebCodecs, so it is
+small, fast and needs no SharedArrayBuffer. **Rejected:** ffmpeg.wasm: GPL with
+the codecs that matter, about 30 MB, and its fast build needs cross-origin
+isolation, which GitHub Pages cannot turn on. Where a browser cannot encode a
+codec, the tool says so before it starts rather than failing halfway.
+
+### MP3 uses LAME, which is LGPL, as a separate file: an exception to check
+
+Naram's rule since Stage C is no GPL, LGPL or AGPL code. His v3 request named
+`@mediabunny/mp3-encoder` for MP3, which is MPL-2.0 itself but encodes with
+LAME, which is **LGPL-2.0**. Browsers have no MP3 encoder of their own, and
+every MP3 encoder that runs in a browser is LAME or another LGPL port, so MP3
+needs LAME or nothing. It ships as the package's own worker file, unchanged,
+served as a separate file beside LAME's licence, and is loaded only when
+someone makes an MP3. Recast's own code talks to it by messages and links
+nothing of it, which is the separation the LGPL asks for: anyone can replace
+the file. **This is the one place v3 bends the licence rule, and it is
+Naram's to confirm.** Taking it out is one file and one option: M4A, Opus and
+WAV stay.
+
+### New workspaces get an accent each, and the old eight are unchanged
+
+QR Studio is slate (`#3d4a5c`, `#a9b6c8` dark) and Media is ochre (`#8b5300`,
+`#e0a84f` dark): darker than the PDF red and the PowerPoint orange so no two
+read alike, and over AA on both canvases. The utilities join Text and
+Markdown, which had no tools of its own.
+
+---
+
 ## 2026-12-11 — Recast 2, Stage F: install it, use it offline
 
 ### The service worker is written by hand, not with Workbox
