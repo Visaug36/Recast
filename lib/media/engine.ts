@@ -307,15 +307,18 @@ export async function runMedia(
 
   if (job.tool === 'trim') {
     const ext = trimExtension(file.name);
+    const info = await probe(file);
+    // Sound alone is re-encoded, which is quick and cuts to the sample. A
+    // video is copied when the cut falls within a tenth of a second of a key
+    // frame and re-encoded otherwise, so it starts where it was asked to.
+    if (!info.video && ext === 'mp3') registerMp3(mb, browserWorker);
     const blob = await convert(
       mb,
       file,
       trimContainer(ext),
       {
         trim: { start: job.start, end: job.end },
-        // Copied where the cut falls within a tenth of a second of a key frame,
-        // re-encoded otherwise, so the cut is where it was asked for.
-        copy: { boundaryTolerance: 0.1 },
+        copy: info.video ? { boundaryTolerance: 0.1 } : false,
       },
       'the trimmed file',
       run,

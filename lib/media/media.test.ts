@@ -183,11 +183,12 @@ describe('the media plan', () => {
 });
 
 describe('the media engine on real files', () => {
-  it('trims a WAV to the second asked for', async () => {
+  it('trims a WAV to the sample, re-encoded as the Trim tool does for sound', async () => {
     const out = await convert(wav(3), new mb.WavOutputFormat(), {
-      trim: { start: 1, end: 2 },
+      trim: { start: 1, end: 2.5 },
+      copy: false,
     });
-    expect(await durationOf(out)).toBeCloseTo(1, 2);
+    expect(await durationOf(out)).toBeCloseTo(1.5, 3);
   });
 
   it('writes an MP3 with LAME in its own worker, and it reads back', async () => {

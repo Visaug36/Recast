@@ -44,7 +44,7 @@ const BLOCKS: { tag: string; label: string }[] = [
 ];
 
 const EDITOR_CLASS = [
-  'recast-motion min-h-[50vh] w-full rounded-control border border-control bg-canvas p-5 text-[16px] leading-relaxed text-label outline-none focus-visible:border-plum',
+  'recast-motion min-h-[50vh] w-full rounded-control border border-control bg-canvas p-5 text-[16px] leading-relaxed text-label',
   '[&_p]:my-2 [&_h1]:mb-3 [&_h1]:mt-5 [&_h1]:text-[28px] [&_h1]:font-bold [&_h1]:leading-tight',
   '[&_h2]:mb-2 [&_h2]:mt-4 [&_h2]:text-[22px] [&_h2]:font-bold [&_h3]:mb-2 [&_h3]:mt-3 [&_h3]:text-[18px] [&_h3]:font-semibold',
   '[&_ul]:my-2 [&_ul]:list-disc [&_ul]:ps-6 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:ps-6 [&_li]:my-1',
@@ -99,6 +99,14 @@ function pictureHtml(p: { src: string; width: number; height: number }, alt: str
 async function markdownHtml(source: string): Promise<string> {
   const { marked } = await import('marked');
   return marked.parse(source, { async: false, gfm: true }) as string;
+}
+
+/**
+ * HTML parsed where nothing in it can run or load: a picture from the web in a
+ * paste is never fetched, because this document is never shown.
+ */
+function inert(html: string): Element {
+  return new DOMParser().parseFromString(html, 'text/html').body;
 }
 
 function readDraft(): { title: string; html: string } | null {
@@ -169,9 +177,7 @@ export default function DocumentEditor() {
     }
     const draft = readDraft();
     if (draft) {
-      const holder = document.createElement('div');
-      holder.innerHTML = draft.html;
-      el.innerHTML = blocksToHtml(domToBlocks(holder)) || '<p><br></p>';
+      el.innerHTML = blocksToHtml(domToBlocks(inert(draft.html))) || '<p><br></p>';
       // Counted after the first paint, like any other edit.
       queueMicrotask(() => {
         setTitle(draft.title);
@@ -292,11 +298,9 @@ export default function DocumentEditor() {
             )
             .join('')
         : await markdownHtml(source);
-    const holder = document.createElement('div');
-    holder.innerHTML = html;
     const el = editor.current;
     if (!el) return;
-    el.innerHTML = blocksToHtml(domToBlocks(holder)) || '<p><br></p>';
+    el.innerHTML = blocksToHtml(domToBlocks(inert(html))) || '<p><br></p>';
     setTitle(file.name.replace(/\.[^.]+$/, ''));
     setSaid(`Opened ${file.name}.`);
     refresh();
@@ -315,12 +319,7 @@ export default function DocumentEditor() {
     const html = data.getData('text/html');
     if (html) {
       // What was copied is rebuilt from the model, so only what Recast keeps arrives.
-      const holder = document.createElement('div');
-      holder.innerHTML = new DOMParser().parseFromString(
-        html,
-        'text/html',
-      ).body.innerHTML;
-      const clean = blocksToHtml(domToBlocks(holder));
+      const clean = blocksToHtml(domToBlocks(inert(html)));
       if (clean) {
         exec('insertHTML', clean);
         refresh();

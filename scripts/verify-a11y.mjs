@@ -376,6 +376,7 @@ async function tabThrough(page, limit = 150) {
   const reached = new Set();
   const noRing = [];
   const offScreen = [];
+  let last = '';
   // Start from the top of the document, as a keyboard user arriving does.
   // Blurring is not enough: the browser keeps its place at whatever a setup
   // step last clicked, and Tab would carry on from there. So focus moves to a
@@ -411,7 +412,12 @@ async function tabThrough(page, limit = 150) {
       };
     });
     if (!stop) break;
+    // A player's own buttons sit inside it, so its play button, timeline and
+    // volume are several stops on one element, one after the other. Only a
+    // return to an earlier control means the walk has gone all the way round.
+    if (stop.id === last) continue;
     if (reached.has(stop.id)) break; // wrapped round
+    last = stop.id;
     reached.add(stop.id);
     if (!stop.ring) noRing.push(stop.label);
     if (!stop.visible) offScreen.push(stop.label);

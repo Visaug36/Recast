@@ -20,6 +20,14 @@ import { root } from './static-server.mjs';
 const { base, page, check, step, save, end } = await harness('utilities', 4187);
 const picture = readFileSync(join(root, 'test', 'fixtures', 'transparent.png'));
 
+/** The document as it stands, pictures shortened, for the log when a check fails. */
+const dump = async (label) => {
+  const html = await page
+    .locator('[aria-label="Document"]')
+    .evaluate((el) => el.innerHTML.replace(/data:[^"]{40,}/g, 'data:…'));
+  console.log(`     ${label}: ${html.slice(0, 900)}`);
+};
+
 const counted = async (name) =>
   (await page.getByTestId(`count-${name}`).innerText()).replace(/[,\s]/g, '');
 
@@ -113,6 +121,7 @@ await step('Writing a document', async () => {
     .waitFor({ timeout: 5000 });
   await page.getByRole('button', { name: 'Add a row', exact: true }).click();
   check('a table grows a row', (await doc.locator('tr').count()) === 4);
+  await dump('after the table');
 
   await page.getByTestId('picture-picker').setInputFiles({
     name: 'logo.png',
@@ -121,6 +130,7 @@ await step('Writing a document', async () => {
   });
   await doc.locator('img').waitFor({ timeout: 10000 });
   check('a picture is placed in the document', (await doc.locator('img').count()) === 1);
+  await dump('after the picture');
 
   // A paste from a web page keeps its bold and loses its script.
   await doc.click();
@@ -156,6 +166,7 @@ await step('Writing a document', async () => {
       (await doc.locator('script').count()) === 0 &&
       (await doc.locator('img[src^="http"]').count()) === 0,
   );
+  await dump('before saving');
   check(
     'the words are counted under the document',
     /^\d+ words/.test(await page.getByTestId('editor-counts').innerText()),

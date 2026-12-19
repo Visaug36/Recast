@@ -662,6 +662,46 @@ and the encoder fell to its floor.
 **Shape to remember** A constructor that accepts a bare number for several
 meanings will quietly pick one. Read the output, not the argument.
 
+### 29. A GIF could freeze the tab for good
+
+**Symptom** Video to GIF never finished, and the whole tab stopped answering.
+Since Stage E the same could happen to any picture saved as a GIF.
+
+**Detected** By `verify:media` in CI, whose GIF step hung until the step's
+time limit; the run had no other way to say where.
+
+**Root cause** Median cut splits the heaviest box of colours at the point
+where half its pixels are on each side. When the box's most used colour
+sorted last, the count only reached half at the very end, so one side held
+every colour and the other none. The empty side was dropped, the same box was
+picked again, and the loop never ended.
+
+**Fix** The cut always leaves at least one colour on each side.
+
+**Pinned by** `writers.test.ts` → "finishes when the heaviest colour of a box
+sorts last", which hangs with the fix taken out.
+
+**Shape to remember** A loop that ends when a list grows must prove that
+every pass grows it.
+
+### 30. A paste into the document editor fetched its pictures
+
+**Symptom** Pasting from a web page into Write a document made a request to
+that page's server for any picture in it, though the picture was then dropped.
+
+**Detected** By `verify:utilities`'s privacy check, which pastes HTML with an
+outside picture and watches the network.
+
+**Root cause** The pasted HTML was put into an element of the live page to be
+read, and a picture in the live page starts loading at once, shown or not.
+
+**Fix** Pasted, opened and restored HTML is parsed with `DOMParser`, whose
+document never loads anything.
+
+**Pinned by** `verify:utilities` → "no request left the site".
+
+**Shape to remember** `innerHTML` on a live document is not "just parsing".
+
 ---
 
 ## Two tests that passed for the wrong reason

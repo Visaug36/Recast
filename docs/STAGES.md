@@ -20,9 +20,10 @@ Write a document: headings, bold, italic, underline, strike out, lists,
 quotes, tables that grow and shrink, and pictures, saved as Word, PDF or
 Markdown, with the draft kept on the device between visits.
 
-**Broke.** Nothing reached a check. One trap was closed before it could: a
-picture placed inside a table cell or a list would have been dropped on
-saving, so the caret now moves to just after that block first.
+**Broke.** A paste from a web page fetched its pictures before dropping them
+(bug 30), found by the privacy check. A picture placed inside a table cell or
+a list would have been dropped on saving, so the caret now moves to just after
+that block first.
 
 **Taught.** Rebuilding the editor's content from a small model makes paste
 safe and every export agree with every other.
@@ -38,8 +39,9 @@ fit for email, just smaller, or under a size) and Video to GIF. Mediabunny on
 WebCodecs; LAME for MP3 as a separate file. `verify:media` records its own
 test video in the page and reads every download back.
 
-**Broke.** One bug, found by its test before it shipped: MP3s came out at
-32 kbps (bug 28).
+**Broke.** MP3s came out at 32 kbps (bug 28), found by a unit test. The GIF
+step froze the tab (bug 29): a median-cut loop from Stage E that could never
+end, found only because the browser check hung.
 
 **Taught.** A media test does not need a media file: the browser can record
 one, and Node can write a WAV.

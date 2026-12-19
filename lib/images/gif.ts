@@ -238,6 +238,10 @@ export function medianCut(rgba: Uint8ClampedArray, pixels: number, count: number
       seen += histogram[box[cut]!]!;
       if (seen >= half) break;
     }
+    // Both halves must keep a colour. When the heaviest colour sorts last, the
+    // count above runs to the end, and a split with an empty side would be
+    // picked again and again, for ever.
+    cut = Math.min(cut, box.length - 2);
     const left = box.slice(0, cut + 1);
     const right = box.slice(cut + 1);
     boxes = [...boxes.slice(0, pick), left, right, ...boxes.slice(pick + 1)].filter(

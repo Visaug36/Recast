@@ -98,6 +98,20 @@ describe('the GIF writer', () => {
     expect(medianCut(rgba, pixels, 16)).toHaveLength(16);
   });
 
+  it('finishes when the heaviest colour of a box sorts last', () => {
+    // Two colours, the second used far more: the old split put both in one
+    // half, left the other empty, and picked the same box for ever.
+    const pixels = 101;
+    const rgba = new Uint8ClampedArray(pixels * 4);
+    for (let p = 0; p < pixels; p++) {
+      rgba.set(p === 0 ? [8, 8, 8, 255] : [248, 248, 248, 255], p * 4);
+    }
+    const colours = medianCut(rgba, pixels, 4);
+    expect(colours).toHaveLength(2);
+    expect(colours).toContainEqual([12, 12, 12]);
+    expect(colours).toContainEqual([252, 252, 252]);
+  });
+
   it('writes an animated GIF with two frames, a loop and its delays', async () => {
     const red = new Uint8ClampedArray(6 * 4 * 4)
       .fill(0)
