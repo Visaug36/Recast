@@ -418,7 +418,13 @@ export const AnnotatePanel: Panel = ({ files, info, busy, run, outcome }) => {
     if (tool === 'scroll' || busy) return;
     if (event.button !== 0 && event.pointerType === 'mouse') return;
     const p = pointOf(event);
-    stage.current?.setPointerCapture(event.pointerId);
+    // Capture keeps a stroke going past the page's edge. A pointer the browser
+    // no longer tracks cannot be captured, and the stroke still works without.
+    try {
+      stage.current?.setPointerCapture(event.pointerId);
+    } catch {
+      /* drawn without capture */
+    }
     const target = (event.target as Element).getAttribute('data-handle');
     if (target && chosen) {
       gesture.current = { kind: 'resize', id: chosen.id, start: marks };
