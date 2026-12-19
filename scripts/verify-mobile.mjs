@@ -372,6 +372,19 @@ for (const phone of PHONES) {
       `${annots} annotations`,
     );
 
+    // 9. Print layouts: the folded sheet on a phone.
+    await page.goto(`${base}/w/pdf/print/`, { waitUntil: 'networkidle' });
+    await page.locator('input[type=file]').setInputFiles(asPdf(letter));
+    await page.getByRole('radio', { name: 'Folded sheet', exact: true }).tap();
+    check(tag('print layouts fit the screen'), await fits(page));
+    await page.getByRole('button', { name: 'Make 1 sheet to print' }).tap();
+    const folded = await readPdf(page, page.getByRole('button', { name: 'Download' }));
+    check(
+      tag('the folded sheet is two sides'),
+      folded.pages === 2,
+      `${folded.pages} pages`,
+    );
+
     // 7. iPhone only: a batch too big for an iOS tab is warned about first.
     if (phone.ios) {
       await page.goto(`${base}/w/images/to-pdf/`, { waitUntil: 'networkidle' });

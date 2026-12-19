@@ -179,6 +179,16 @@ const SCREENS = [
     },
   },
   {
+    name: 'Print layouts, folded sheet',
+    path: '/w/pdf/print/',
+    async setup(page) {
+      await withPdf(pdfFile('statement.pdf', letter), (p) =>
+        p.getByRole('radio', { name: 'Folded sheet', exact: true }),
+      )(page);
+      await page.getByRole('radio', { name: 'Folded sheet', exact: true }).click();
+    },
+  },
+  {
     name: 'Compare, with differences',
     path: '/w/pdf/compare/',
     async setup(page) {

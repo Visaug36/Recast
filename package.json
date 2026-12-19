@@ -33,6 +33,7 @@
     "verify:a11y": "node scripts/verify-a11y.mjs",
     "verify:pwa": "node scripts/verify-pwa.mjs",
     "verify:annotate": "node scripts/verify-annotate.mjs",
+    "verify:print": "node scripts/verify-print.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {

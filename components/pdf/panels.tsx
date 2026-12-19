@@ -1,6 +1,7 @@
 'use client';
 
 import { AnnotatePanel } from '@/components/pdf/AnnotatePanel';
+import { PrintPanel } from '@/components/pdf/PrintPanel';
 import { useState } from 'react';
 import Segmented from '@/components/images/Segmented';
 import PageGrid, { type GridPage } from '@/components/pdf/PageGrid';
@@ -855,4 +856,5 @@ export const PANELS: Record<string, Panel> = {
   unlock: UnlockPanel,
   compare: ComparePanel,
   annotate: AnnotatePanel,
+  print: PrintPanel,
 };

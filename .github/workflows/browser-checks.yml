@@ -119,6 +119,15 @@ jobs:
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
           pnpm verify:annotate
 
+      # v3: Print layouts: handouts, pages per sheet, booklets for either
+      # printer flip, and the folded sheet (tarheyyi), each read back for
+      # which page landed on which half of which side.
+      - name: Print layouts with the network watched
+        if: always()
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          pnpm verify:print
+
       # After-screenshots of the stage, light and dark, desktop and phone
       # width, for the pull request. Uploaded even when a check above failed,
       # because a picture of the failure is the fastest way to read it.

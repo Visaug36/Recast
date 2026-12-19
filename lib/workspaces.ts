@@ -130,6 +130,16 @@ export const PDF_TOOLS: readonly Tool[] = [
       'annotate highlight underline strike strikethrough markup pen draw ink comment sticky note text box stamp study notes',
   },
   {
+    id: 'pdf-print',
+    name: 'Print layouts',
+    href: '/w/pdf/print/',
+    icon: 'pdf',
+    blurb:
+      'Handouts with lines for notes, pages per sheet, booklets and the folded tarheyyi sheet.',
+    keywords:
+      'print handout handouts slides notes lines n-up pages per sheet booklet saddle stitch fold folded sheet tarheyyi tarhiyya exam sheet double sided duplex imposition',
+  },
+  {
     id: 'pdf-organize',
     name: 'Organize pages',
     href: '/w/pdf/organize/',

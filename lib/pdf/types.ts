@@ -57,6 +57,25 @@ export interface Word extends Box {
   text: string;
 }
 
+export type PrintPaper = 'a4' | 'a3' | 'a5' | 'letter' | 'tabloid';
+
+/** Which way a duplex printer turns the sheet for its second side. */
+export type Flip = 'short' | 'long';
+
+/** One of the study print layouts. */
+export type PrintLayout =
+  | { kind: 'handouts'; perPage: 2 | 3 | 4 | 6 | 9; lines: boolean; paper: PrintPaper }
+  | {
+      kind: 'n-up';
+      perSheet: 2 | 4 | 6 | 8 | 9 | 16;
+      paper: PrintPaper;
+      orientation: 'auto' | 'portrait' | 'landscape';
+      order: 'rows' | 'columns';
+      borders: boolean;
+    }
+  | { kind: 'booklet'; paper: PrintPaper; flip: Flip }
+  | { kind: 'folded'; paper: PrintPaper; flip: Flip };
+
 /** A box on one page, counted from 0. */
 export interface PageBox extends Box {
   page: number;
@@ -154,7 +173,8 @@ export type PdfToolRequest =
   | { tool: 'protect'; file: File; password: string; allow: Permissions }
   | { tool: 'unlock'; file: File; password: string }
   | { tool: 'compare'; a: File; b: File }
-  | { tool: 'annotate'; file: File; marks: Mark[]; flatten: boolean };
+  | { tool: 'annotate'; file: File; marks: Mark[]; flatten: boolean }
+  | { tool: 'print'; file: File; layout: PrintLayout };
 
 export type PdfToolName = PdfToolRequest['tool'];
 
