@@ -3,7 +3,7 @@
  * mockup, its embedded fonts load, the pick-lists redraw "Your combination",
  * and nothing is fetched. Screenshots of each direction are saved for review.
  */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { checker, serve } from './static-server.mjs';
@@ -85,6 +85,23 @@ for (const scheme of ['light', 'dark']) {
   await page.locator('#mix').scrollIntoViewIfNeeded();
   await page.locator('#picks').screenshot({ path: join(shots, `${scheme}-picks.png`) });
   await context.close();
+}
+// The screenshots, small, written into the log as base64 when asked, for a
+// reviewer whose machine cannot download the run's files.
+if (process.env.DUMP_SHOTS) {
+  const small = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  const page = await small.newPage();
+  for (const name of readdirSync(shots).filter((n) => n.endsWith('.png'))) {
+    const b64 = readFileSync(join(shots, name)).toString('base64');
+    await page.setContent(
+      `<img id="i" src="data:image/png;base64,${b64}" style="width:900px">`,
+    );
+    const jpeg = await page.locator('#i').screenshot({ type: 'jpeg', quality: 70 });
+    const text = jpeg.toString('base64');
+    for (let i = 0; i < text.length; i += 4000)
+      console.log(`SHOT ${name} ${i / 4000} ${text.slice(i, i + 4000)}`);
+  }
+  await small.close();
 }
 check('nothing was fetched', fetched.length === 0, fetched.slice(0, 3).join(', '));
 check('no script errors', errors.length === 0, errors.slice(0, 3).join(' | '));

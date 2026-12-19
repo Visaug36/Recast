@@ -217,7 +217,7 @@ jobs:
         timeout-minutes: 10
         run: |
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
-          SCRATCH="$RUNNER_TEMP" pnpm verify:design
+          SCRATCH="$RUNNER_TEMP" DUMP_SHOTS=1 pnpm verify:design
 
       - uses: actions/upload-artifact@v7
         if: always()
