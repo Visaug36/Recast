@@ -14,6 +14,14 @@ Things nothing in this repo can do. The default branch flip and the
 `github-pages` branch policy are both done — see `DECISIONS.md` for what they
 cost and what now guards against a repeat.
 
+### The v3 review's real-phone list
+
+`docs/V3-REVIEW.md` ends with what only a real iPhone and a real Android phone
+can check: the camera opening, installing, big files against real memory,
+HEIC, Media in Safari 17 and 18, the keyboard covering a field, and two-finger
+gestures in Annotate. Everything else was checked in emulation and three
+desktop engines.
+
 ### Test the iOS memory threshold on a real phone
 
 `lib/files/capacity.ts` assumes **350 MB** for a WebKit mobile tab and says so in

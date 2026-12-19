@@ -704,6 +704,80 @@ document never loads anything.
 
 ---
 
+## The v3 review
+
+Found by reading the code, then pinned by a test that fails without the fix.
+The full list is in `docs/V3-REVIEW.md`; these are the ones with a shape worth
+remembering.
+
+### 31. A picture's address carried a script into the editor
+
+**Symptom** `<img src='data:image/png;base64,AAAA" onerror="…'>` pasted or
+opened in Write a document came out as a real `onerror` attribute.
+
+**Root cause** The address was checked by its start only, then written back
+into HTML unescaped.
+
+**Fix** The whole address must be base64 after the prefix, and every
+attribute written is escaped.
+
+**Pinned by** `lib/text/text.test.ts` → "keeps a picture whose address carries
+markup out".
+
+**Shape to remember** A prefix check is not validation when the value is
+written back into markup.
+
+### 32. Print layouts dropped every annotation
+
+**Symptom** Highlights, ink, notes and filled form fields vanished from
+handouts, booklets and the folded sheet, with no warning.
+
+**Root cause** pdf-lib's `embedPage` copies a page's content and resources,
+not its `/Annots`.
+
+**Fix** Each visible, printable annotation's normal appearance is painted into
+its page before embedding (`lib/pdf/printable.ts`).
+
+**Pinned by** `lib/pdf/impose.test.ts` → "draws a text box written by Annotate
+into a handout sheet".
+
+**Shape to remember** "Copy the page" in a PDF library rarely means
+everything a reader shows on it.
+
+### 33. Stop did nothing while a file was opening
+
+**Symptom** In Media, Stop pressed early, or between the two tries of Make
+smaller, was ignored and the whole encode ran.
+
+**Root cause** `addEventListener('abort')` on a signal that has already
+fired never runs.
+
+**Fix** The signal is checked when work starts, before each run and between
+tries.
+
+**Pinned by** `lib/media/media.test.ts` → "stops before it starts when Stop
+was already pressed".
+
+**Shape to remember** An abort listener is not a check; an aborted signal
+does not fire again.
+
+### 34. Google Docs pastes came out all bold
+
+**Root cause** Google wraps every copy in `<b style="font-weight:normal">`; a
+`<b>` set bold and no style could clear it.
+
+**Pinned by** `lib/text/text.test.ts` → "does not make a Google Docs paste
+bold".
+
+### 35. Two-column papers were highlighted across the gutter
+
+**Root cause** Words were ordered by row across the whole page.
+
+**Pinned by** `lib/pdf/annotate.test.ts` → "reads a two-column page column by
+column".
+
+---
+
 ## Two tests that passed for the wrong reason
 
 Worth recording separately, because a test that passes against broken code is
