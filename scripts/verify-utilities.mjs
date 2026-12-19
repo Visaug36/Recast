@@ -88,9 +88,14 @@ await step('Writing a document', async () => {
   await page.keyboard.type('water');
   check(
     'the Bold button shows it is on',
-    (await page
+    await page
       .getByRole('button', { name: 'Bold', exact: true })
-      .getAttribute('aria-pressed')) === 'true',
+      .and(page.locator('[aria-pressed="true"]'))
+      .waitFor({ timeout: 3000 })
+      .then(
+        () => true,
+        () => false,
+      ),
   );
   await page.getByRole('button', { name: 'Bold', exact: true }).click();
   await page.keyboard.type(' and ');

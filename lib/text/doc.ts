@@ -92,6 +92,10 @@ const BLOCK_TAGS = new Set([
   'LI',
   'BLOCKQUOTE',
   'TABLE',
+  'TBODY',
+  'THEAD',
+  'TFOOT',
+  'TR',
   'HR',
   'PRE',
   'SECTION',
@@ -208,8 +212,15 @@ function listItems(list: Element, depth: number, items: ListItem[]): void {
 
 function tableRows(table: Element): Run[][][] {
   const rows: Run[][][] = [];
-  for (const tr of Array.from(table.querySelectorAll('tr'))) {
-    if (tr.closest('table') !== table) continue;
+  const trs = table.tagName === 'TR' ? [table] : Array.from(table.querySelectorAll('tr'));
+  for (const tr of trs) {
+    const owner = tr.closest('table, tbody, thead, tfoot');
+    if (
+      table.tagName === 'TABLE'
+        ? tr.closest('table') !== table
+        : owner !== table && tr !== table
+    )
+      continue;
     const cells = Array.from(tr.children).filter(
       (c) => c.tagName === 'TD' || c.tagName === 'TH',
     );
@@ -251,7 +262,15 @@ export function domToBlocks(root: Element): DocBlock[] {
     } else if (tag === 'BLOCKQUOTE') {
       const runs = runsOf(el);
       if (runs.length > 0) blocks.push({ kind: 'quote', runs });
-    } else if (tag === 'TABLE') {
+    } else if (
+      tag === 'TABLE' ||
+      tag === 'TBODY' ||
+      tag === 'THEAD' ||
+      tag === 'TFOOT' ||
+      tag === 'TR'
+    ) {
+      // A table's parts found on their own, as a browser's edit can leave them,
+      // are still read as a table.
       const rows = tableRows(el);
       if (rows.length > 0) blocks.push({ kind: 'table', rows });
     } else if (tag === 'HR') {

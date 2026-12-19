@@ -103,6 +103,18 @@ describe('the document model', () => {
     expect(out).toEqual([{ kind: 'paragraph', runs: [{ text: 'Hi' }] }]);
   });
 
+  it('reads a table whose parts a browser edit left on their own', () => {
+    // The HTML parser would tidy this up, so it is built as an edit leaves it.
+    const root = html('<p>Before</p>');
+    const body = document.createElement('tbody');
+    body.innerHTML = '<tr><th>Day</th></tr><tr><td>Mon</td></tr>';
+    root.append(body, document.createElement('table'));
+    expect(domToBlocks(root)).toEqual([
+      { kind: 'paragraph', runs: [{ text: 'Before' }] },
+      { kind: 'table', rows: [[[{ text: 'Day' }]], [[{ text: 'Mon' }]]] },
+    ]);
+  });
+
   it('writes clean HTML that reads back as the same model', () => {
     expect(domToBlocks(html(blocksToHtml(blocks)))).toEqual(blocks);
   });

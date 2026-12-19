@@ -55,8 +55,9 @@ const EDITOR_CLASS = [
   '[&_a]:text-plum [&_a]:underline',
 ].join(' ');
 
+/** A new table's rows: a heading row and two empty ones. */
 const EMPTY_TABLE =
-  '<table><tbody><tr><th>Heading</th><th>Heading</th><th>Heading</th></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></tbody></table><p><br></p>';
+  '<tbody><tr><th>Heading</th><th>Heading</th><th>Heading</th></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></tbody>';
 
 function exec(command: string, value?: string) {
   // execCommand is old, and still the one editing API every browser shares.
@@ -88,11 +89,6 @@ async function pictureFrom(
     width,
     height,
   };
-}
-
-function pictureHtml(p: { src: string; width: number; height: number }, alt: string) {
-  const safeAlt = alt.replace(/[<>"&]/g, '');
-  return `<p><img src="${p.src}" alt="${safeAlt}" data-width="${p.width}" data-height="${p.height}"></p><p><br></p>`;
 }
 
 /** Markdown to HTML with marked, which Recast already uses for its converters. */
@@ -188,21 +184,26 @@ export default function DocumentEditor() {
     }
   }, []);
 
-  // Which marks apply where the caret is, for the buttons' pressed state.
+  /** Which marks apply where the caret is, for the buttons' pressed state. */
+  function readMarks() {
+    const el = editor.current;
+    const node = document.getSelection()?.anchorNode ?? null;
+    if (!el || !node || !el.contains(node)) return;
+    setActive({
+      bold: document.queryCommandState('bold'),
+      italic: document.queryCommandState('italic'),
+      underline: document.queryCommandState('underline'),
+      strikeThrough: document.queryCommandState('strikeThrough'),
+    });
+    const element = node.nodeType === 1 ? (node as Element) : node.parentElement;
+    setInTable(Boolean(element?.closest('td, th')));
+  }
+  const marksReader = useRef(readMarks);
   useEffect(() => {
-    function onSelection() {
-      const el = editor.current;
-      const node = document.getSelection()?.anchorNode ?? null;
-      if (!el || !node || !el.contains(node)) return;
-      setActive({
-        bold: document.queryCommandState('bold'),
-        italic: document.queryCommandState('italic'),
-        underline: document.queryCommandState('underline'),
-        strikeThrough: document.queryCommandState('strikeThrough'),
-      });
-      const element = node.nodeType === 1 ? (node as Element) : node.parentElement;
-      setInTable(Boolean(element?.closest('td, th')));
-    }
+    marksReader.current = readMarks;
+  });
+  useEffect(() => {
+    const onSelection = () => marksReader.current();
     document.addEventListener('selectionchange', onSelection);
     return () => document.removeEventListener('selectionchange', onSelection);
   }, []);
@@ -229,35 +230,53 @@ export default function DocumentEditor() {
   function run(command: string, value?: string) {
     focusEditor();
     exec(command, value);
+    // A mark turned on with nothing selected changes no selection, so the
+    // buttons are told here rather than by the selection.
+    readMarks();
     refresh();
   }
 
   /**
-   * A picture stands on its own line. Inside a table, a list, a quote or a
-   * heading it would be dropped when saving, so the caret moves to just after
-   * that block first.
+   * Places a table or a picture as a block of its own, after the block the
+   * caret is in (or instead of it, when that is an empty line), with an empty
+   * line after it to keep typing in. The browser's own insert puts a table
+   * inside whatever paragraph or list the caret is in, and breaks it there.
    */
-  function caretOutsideBlocks() {
+  function insertBlock(block: HTMLElement, caretInto?: Element) {
     const el = editor.current;
+    if (!el) return;
     const node = document.getSelection()?.anchorNode ?? null;
-    if (!el || !node) return;
-    const element = node.nodeType === 1 ? (node as Element) : node.parentElement;
-    const inside = element?.closest('table, ul, ol, blockquote, h1, h2, h3');
-    if (!inside || !el.contains(inside)) return;
-    let top: Element = inside;
-    while (top.parentElement && top.parentElement !== el) top = top.parentElement;
-    let next = top.nextElementSibling;
-    if (!next || next.tagName !== 'P') {
+    let top: Node | null = node && el.contains(node) && node !== el ? node : el.lastChild;
+    while (top && top.parentNode && top.parentNode !== el) top = top.parentNode;
+    const empty =
+      top instanceof HTMLElement &&
+      top.tagName === 'P' &&
+      !top.textContent?.trim() &&
+      !top.querySelector('img, table');
+    if (top && empty) (top as ChildNode).replaceWith(block);
+    else if (top) (top as ChildNode).after(block);
+    else el.append(block);
+    let next = block.nextElementSibling;
+    if (!next || next.tagName !== 'P' || next.textContent?.trim()) {
       next = document.createElement('p');
       next.innerHTML = '<br>';
-      top.after(next);
+      block.after(next);
     }
     const range = document.createRange();
-    range.setStart(next, 0);
-    range.collapse(true);
+    range.selectNodeContents(caretInto ?? next);
+    range.collapse(!caretInto);
     const sel = document.getSelection();
     sel?.removeAllRanges();
     sel?.addRange(range);
+    readMarks();
+  }
+
+  function addTable() {
+    focusEditor();
+    const table = document.createElement('table');
+    table.innerHTML = EMPTY_TABLE;
+    insertBlock(table, table.querySelector('th') ?? undefined);
+    refresh();
   }
 
   async function addPictures(files: File[]) {
@@ -267,11 +286,17 @@ export default function DocumentEditor() {
       return;
     }
     focusEditor();
-    caretOutsideBlocks();
     for (const file of pictures) {
       try {
         const picture = await pictureFrom(file);
-        exec('insertHTML', pictureHtml(picture, file.name.replace(/\.[^.]+$/, '')));
+        const line = document.createElement('p');
+        const img = document.createElement('img');
+        img.src = picture.src;
+        img.alt = file.name.replace(/\.[^.]+$/, '');
+        img.dataset.width = String(picture.width);
+        img.dataset.height = String(picture.height);
+        line.append(img);
+        insertBlock(line);
       } catch {
         setSaid(`${file.name} could not be opened as a picture.`);
       }
@@ -318,10 +343,21 @@ export default function DocumentEditor() {
     }
     const html = data.getData('text/html');
     if (html) {
-      // What was copied is rebuilt from the model, so only what Recast keeps arrives.
-      const clean = blocksToHtml(domToBlocks(inert(html)));
-      if (clean) {
-        exec('insertHTML', clean);
+      // What was copied is rebuilt from the model, so only what Recast keeps
+      // arrives: a line joins the line being typed, anything more is placed
+      // block by block, as the browser would otherwise break a table.
+      const pasted = domToBlocks(inert(html));
+      if (pasted.length === 1 && pasted[0]!.kind === 'paragraph') {
+        exec('insertHTML', blocksToHtml(pasted).replace(/^<p>|<\/p>$/g, ''));
+        refresh();
+        return;
+      }
+      if (pasted.length > 0) {
+        focusEditor();
+        const holder = document.createElement('template');
+        holder.innerHTML = blocksToHtml(pasted);
+        for (const block of Array.from(holder.content.children))
+          insertBlock(block as HTMLElement);
         refresh();
         return;
       }
@@ -524,11 +560,7 @@ export default function DocumentEditor() {
         <button type="button" className={TOOL} onClick={() => run('insertOrderedList')}>
           Numbered list
         </button>
-        <button
-          type="button"
-          className={TOOL}
-          onClick={() => run('insertHTML', EMPTY_TABLE)}
-        >
+        <button type="button" className={TOOL} onClick={addTable}>
           Table
         </button>
         <button type="button" className={TOOL} onClick={() => picker.current?.click()}>
