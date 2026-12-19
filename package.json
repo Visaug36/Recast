@@ -36,6 +36,7 @@
     "verify:print": "node scripts/verify-print.mjs",
     "verify:qr": "node scripts/verify-qr.mjs",
     "verify:media": "node scripts/verify-media.mjs",
+    "verify:utilities": "node scripts/verify-utilities.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {

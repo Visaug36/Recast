@@ -10,6 +10,54 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 
 ---
 
+## 2026-12-19 — Recast 3, Stage 5: Word counter and documents
+
+### The utilities live in Text and Markdown
+
+Both are about words, and that workspace had no tools of its own. The word
+counter and the document editor appear there and in the Ctrl+K palette.
+
+### Words are counted by the browser's own idea of a word
+
+`Intl.Segmenter` knows that Chinese and Japanese have no spaces between
+words and that an emoji with a skin tone is one character. Where it is
+missing, letters and numbers are counted instead. Reading time is at 238
+words a minute (the adult average in Brysbaert's 2019 review), speaking time
+at 150.
+
+### The editor is the browser's own, and what it holds is rebuilt
+
+**Chosen:** a `contenteditable` area with the browser's editing commands,
+which every browser has and which work with a finger, a keyboard and a
+screen reader. What it holds is read into Recast's own small model (headings,
+paragraphs, quotes, lists, tables, pictures, and bold, italic, underline,
+strike, code and links), and the model is what gets saved. A paste goes
+through the same model, so a script, a tracking picture or a page's styles
+never reach the document. **Rejected:** TipTap or ProseMirror (MIT, excellent,
+and 60 to 100 KB more for a page whose model fits in four hundred lines);
+Quill (its tables are a separate module and its look is its own).
+
+### Word and PDF are written in the worker, Markdown in the page
+
+The `docx` and pdfmake writers already live in the conversion worker, so the
+document is sent there and the file comes back. Word keeps right-to-left
+paragraphs for Arabic and Hebrew. Markdown has nowhere to put a picture, so a
+document with pictures is saved as a ZIP: the `.md` file and an `images`
+folder it points at.
+
+### The draft stays on this device
+
+The document is kept in the browser's local storage as it is typed, so a
+closed tab is not lost work. It never leaves the device. A draft too big for
+local storage (large pictures) says so, and asks for the file to be saved.
+
+### Arabic in the PDF is a known gap
+
+The PDF font Recast embeds (Roboto) has no Arabic, and pdfmake cannot join
+Arabic letters. A PDF of an Arabic document says which characters it could
+not draw and suggests Word or Markdown, which keep them. This is the same
+limit as every other PDF Recast writes.
+
 ## 2026-12-19 — Recast 3, Stage 4: Media
 
 ### Media runs in the page, not in the conversion worker

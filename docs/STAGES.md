@@ -11,6 +11,24 @@ would be two places to keep true, and the numbers below are the link.
 
 ---
 
+## v3.5 — Word counter and documents · 19 Dec
+
+**Shipped.** Two tools in Text and Markdown. The word counter: words,
+characters with and without spaces, sentences, paragraphs, reading and
+speaking time, for typed or pasted text or a text file, in any language.
+Write a document: headings, bold, italic, underline, strike out, lists,
+quotes, tables that grow and shrink, and pictures, saved as Word, PDF or
+Markdown, with the draft kept on the device between visits.
+
+**Broke.** Nothing reached a check. One trap was closed before it could: a
+picture placed inside a table cell or a list would have been dropped on
+saving, so the caret now moves to just after that block first.
+
+**Taught.** Rebuilding the editor's content from a small model makes paste
+safe and every export agree with every other.
+
+---
+
 ## v3.4 — Media · 19 Dec
 
 **Shipped.** A Media workspace with five tools: Convert a video (MP4, WebM,

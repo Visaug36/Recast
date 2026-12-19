@@ -11,6 +11,7 @@ import type {
 import type { PdfInfo, PdfToolRequest, PdfToolResult, Word } from '@/lib/pdf/types';
 import type { OcrRequest, OcrResult } from '@/lib/ocr/types';
 import type { ImageEditRequest, ImageEditResult } from '@/lib/images/tools';
+import type { DocBlock } from '@/lib/text/doc';
 import { useJobs } from './store';
 
 /** A conversion that has not finished in this long is treated as wedged. */
@@ -486,5 +487,19 @@ export function editImage(
       error: (error, unreadable) =>
         resolve(unreadable ? { error, unreadable } : { error }),
     }),
+  );
+}
+
+let documentCounter = 0;
+
+/** The document editor's model, written as a Word file or a PDF in the worker. */
+export function writeDocument(
+  blocks: DocBlock[],
+  title: string,
+  to: 'docx' | 'pdf',
+): Promise<{ result: ConversionResult } | { error: string }> {
+  return queuePdf(
+    { kind: 'write-document', jobId: `doc-${documentCounter++}`, blocks, title, to },
+    (resolve) => ({ result: (result) => resolve({ result }) }),
   );
 }

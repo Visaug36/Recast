@@ -423,6 +423,31 @@ for (const phone of PHONES) {
       `${soundFacts.audio?.codec}, ${soundFacts.duration.toFixed(2)} s`,
     );
 
+    // 12. Utilities on a phone: words counted as typed, and a document written
+    // with taps and saved as Word.
+    await page.goto(`${base}/w/text/count/`, { waitUntil: 'networkidle' });
+    await page.getByLabel('Your text').fill('One two three. Four five.');
+    check(
+      tag('the word counter counts on a phone'),
+      (await page.getByTestId('count-words').innerText()) === '5',
+    );
+    check(tag('the word counter fits the screen'), await fits(page));
+    await page.goto(`${base}/w/text/write/`, { waitUntil: 'networkidle' });
+    await page.getByRole('textbox', { name: 'Document' }).tap();
+    await page.getByRole('button', { name: 'Heading 1', exact: true }).tap();
+    await page.keyboard.type('Phone notes');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Written with a thumb.');
+    check(tag('the document editor fits the screen'), await fits(page));
+    const [word] = await Promise.all([
+      page.waitForEvent('download', { timeout: 60000 }),
+      page.getByRole('button', { name: 'Save as Word' }).tap(),
+    ]);
+    const wordPath = join(downloads, `${Date.now()}-${word.suggestedFilename()}`);
+    await word.saveAs(wordPath);
+    const wordXml = readFileSync(wordPath).includes(Buffer.from('word/document.xml'));
+    check(tag('a document written on a phone saves as Word'), wordXml);
+
     // 7. iPhone only: a batch too big for an iOS tab is warned about first.
     if (phone.ios) {
       await page.goto(`${base}/w/images/to-pdf/`, { waitUntil: 'networkidle' });

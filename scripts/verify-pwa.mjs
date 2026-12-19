@@ -542,6 +542,18 @@ try {
     mp3Facts ? `${mp3Facts.duration.toFixed(2)} s` : 'nothing came out',
   );
 
+  // v3: a document written and saved as Word, offline.
+  await page.goto(`${base}/w/text/write/`);
+  await page.getByRole('textbox', { name: 'Document' }).click();
+  await page.keyboard.type('Written offline');
+  const offlineDoc = await save(page.getByRole('button', { name: 'Save as Word' })).catch(
+    () => null,
+  );
+  check(
+    'offline: saving a document as Word',
+    offlineDoc !== null && offlineDoc.bytes.includes(Buffer.from('word/document.xml')),
+  );
+
   check('offline: the server was never reached', server.requests.length === before);
 } catch (error) {
   check(

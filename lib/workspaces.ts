@@ -293,6 +293,28 @@ export const QR_TOOLS: readonly Tool[] = [
   },
 ];
 
+/** Utilities in Text and Markdown: counting words and writing a document. */
+export const TEXT_TOOLS: readonly Tool[] = [
+  {
+    id: 'text-count',
+    name: 'Word counter',
+    href: '/w/text/count/',
+    icon: 'txt',
+    blurb: 'Words, characters, sentences and paragraphs, with reading and speaking time.',
+    keywords:
+      'word count counter characters letters sentences paragraphs reading time speaking time essay limit',
+  },
+  {
+    id: 'text-write',
+    name: 'Write a document',
+    href: '/w/text/write/',
+    icon: 'docx',
+    blurb: 'Headings, lists, tables and pictures, saved as Word, PDF or Markdown.',
+    keywords:
+      'write document editor word processor docx pdf markdown heading bold italic list table picture notes essay',
+  },
+];
+
 /** The Media workspace: video and sound, on the browser's own codecs. */
 export const MEDIA_TOOLS: readonly Tool[] = [
   {
@@ -440,7 +462,7 @@ export const WORKSPACES: readonly Workspace[] = [
     name: 'Text and Markdown',
     formats: ['md', 'txt', 'html'],
     icon: 'md',
-    tools: [],
+    tools: TEXT_TOOLS,
     accent: {
       text: 'text-accent-text',
       border: 'border-accent-text',

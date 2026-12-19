@@ -226,6 +226,26 @@ const SCREENS = [
   },
   { name: 'Make a video smaller', path: '/w/media/compress/' },
   {
+    name: 'Word counter, with text',
+    path: '/w/text/count/',
+    async setup(page) {
+      await page.getByLabel('Your text').fill('Counting words. Two sentences here.');
+    },
+  },
+  {
+    name: 'Write a document, with a table',
+    path: '/w/text/write/',
+    async setup(page) {
+      await page.getByRole('textbox', { name: 'Document' }).click();
+      await page.keyboard.type('A heading');
+      await page.getByRole('button', { name: 'Heading 1', exact: true }).click();
+      await page.keyboard.press('End');
+      await page.keyboard.press('Enter');
+      await page.getByRole('button', { name: 'Table', exact: true }).click();
+    },
+  },
+  { name: 'Text and Markdown workspace', path: '/w/text/' },
+  {
     name: 'Compare, with differences',
     path: '/w/pdf/compare/',
     async setup(page) {

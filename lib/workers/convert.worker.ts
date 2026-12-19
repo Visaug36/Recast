@@ -17,6 +17,7 @@ import type {
 import type { PdfInfo, PdfToolRequest, PdfToolResult, Word } from '@/lib/pdf/types';
 import type { OcrRequest, OcrResult } from '@/lib/ocr/types';
 import type { ImageEditRequest, ImageEditResult } from '@/lib/images/tools';
+import type { DocBlock } from '@/lib/text/doc';
 
 installPolyfills();
 
@@ -122,8 +123,18 @@ export interface ImageEditWorkerRequest {
   request: ImageEditRequest;
 }
 
+/** The document editor: the model written as Word or PDF. */
+export interface WriteDocumentRequest {
+  kind: 'write-document';
+  jobId: string;
+  blocks: DocBlock[];
+  title: string;
+  to: 'docx' | 'pdf';
+}
+
 export type WorkerRequest =
   | ConvertRequest
+  | WriteDocumentRequest
   | ImageEditWorkerRequest
   | OcrWorkerRequest
   | PdfToolWorkerRequest
@@ -219,6 +230,11 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     return;
   }
 
+  if (request.kind === 'write-document') {
+    await writeDocument(request, reply);
+    return;
+  }
+
   const { file, from, to } = request;
 
   const route = find(from, to);
@@ -309,6 +325,42 @@ async function imagesPdf(
     reply({
       jobId,
       error: 'The PDF engine did not load. Reload the page and try again.',
+    });
+  }
+}
+
+async function writeDocument(
+  request: WriteDocumentRequest,
+  reply: (message: ConvertResponse) => void,
+) {
+  const { jobId, blocks, title, to } = request;
+  let shared: typeof import('@/lib/registry/shared');
+  try {
+    shared = await import('@/lib/registry/shared');
+    const writer = await import('@/lib/text/write');
+    const { fileStem } = await import('@/lib/text/doc');
+    const name = fileStem(title);
+    if (to === 'docx') {
+      const bytes = await writer.docToDocx(blocks, name);
+      reply({
+        jobId,
+        result: { files: [shared.outputFile(`${name}.x`, 'docx', bytes)] },
+      });
+    } else {
+      const { bytes, warnings } = await writer.docToPdf(blocks, name);
+      reply({
+        jobId,
+        result: { files: [shared.outputFile(`${name}.x`, 'pdf', bytes)], warnings },
+      });
+    }
+  } catch (cause) {
+    console.error('[recast] writing the document failed', cause);
+    reply({
+      jobId,
+      error:
+        cause instanceof Error && cause.name === 'RecastError'
+          ? cause.message
+          : `Recast could not write the ${to === 'docx' ? 'Word file' : 'PDF'}. Try again, and if it happens again, the console has the details.`,
     });
   }
 }
