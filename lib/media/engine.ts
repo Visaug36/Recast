@@ -12,7 +12,7 @@ import {
   VIDEO_CODECS,
   COMPRESS_AUDIO_BPS,
   PRESETS,
-  comfortableBitrate,
+  compressBitrate,
   fitInside,
   gifDelays,
   gifFrames,
@@ -67,9 +67,31 @@ function mediabunny(): Promise<MB> {
   return loaded;
 }
 
-/** True where the browser has WebCodecs at all; most tools need it. */
-export function hasWebCodecs(): boolean {
-  return typeof VideoEncoder !== 'undefined' && typeof AudioEncoder !== 'undefined';
+/**
+ * Whether this browser has the part of WebCodecs a tool cannot do without. A
+ * GIF only reads pictures; Make smaller writes them; Convert is often a copy
+ * that needs no codec at all, so it is never turned away up front: when it
+ * would need one the browser lacks, the conversion itself says so.
+ */
+export function canRun(tool: 'convert' | 'compress' | 'gif' | 'audio' | 'trim'): boolean {
+  if (tool === 'gif') return typeof VideoDecoder !== 'undefined';
+  if (tool === 'compress') return typeof VideoEncoder !== 'undefined';
+  return true;
+}
+
+/** Throws the stop message if the person has pressed Stop. */
+function checkStopped(run: { signal?: AbortSignal }) {
+  if (run.signal?.aborted) throw new MediaError('Stopped.');
+}
+
+/** An out-of-memory failure, said as one rather than as a damaged file. */
+function memoryError(error: unknown): MediaError | null {
+  return error instanceof RangeError ||
+    (error instanceof DOMException && error.name === 'QuotaExceededError')
+    ? new MediaError(
+        "This file is too big for this device's memory. Trim it first, or use a computer.",
+      )
+    : null;
 }
 
 function browserWorker(): WorkerLike {
@@ -227,12 +249,17 @@ async function convert(
     if (!conversion.isValid) throw refusal(conversion, what);
     if (run.onProgress) conversion.onProgress = (p) => run.onProgress?.(p);
     const abort = () => void conversion.cancel();
+    // A listener added to a signal that has already fired never runs, so a
+    // Stop pressed while the file was being opened is checked here.
+    checkStopped(run);
     run.signal?.addEventListener('abort', abort);
     try {
       await conversion.execute();
     } catch (error) {
       if (run.signal?.aborted) throw new MediaError('Stopped.');
       if (error instanceof MediaError) throw error;
+      const memory = memoryError(error);
+      if (memory) throw memory;
       throw new MediaError(
         `Making ${what} stopped partway. The file may be damaged, or this browser may not handle its codec.`,
       );
@@ -264,7 +291,9 @@ export async function runMedia(
   job: MediaJob,
   run: RunOptions = {},
 ): Promise<MediaResult> {
+  checkStopped(run);
   const mb = await mediabunny();
+  checkStopped(run);
   const name = outputName(file.name, job);
 
   if (job.tool === 'convert') {
@@ -273,6 +302,7 @@ export async function runMedia(
         ? { start: job.start, end: job.end }
         : undefined;
     const plays = PLAYS_IN[job.container];
+    let unplayable: string | null = null;
     const blob = await convert(
       mb,
       file,
@@ -285,13 +315,33 @@ export async function runMedia(
         video: async (track) => {
           const codec = await track.getCodec();
           if (!plays || (codec && plays.video.includes(codec))) return {};
+          const w = await track.getDisplayWidth();
+          const h = await track.getDisplayHeight();
+          // H.264 and H.265 encoders want an even width and height; screen
+          // recordings are often odd, so the size is rounded down to even.
+          const even = {
+            width: Math.max(2, w - (w % 2)),
+            height: Math.max(2, h - (h % 2)),
+          };
           const next = await videoCodec(
             mb,
             VIDEO_CODECS[job.container],
-            await track.getDisplayWidth(),
-            await track.getDisplayHeight(),
+            even.width,
+            even.height,
           );
-          return next && next !== codec ? { codec: next } : {};
+          if (!next) {
+            unplayable = codec;
+            return {};
+          }
+          if (next === codec) return {};
+          return even.width !== w || even.height !== h
+            ? {
+                codec: next,
+                width: even.width,
+                height: even.height,
+                fit: 'fill' as const,
+              }
+            : { codec: next };
         },
         audio: async (track) => {
           const codec = await track.getCodec();
@@ -309,10 +359,20 @@ export async function runMedia(
       `a ${job.container.toUpperCase()} file`,
       run,
     );
-    return { blob, name };
+    return {
+      blob,
+      name,
+      note: unplayable
+        ? `This browser cannot re-encode the picture, so it was copied as ${String(unplayable).toUpperCase()}, which many players (QuickTime, iPhones) cannot open in ${job.container.toUpperCase()}. Try WebM or MKV, or Chrome on a computer.`
+        : undefined,
+    };
   }
 
   if (job.tool === 'audio') {
+    const info = await probe(file);
+    if (!info.audio)
+      throw new MediaError('This file has no sound, so there is nothing to take out.');
+    checkStopped(run);
     if (job.format === 'mp3') registerMp3(mb, browserWorker);
     const codec = AUDIO_CODEC_OF[job.format];
     const trim =
@@ -331,8 +391,6 @@ export async function runMedia(
           ...(codec === 'pcm-s16'
             ? {}
             : { quality: new mb.Quality({ bitrate: job.kbps * 1000 }) }),
-          // LAME takes one or two channels; so do most players.
-          numberOfChannels: undefined,
         },
         tracks: 'primary',
       },
@@ -393,7 +451,16 @@ async function compress(
         : 'This browser cannot write video. Try Chrome or Edge on a computer.',
     );
 
-  let bitrate = comfortableBitrate(size.width, size.height, info.video.fps);
+  if (!(seconds > 0))
+    throw new MediaError(
+      'This video has no length Recast can read, so it cannot be made smaller.',
+    );
+  let bitrate = compressBitrate(
+    size.width,
+    size.height,
+    info.video.fps,
+    (file.size * 8) / seconds,
+  );
   if (bytes) {
     const fits = videoBitrateFor(bytes, seconds, info.audio ? COMPRESS_AUDIO_BPS : 0);
     if (fits === null)
@@ -440,15 +507,20 @@ async function compress(
   let blob = await attempt(bitrate);
   // Encoders overshoot now and then. One more try, scaled down, keeps the promise.
   if (bytes && blob.size > bytes) {
-    blob = await attempt(
-      Math.max(60_000, Math.floor(bitrate * (bytes / blob.size) * 0.9)),
-    );
+    checkStopped(run);
+    const over = blob.size;
+    // The first try is let go before the second is made: two whole videos at
+    // once is what runs a phone out of memory.
+    blob = new Blob([]);
+    blob = await attempt(Math.max(60_000, Math.floor(bitrate * (bytes / over) * 0.9)));
     if (blob.size > bytes)
       throw new MediaError(
         `This browser could not get the video under ${(bytes / 1e6).toFixed(0)} MB. Trim it first, or choose a bigger size.`,
       );
   }
   const notes: string[] = [];
+  if (!bytes && blob.size >= file.size)
+    notes.push('This video was already small for its size, so this copy is not smaller.');
   if (info.audio && !audioCodec)
     notes.push('This browser cannot write AAC or Opus sound, so the video has none.');
   if (preset?.needs === 'avc' && audioCodec === 'opus')
@@ -481,24 +553,42 @@ async function gif(
     const delays = gifDelays(count, job.fps);
     const sink = new mb.CanvasSink(track, { width, height, fit: 'fill', poolSize: 2 });
     const writer = new GifWriter({ width, height, loops: 0 });
+    // Frames are copied onto one canvas made for reading back, so each read is
+    // from memory rather than a copy back from the graphics card.
+    const reader = document.createElement('canvas');
+    reader.width = width;
+    reader.height = height;
+    const readCtx = reader.getContext('2d', { willReadFrequently: true })!;
     let i = 0;
     let last: Uint8ClampedArray | null = null;
-    for await (const frame of sink.canvasesAtTimestamps(times)) {
-      if (run.signal?.aborted) throw new MediaError('Stopped.');
-      let rgba: Uint8ClampedArray | null = last;
-      if (frame) {
-        const ctx = frame.canvas.getContext('2d') as
-          CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
-        if (ctx) rgba = ctx.getImageData(0, 0, width, height).data;
+    try {
+      for await (const frame of sink.canvasesAtTimestamps(times)) {
+        checkStopped(run);
+        let rgba: Uint8ClampedArray | null = last;
+        if (frame) {
+          readCtx.clearRect(0, 0, width, height);
+          readCtx.drawImage(frame.canvas as CanvasImageSource, 0, 0);
+          rgba = readCtx.getImageData(0, 0, width, height).data;
+        }
+        if (rgba) {
+          writer.add({ rgba, delay: delays[i] ?? 100 });
+          last = rgba;
+        }
+        i += 1;
+        run.onProgress?.(i / count);
+        // Lets the page draw, and the Stop button answer, between frames.
+        await new Promise((r) => setTimeout(r, 0));
       }
-      if (rgba) {
-        writer.add({ rgba, delay: delays[i] ?? 100 });
-        last = rgba;
-      }
-      i += 1;
-      run.onProgress?.(i / count);
-      // Lets the page draw its progress between frames.
-      if (i % 4 === 0) await new Promise((r) => setTimeout(r, 0));
+    } catch (error) {
+      if (error instanceof MediaError) throw error;
+      const memory = memoryError(error);
+      if (memory) throw memory;
+      throw new MediaError(
+        'The video stopped playing partway, so the GIF could not be finished. The file may be damaged.',
+      );
+    } finally {
+      reader.width = 0;
+      reader.height = 0;
     }
     if (!last)
       throw new MediaError('No pictures could be read from this part of the video.');
@@ -506,9 +596,4 @@ async function gif(
   } finally {
     input.dispose();
   }
-}
-
-/** For checks: the MIME type of what a job makes. */
-export function mimeOf(name: string): string {
-  return MIME[name.slice(name.lastIndexOf('.') + 1)] ?? 'application/octet-stream';
 }

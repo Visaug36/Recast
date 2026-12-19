@@ -7,6 +7,8 @@ import { mp3Frames, readMp3FrameHeader, registerMp3, type WorkerLike } from './m
 import {
   clampRange,
   comfortableBitrate,
+  compressBitrate,
+  rangeProblem,
   fitInside,
   formatTime,
   gifDelays,
@@ -219,5 +221,37 @@ describe('the media engine on real files', () => {
     expect(header.totalSize).toBe(417);
     expect(header.audioSamplesInFrame).toBe(1152);
     expect(readMp3FrameHeader(0x12345678)).toBeNull();
+  });
+});
+
+describe('the v3 review fixes', () => {
+  it('says when the end is at or before the start', () => {
+    expect(rangeProblem(10, 5, 60)).toMatch(/before the start/);
+    expect(rangeProblem(10, 10, 60)).toMatch(/before the start/);
+    expect(rangeProblem(2, 5, 60)).toBeNull();
+  });
+
+  it('never asks "just smaller" for more than the file already uses', () => {
+    const source = 1_500_000;
+    expect(compressBitrate(1280, 720, 30, source)).toBeLessThan(source);
+    expect(compressBitrate(1280, 720, 30, source)).toBeGreaterThanOrEqual(MIN_VIDEO_BPS);
+  });
+
+  it('trims sound-only files into M4A, not an MP4', () => {
+    for (const ext of ['flac', 'aac']) expect(trimExtension(`song.${ext}`)).toBe('m4a');
+    expect(trimExtension('a.oga')).toBe('ogg');
+  });
+
+  it('stops before it starts when Stop was already pressed', async () => {
+    const stop = new AbortController();
+    stop.abort();
+    const { runMedia } = await import('./engine');
+    await expect(
+      runMedia(
+        new File([new Uint8Array(64)], 'x.wav'),
+        { tool: 'audio', format: 'wav', kbps: 128 },
+        { signal: stop.signal },
+      ),
+    ).rejects.toThrow('Stopped.');
   });
 });

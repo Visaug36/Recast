@@ -199,14 +199,16 @@ export function medianCut(rgba: Uint8ClampedArray, pixels: number, count: number
 
   const channel = (k: number, c: number) => (k >> (10 - c * 5)) & 31;
   let boxes: number[][] = [used];
+  // Each box's pixel count, kept beside it rather than summed again on every
+  // split: 255 splits of a frame's every box was millions of additions a frame.
+  let weights: number[] = [used.reduce((sum, k) => sum + histogram[k]!, 0)];
   while (boxes.length < count) {
     // Split the box with the most pixels that can still be split.
     let pick = -1;
     let most = 0;
     for (let b = 0; b < boxes.length; b++) {
       if (boxes[b]!.length < 2) continue;
-      let weight = 0;
-      for (const k of boxes[b]!) weight += histogram[k]!;
+      const weight = weights[b]!;
       if (weight > most) {
         most = weight;
         pick = b;
@@ -230,9 +232,8 @@ export function medianCut(rgba: Uint8ClampedArray, pixels: number, count: number
       }
     }
     box.sort((a, b) => channel(a, widest) - channel(b, widest));
-    let half = 0;
-    for (const k of box) half += histogram[k]!;
-    half /= 2;
+    const total = weights[pick]!;
+    const half = total / 2;
     let cut = 0;
     for (let seen = 0; cut < box.length - 1; cut++) {
       seen += histogram[box[cut]!]!;
@@ -244,9 +245,15 @@ export function medianCut(rgba: Uint8ClampedArray, pixels: number, count: number
     cut = Math.min(cut, box.length - 2);
     const left = box.slice(0, cut + 1);
     const right = box.slice(cut + 1);
-    boxes = [...boxes.slice(0, pick), left, right, ...boxes.slice(pick + 1)].filter(
-      (b) => b.length > 0,
-    );
+    let leftWeight = 0;
+    for (const k of left) leftWeight += histogram[k]!;
+    boxes = [...boxes.slice(0, pick), left, right, ...boxes.slice(pick + 1)];
+    weights = [
+      ...weights.slice(0, pick),
+      leftWeight,
+      total - leftWeight,
+      ...weights.slice(pick + 1),
+    ];
   }
 
   return boxes.map((box) => {

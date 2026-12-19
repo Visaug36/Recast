@@ -117,6 +117,10 @@ export function outputName(name: string, job: MediaJob): string {
 export function trimExtension(name: string): string {
   const ext = name.slice(name.lastIndexOf('.') + 1).toLowerCase();
   if (ext === 'm4v') return 'mp4';
+  if (ext === 'oga') return 'ogg';
+  // Sound in a container Recast cannot write goes into M4A, not into an MP4
+  // that players would open as a video with no picture.
+  if (['aac', 'flac', 'm4b', 'caf', 'aif', 'aiff', 'wma'].includes(ext)) return 'm4a';
   return ['mp4', 'webm', 'mov', 'mkv', 'mp3', 'm4a', 'wav', 'ogg', 'opus'].includes(ext)
     ? ext
     : 'mp4';
@@ -228,6 +232,38 @@ export function clampRange(
   const s = Math.min(Math.max(0, start), Math.max(0, duration - 0.1));
   const e = Math.max(Math.min(end, duration), s + 0.1);
   return { start: s, end: Math.min(e, duration) };
+}
+
+/**
+ * What is wrong with a chosen part, in a sentence, or null when it can be
+ * made. An end at or before the start is said, never quietly turned into a
+ * tenth of a second.
+ */
+export function rangeProblem(
+  start: number,
+  end: number,
+  duration: number,
+): string | null {
+  if (!Number.isFinite(start) || !Number.isFinite(end))
+    return 'Type the times as 1:30 or 90.';
+  if (end <= start + 0.05) return 'The end is before the start. Move one of them.';
+  if (start >= duration - 0.05) return 'The start is at or past the end of the file.';
+  return null;
+}
+
+/**
+ * The bitrate "just smaller" asks for: comfortable for the size, and always
+ * well under the file's own, or the "smaller" file comes out bigger.
+ */
+export function compressBitrate(
+  width: number,
+  height: number,
+  fps: number,
+  sourceBps: number,
+): number {
+  const comfortable = comfortableBitrate(width, height, fps);
+  if (!(sourceBps > 0)) return comfortable;
+  return Math.max(MIN_VIDEO_BPS, Math.min(comfortable, Math.floor(sourceBps * 0.7)));
 }
 
 /** True for a file the Media tools should try: by type, or by extension when there is none. */
