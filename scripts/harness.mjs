@@ -17,7 +17,11 @@ export async function harness(name, port, { launch = {}, context: extra = {} } =
   mkdirSync(downloads, { recursive: true });
   const { origin, base, missing, close } = await serve(port);
   const { check, finish } = checker();
-  const browser = await chromium.launch(launch);
+  const browser = await chromium.launch({
+    // Media checks make sound without a click; nothing here plays it aloud.
+    args: ['--autoplay-policy=no-user-gesture-required'],
+    ...launch,
+  });
   const context = await browser.newContext({
     acceptDownloads: true,
     viewport: { width: 1280, height: 900 },

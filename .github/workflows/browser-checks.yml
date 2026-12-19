@@ -141,6 +141,7 @@ jobs:
       # each download read back for its container, length, tracks and codecs.
       - name: Media with the network watched
         if: always()
+        timeout-minutes: 15
         run: |
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
           pnpm verify:media
@@ -149,6 +150,7 @@ jobs:
       # Word, PDF and Markdown, and every file opened again to check it.
       - name: Word counter and documents with the network watched
         if: always()
+        timeout-minutes: 10
         run: |
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
           pnpm verify:utilities

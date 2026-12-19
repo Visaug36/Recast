@@ -41,12 +41,15 @@ export function wavFile(seconds, rate = 44100) {
  * (VP8 or VP9 with Opus). Returns the bytes.
  */
 export async function recordClip(page, seconds = 4) {
-  const b64 = await page.evaluate(async (seconds) => {
+  const recording = page.evaluate(async (seconds) => {
     const canvas = document.createElement('canvas');
     canvas.width = 640;
     canvas.height = 360;
     const g = canvas.getContext('2d');
     const audio = new AudioContext();
+    // Without a click, a page's sound may start suspended; it is asked to run,
+    // and the recording goes ahead either way.
+    void audio.resume().catch(() => {});
     const tone = audio.createOscillator();
     tone.frequency.value = 440;
     const out = audio.createMediaStreamDestination();
@@ -77,19 +80,25 @@ export async function recordClip(page, seconds = 4) {
     };
     draw();
     recorder.start(250);
+    // Timers rather than animation frames: a page in the background gets no
+    // frames, and the recording must end whatever the page is doing.
     await new Promise((resolve) => {
-      const tick = () => {
+      const timer = setInterval(() => {
         draw();
-        if (performance.now() - began < seconds * 1000) requestAnimationFrame(tick);
-        else resolve();
-      };
-      requestAnimationFrame(tick);
+        if (performance.now() - began >= seconds * 1000) {
+          clearInterval(timer);
+          resolve();
+        }
+      }, 1000 / 30);
     });
-    const done = new Promise((resolve) => (recorder.onstop = resolve));
-    recorder.stop();
+    const done = new Promise((resolve) => {
+      recorder.onstop = resolve;
+      setTimeout(resolve, 5000);
+    });
+    if (recorder.state !== 'inactive') recorder.stop();
     await done;
     tone.stop();
-    await audio.close();
+    void audio.close().catch(() => {});
     const blob = new Blob(parts, { type: 'video/webm' });
     const bytes = new Uint8Array(await blob.arrayBuffer());
     let text = '';
@@ -97,6 +106,15 @@ export async function recordClip(page, seconds = 4) {
       text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return btoa(text);
   }, seconds);
+  const b64 = await Promise.race([
+    recording,
+    new Promise((_, reject) =>
+      setTimeout(
+        () => reject(new Error('the recording did not finish in a minute')),
+        60000,
+      ),
+    ),
+  ]);
   return Buffer.from(b64, 'base64');
 }
 
