@@ -81,9 +81,10 @@ await step('Convert a video', async () => {
   check('the download is named for the original (clip.mp4)', out?.name === 'clip.mp4');
   const facts = out ? await readMedia(out.bytes) : null;
   check(
-    'it is an MP4 with the picture and the sound, as long as the original',
+    'it is an MP4 with H.264 picture and the sound, as long as the original',
     facts !== null &&
       /MP4/i.test(facts.format) &&
+      ['avc', 'hevc'].includes(facts.video?.codec) &&
       facts.video?.width === 640 &&
       facts.audio !== null &&
       near(facts.duration, 4, 0.6),

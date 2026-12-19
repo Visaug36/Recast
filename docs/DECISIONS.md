@@ -73,7 +73,10 @@ one-request-at-a-time queue for documents.
 
 Converting a WebM to MKV, or an MP4 to MOV, moves the encoded video as it is:
 no quality is lost and it takes seconds. A codec the new container cannot
-hold is re-encoded with the first one this browser can write. A trim is
+hold is re-encoded with the first one this browser can write. MP4 and MOV go
+one step further: they can hold VP8 or Opus, but many players cannot play
+those, so a picture that is not H.264 or H.265 and sound that is not AAC or
+MP3 are re-encoded for them. A trim is
 copied only when its cut falls within a tenth of a second of a key frame;
 otherwise the cut part is re-encoded, so it starts where it was asked to.
 

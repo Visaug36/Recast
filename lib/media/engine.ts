@@ -7,7 +7,9 @@
 
 import { GifWriter } from '@/lib/images/gif';
 import {
+  AUDIO_CODECS,
   AUDIO_CODEC_OF,
+  VIDEO_CODECS,
   COMPRESS_AUDIO_BPS,
   PRESETS,
   comfortableBitrate,
@@ -51,6 +53,12 @@ export interface MediaResult {
 }
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+
+/** What MP4 and MOV players everywhere expect; WebM and MKV take what they hold. */
+const PLAYS_IN: Partial<Record<Container, { video: string[]; audio: string[] }>> = {
+  mp4: { video: ['avc', 'hevc'], audio: ['aac', 'mp3'] },
+  mov: { video: ['avc', 'hevc'], audio: ['aac', 'mp3'] },
+};
 const LAME_URL = `${BASE}/recast-worker/lame/mp3-encoder.worker.js`;
 
 let loaded: Promise<MB> | null = null;
@@ -264,11 +272,40 @@ export async function runMedia(
       job.start !== undefined || job.end !== undefined
         ? { start: job.start, end: job.end }
         : undefined;
+    const plays = PLAYS_IN[job.container];
     const blob = await convert(
       mb,
       file,
       job.container,
-      { trim, copy: trim ? { boundaryTolerance: 0.1 } : {} },
+      {
+        trim,
+        copy: trim ? { boundaryTolerance: 0.1 } : {},
+        // A codec the container can hold but most players cannot (VP8 in an
+        // MP4) is re-encoded into one they all can; any other is copied.
+        video: async (track) => {
+          const codec = await track.getCodec();
+          if (!plays || (codec && plays.video.includes(codec))) return {};
+          const next = await videoCodec(
+            mb,
+            VIDEO_CODECS[job.container],
+            await track.getDisplayWidth(),
+            await track.getDisplayHeight(),
+          );
+          return next && next !== codec ? { codec: next } : {};
+        },
+        audio: async (track) => {
+          const codec = await track.getCodec();
+          if (!plays || (codec && plays.audio.includes(codec))) return {};
+          const next = await mb.getFirstEncodableAudioCodec(
+            [...AUDIO_CODECS[job.container]],
+            {
+              numberOfChannels: Math.min(2, await track.getNumberOfChannels()),
+              sampleRate: await track.getSampleRate(),
+            },
+          );
+          return next && next !== codec ? { codec: next } : {};
+        },
+      },
       `a ${job.container.toUpperCase()} file`,
       run,
     );
