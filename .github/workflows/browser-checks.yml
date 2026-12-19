@@ -110,6 +110,15 @@ jobs:
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
           pnpm verify:pwa
 
+      # v3: Annotate a PDF with the mouse: highlight, underline, strike out,
+      # pen, text box, sticky note and picture, undo and redo, paste, then
+      # the saved annotations read back, and the locked-in version.
+      - name: Annotate a PDF with the network watched
+        if: always()
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          pnpm verify:annotate
+
       # After-screenshots of the stage, light and dark, desktop and phone
       # width, for the pull request. Uploaded even when a check above failed,
       # because a picture of the failure is the fastest way to read it.

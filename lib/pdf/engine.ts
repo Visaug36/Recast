@@ -2,6 +2,7 @@ import { PDFDocument } from 'pdf-lib';
 import type { OutputFile, ProgressFn, Warning } from '@/lib/registry/types';
 import { fail, note, readArrayBuffer } from '@/lib/registry/shared';
 import { readPdf } from '@/lib/registry/converters/_pdfread';
+import { annotate } from './annotate';
 import { diffLines } from './compare';
 import { compressImages, type JpegCodec } from './compress';
 import { fillForm, hasXfa, listFields } from './forms';
@@ -297,6 +298,11 @@ export async function runPdfTool(
         files: [pdfFile(out, `${stem(request.file.name)}-unlocked.pdf`)],
         warnings: [],
       };
+    }
+    case 'annotate': {
+      const doc = await openPdf(request.file);
+      const { warnings } = await annotate(doc, request.marks, request.flatten);
+      return { files: [await one(doc, request.file.name, 'annotated')], warnings };
     }
     case 'compare': {
       const [a, b] = [await readPdf(request.a, onProgress), await readPdf(request.b)];

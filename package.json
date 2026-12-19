@@ -32,6 +32,7 @@
     "verify:mobile": "node scripts/verify-mobile.mjs",
     "verify:a11y": "node scripts/verify-a11y.mjs",
     "verify:pwa": "node scripts/verify-pwa.mjs",
+    "verify:annotate": "node scripts/verify-annotate.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {

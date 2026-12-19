@@ -14,7 +14,7 @@ import type {
   ScanPageRequest,
   ScanSettings,
 } from '@/lib/scan/types';
-import type { PdfInfo, PdfToolRequest, PdfToolResult } from '@/lib/pdf/types';
+import type { PdfInfo, PdfToolRequest, PdfToolResult, Word } from '@/lib/pdf/types';
 import type { OcrRequest, OcrResult } from '@/lib/ocr/types';
 import type { ImageEditRequest, ImageEditResult } from '@/lib/images/tools';
 
@@ -100,6 +100,14 @@ export interface PdfThumbsRequest {
   pages?: number[];
 }
 
+/** The annotator: the words on some pages and where they sit. */
+export interface PdfWordsRequest {
+  kind: 'pdf-words';
+  jobId: string;
+  file: File;
+  pages: number[];
+}
+
 /** Reading text: photos, scans or PDFs into text, a searchable PDF or Word. */
 export interface OcrWorkerRequest {
   kind: 'ocr';
@@ -121,6 +129,7 @@ export type WorkerRequest =
   | PdfToolWorkerRequest
   | PdfInfoRequest
   | PdfThumbsRequest
+  | PdfWordsRequest
   | DetectRequest
   | ImagesPdfRequest
   | ScanDetectRequest
@@ -134,6 +143,7 @@ export type ConvertResponse =
   | { jobId: string; pdf: PdfToolResult }
   | { jobId: string; info: PdfInfo }
   | { jobId: string; thumbs: Blob[] }
+  | { jobId: string; words: Word[][] }
   | { jobId: string; ocr: OcrResult }
   | { jobId: string; edited: ImageEditResult }
   /** `unreadable`: the worker could not decode the picture, so the page may try. */
@@ -183,7 +193,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   if (
     request.kind === 'pdf-tool' ||
     request.kind === 'pdf-info' ||
-    request.kind === 'pdf-thumbs'
+    request.kind === 'pdf-thumbs' ||
+    request.kind === 'pdf-words'
   ) {
     await pdfWorkspace(request, reply);
     return;
@@ -432,7 +443,7 @@ async function scan(
  * a password tool actually runs.
  */
 async function pdfWorkspace(
-  request: PdfToolWorkerRequest | PdfInfoRequest | PdfThumbsRequest,
+  request: PdfToolWorkerRequest | PdfInfoRequest | PdfThumbsRequest | PdfWordsRequest,
   reply: (message: ConvertResponse) => void,
 ) {
   const { jobId } = request;
@@ -454,6 +465,8 @@ async function pdfWorkspace(
   try {
     if (request.kind === 'pdf-info') {
       reply({ jobId, info: await engine.inspect(request.file) });
+    } else if (request.kind === 'pdf-words') {
+      reply({ jobId, words: await browser.pageWords(request.file, request.pages) });
     } else if (request.kind === 'pdf-thumbs') {
       reply({
         jobId,

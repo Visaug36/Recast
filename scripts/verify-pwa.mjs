@@ -19,6 +19,7 @@
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PDFDocument } from 'pdf-lib';
 import { chromium } from 'playwright';
 import { checker, root, serve } from './static-server.mjs';
 import { drawPage, found } from './ocr-scene.mjs';
@@ -483,6 +484,31 @@ try {
     found(read) === 1,
     `${Math.round(found(read) * 100)}% of words`,
   );
+
+  // v3: annotating a PDF, offline.
+  await page.goto(`${base}/w/pdf/annotate/`);
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'notes.pdf',
+    mimeType: 'application/pdf',
+    buffer: readFileSync(join(fixtures, 'sample.pdf')),
+  });
+  const annotated = await (async () => {
+    await page.locator('[data-words="ready"]').waitFor({ timeout: 60000 });
+    await page.getByRole('radio', { name: 'Sticky note', exact: true }).click();
+    await page.getByTestId('annotate-stage').focus();
+    await page.keyboard.press('Enter');
+    await page.getByLabel('Sticky note', { exact: true }).fill('Offline note');
+    await page.getByRole('button', { name: 'Save with one mark' }).click();
+    await page.getByRole('button', { name: /^Download/ }).waitFor({ timeout: 90000 });
+    return save(page.getByRole('button', { name: /^Download/ }));
+  })().catch(() => null);
+  const noteCount =
+    annotated === null
+      ? 0
+      : await PDFDocument.load(annotated.bytes).then(
+          (doc) => doc.getPage(0).node.Annots()?.size() ?? 0,
+        );
+  check('offline: annotating a PDF', noteCount === 1, `${noteCount} annotations`);
 
   check('offline: the server was never reached', server.requests.length === before);
 } catch (error) {

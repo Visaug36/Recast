@@ -166,6 +166,19 @@ const SCREENS = [
     ),
   },
   {
+    name: 'Annotate, with a text box',
+    path: '/w/pdf/annotate/',
+    async setup(page) {
+      await withPdf(pdfFile('statement.pdf', letter), (p) =>
+        p.locator('[data-words="ready"]'),
+      )(page);
+      await page.getByRole('radio', { name: 'Text box', exact: true }).click();
+      await page.getByTestId('annotate-stage').focus();
+      await page.keyboard.press('Enter');
+      await page.getByLabel('Text box', { exact: true }).fill('Exam on Thursday');
+    },
+  },
+  {
     name: 'Compare, with differences',
     path: '/w/pdf/compare/',
     async setup(page) {

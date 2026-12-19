@@ -120,6 +120,16 @@ export const IMAGE_TOOLS: readonly Tool[] = [
  */
 export const PDF_TOOLS: readonly Tool[] = [
   {
+    id: 'pdf-annotate',
+    name: 'Annotate a PDF',
+    href: '/w/pdf/annotate/',
+    icon: 'pdf',
+    blurb:
+      'Highlight, underline, draw, add text, notes and pictures, saved into the PDF.',
+    keywords:
+      'annotate highlight underline strike strikethrough markup pen draw ink comment sticky note text box stamp study notes',
+  },
+  {
     id: 'pdf-organize',
     name: 'Organize pages',
     href: '/w/pdf/organize/',

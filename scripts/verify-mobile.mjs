@@ -329,6 +329,49 @@ for (const phone of PHONES) {
       texts.length === 3 && texts.every((t) => !t.includes(digits)),
     );
 
+    // 8. Annotate a PDF with a finger: the pen draws, the page does not
+    // scroll under it, and the saved PDF has the drawing in it.
+    await page.goto(`${base}/w/pdf/annotate/`, { waitUntil: 'networkidle' });
+    await page.locator('input[type=file]').setInputFiles(asPdf(letter));
+    const sheet = page.getByTestId('annotate-stage');
+    await page.locator('[data-words="ready"]').waitFor({ timeout: 60000 });
+    await page.getByRole('radio', { name: 'Pen', exact: true }).tap();
+    check(
+      tag('the annotator keeps the page still under a finger'),
+      (await sheet.evaluate((el) => getComputedStyle(el).touchAction)) === 'none',
+    );
+    const area = await sheet.boundingBox();
+    const touch = (type, x, y) =>
+      sheet.dispatchEvent(type, {
+        pointerId: 7,
+        pointerType: 'touch',
+        isPrimary: true,
+        clientX: area.x + x * area.width,
+        clientY: area.y + y * area.height,
+        button: 0,
+        buttons: type === 'pointerup' ? 0 : 1,
+      });
+    await touch('pointerdown', 0.2, 0.5);
+    for (const t of [0.1, 0.2, 0.3, 0.4, 0.5])
+      await touch('pointermove', 0.2 + t, 0.5 + t / 4);
+    await touch('pointerup', 0.7, 0.62);
+    check(
+      tag('a finger draws with the pen'),
+      (await page.getByRole('button', { name: 'Pen drawing', exact: true }).count()) ===
+        1,
+    );
+    check(tag('the annotator fits the screen'), await fits(page));
+    await page.getByRole('button', { name: /^Save with one mark$/ }).tap();
+    const marked = await readPdf(page, page.getByRole('button', { name: 'Download' }));
+    const annots = await PDFDocument.load(marked.bytes).then(
+      (doc) => doc.getPage(0).node.Annots()?.size() ?? 0,
+    );
+    check(
+      tag('the drawing is saved into the PDF'),
+      annots === 1,
+      `${annots} annotations`,
+    );
+
     // 7. iPhone only: a batch too big for an iOS tab is warned about first.
     if (phone.ios) {
       await page.goto(`${base}/w/images/to-pdf/`, { waitUntil: 'networkidle' });

@@ -27,6 +27,36 @@ export interface Box {
   h: number;
 }
 
+/** A point on a page as the reader sees it, in fractions from the top left. */
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * One mark of the annotator, on one page counted from 0, in the reader's
+ * frame. Colours are `#rrggbb`; sizes and widths are in points.
+ */
+export type Mark =
+  | {
+      kind: 'highlight' | 'underline' | 'strike';
+      page: number;
+      color: string;
+      /** One box per line of text covered. */
+      quads: Box[];
+      /** The words covered, kept with the mark so a reader can list them. */
+      text?: string;
+    }
+  | { kind: 'ink'; page: number; color: string; width: number; paths: Point[][] }
+  | { kind: 'text'; page: number; color: string; size: number; box: Box; text: string }
+  | { kind: 'note'; page: number; color: string; at: Point; text: string }
+  | { kind: 'image'; page: number; box: Box; image: Blob };
+
+/** A word on a page, where it sits in the reader's frame. */
+export interface Word extends Box {
+  text: string;
+}
+
 /** A box on one page, counted from 0. */
 export interface PageBox extends Box {
   page: number;
@@ -123,7 +153,8 @@ export type PdfToolRequest =
   | { tool: 'metadata'; file: File; fields: MetaFields; strip: boolean }
   | { tool: 'protect'; file: File; password: string; allow: Permissions }
   | { tool: 'unlock'; file: File; password: string }
-  | { tool: 'compare'; a: File; b: File };
+  | { tool: 'compare'; a: File; b: File }
+  | { tool: 'annotate'; file: File; marks: Mark[]; flatten: boolean };
 
 export type PdfToolName = PdfToolRequest['tool'];
 

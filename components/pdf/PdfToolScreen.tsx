@@ -117,6 +117,16 @@ export default function PdfToolScreen({ slug }: { slug: string }) {
   usePastedFiles(add);
 
   async function add(incoming: File[]) {
+    // A picture brought to the annotator while a PDF is open is a picture to
+    // place on it, not a PDF to open instead.
+    if (slug === 'annotate' && files.length > 0) {
+      const image = incoming.find((file) => file.type.startsWith('image/'));
+      if (image) {
+        window.dispatchEvent(new CustomEvent('recast:annotate-image', { detail: image }));
+        incoming = incoming.filter((file) => file !== image);
+        if (incoming.length === 0) return;
+      }
+    }
     const accepted: File[] = [];
     const refused: string[] = [];
     for (const file of incoming) {
