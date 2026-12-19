@@ -27,7 +27,7 @@ describe('the workspaces', () => {
     expect(WORKSPACES.flatMap((w) => w.formats).sort()).toEqual([...FORMATS].sort());
   });
 
-  it('are the eight the brief names, each with its own accent', () => {
+  it('are the ten the briefs name, each with its own accent', () => {
     expect(WORKSPACES.map((w) => w.id).sort()).toEqual(
       [
         'data',
@@ -36,6 +36,8 @@ describe('the workspaces', () => {
         'opendocument',
         'pdf',
         'powerpoint',
+        'qr',
+        'media',
         'text',
         'word',
       ].sort(),

@@ -22,6 +22,7 @@ import { formPdf, letterPdf } from './pdf-scene.mjs';
 import { drawPage } from './ocr-scene.mjs';
 import { drawPhoto } from './scan-scene.mjs';
 import { checker, root, serve } from './static-server.mjs';
+import { wavFile } from './media-scene.mjs';
 
 const fixtures = join(root, 'test', 'fixtures');
 const { base, missing, close } = await serve(4178);
@@ -166,6 +167,85 @@ const SCREENS = [
     ),
   },
   {
+    name: 'Annotate, with a text box',
+    path: '/w/pdf/annotate/',
+    async setup(page) {
+      await withPdf(pdfFile('statement.pdf', letter), (p) =>
+        p.locator('[data-words="ready"]'),
+      )(page);
+      await page.getByRole('radio', { name: 'Text box', exact: true }).click();
+      await page.getByTestId('annotate-stage').focus();
+      await page.keyboard.press('Enter');
+      await page.getByLabel('Text box', { exact: true }).fill('Exam on Thursday');
+    },
+  },
+  {
+    name: 'Print layouts, folded sheet',
+    path: '/w/pdf/print/',
+    async setup(page) {
+      await withPdf(pdfFile('statement.pdf', letter), (p) =>
+        p.getByRole('radio', { name: 'Folded sheet', exact: true }),
+      )(page);
+      await page.getByRole('radio', { name: 'Folded sheet', exact: true }).click();
+    },
+  },
+  {
+    name: 'QR maker, with a styled link',
+    path: '/w/qr/make/',
+    async setup(page) {
+      await page.getByLabel('Link').fill('example.com');
+      await page.getByLabel('A frame with a caption').check();
+      await page.locator('[data-scan="scans"]').waitFor({ timeout: 30000 });
+    },
+  },
+  { name: 'QR reader', path: '/w/qr/read/' },
+  { name: 'QR Studio workspace', path: '/w/qr/' },
+  { name: 'Media workspace', path: '/w/media/' },
+  {
+    name: 'Video to sound, with a sound file',
+    path: '/w/media/audio/',
+    async setup(page) {
+      await page
+        .locator('input[type=file]')
+        .setInputFiles({ name: 'tone.wav', mimeType: 'audio/wav', buffer: wavFile(2) });
+      await page.getByRole('region', { name: 'Options' }).waitFor({ timeout: 60000 });
+    },
+  },
+  {
+    name: 'Trim, with a sound file and a result',
+    path: '/w/media/trim/',
+    async setup(page) {
+      await page
+        .locator('input[type=file]')
+        .setInputFiles({ name: 'tone.wav', mimeType: 'audio/wav', buffer: wavFile(2) });
+      await page.getByLabel('End', { exact: true }).fill('1');
+      await page.getByLabel('End', { exact: true }).press('Enter');
+      await page.getByRole('button', { name: 'Trim', exact: true }).click();
+      await page.getByTestId('media-result').waitFor({ timeout: 60000 });
+    },
+  },
+  { name: 'Make a video smaller', path: '/w/media/compress/' },
+  {
+    name: 'Word counter, with text',
+    path: '/w/text/count/',
+    async setup(page) {
+      await page.getByLabel('Your text').fill('Counting words. Two sentences here.');
+    },
+  },
+  {
+    name: 'Write a document, with a table',
+    path: '/w/text/write/',
+    async setup(page) {
+      await page.getByRole('textbox', { name: 'Document' }).click();
+      await page.keyboard.type('A heading');
+      await page.getByRole('button', { name: 'Heading 1', exact: true }).click();
+      await page.keyboard.press('End');
+      await page.keyboard.press('Enter');
+      await page.getByRole('button', { name: 'Table', exact: true }).click();
+    },
+  },
+  { name: 'Text and Markdown workspace', path: '/w/text/' },
+  {
     name: 'Compare, with differences',
     path: '/w/pdf/compare/',
     async setup(page) {
@@ -296,6 +376,7 @@ async function tabThrough(page, limit = 150) {
   const reached = new Set();
   const noRing = [];
   const offScreen = [];
+  let last = '';
   // Start from the top of the document, as a keyboard user arriving does.
   // Blurring is not enough: the browser keeps its place at whatever a setup
   // step last clicked, and Tab would carry on from there. So focus moves to a
@@ -331,7 +412,12 @@ async function tabThrough(page, limit = 150) {
       };
     });
     if (!stop) break;
+    // A player's own buttons sit inside it, so its play button, timeline and
+    // volume are several stops on one element, one after the other. Only a
+    // return to an earlier control means the walk has gone all the way round.
+    if (stop.id === last) continue;
     if (reached.has(stop.id)) break; // wrapped round
+    last = stop.id;
     reached.add(stop.id);
     if (!stop.ring) noRing.push(stop.label);
     if (!stop.visible) offScreen.push(stop.label);

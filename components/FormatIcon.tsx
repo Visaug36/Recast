@@ -51,7 +51,7 @@ interface Tile {
  * of a conversion pair), but the Images workspace and its tool still need a
  * tile that sits beside the other fourteen.
  */
-export type TileKind = Format | 'img';
+export type TileKind = Format | 'img' | 'qr' | 'media';
 
 const TILES: Record<TileKind, Tile> = {
   pdf: {
@@ -138,6 +138,22 @@ const TILES: Record<TileKind, Tile> = {
     size: 8.2,
     y: 16.2,
     tracking: -0.3,
+  },
+  qr: {
+    fill: '#3d4a5c',
+    text: 'QR',
+    ink: '#ffffff',
+    size: 10.4,
+    y: 16.6,
+    tracking: -0.4,
+  },
+  media: {
+    fill: '#8b5300',
+    text: 'AV',
+    ink: '#ffffff',
+    size: 10.4,
+    y: 16.6,
+    tracking: -0.4,
   },
   json: {
     fill: '#c9a227',

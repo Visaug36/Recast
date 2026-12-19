@@ -8,9 +8,10 @@ import type {
   ScanPageRequest,
   ScanSettings,
 } from '@/lib/scan/types';
-import type { PdfInfo, PdfToolRequest, PdfToolResult } from '@/lib/pdf/types';
+import type { PdfInfo, PdfToolRequest, PdfToolResult, Word } from '@/lib/pdf/types';
 import type { OcrRequest, OcrResult } from '@/lib/ocr/types';
 import type { ImageEditRequest, ImageEditResult } from '@/lib/images/tools';
+import type { DocBlock } from '@/lib/text/doc';
 import { useJobs } from './store';
 
 /** A conversion that has not finished in this long is treated as wedged. */
@@ -80,6 +81,7 @@ interface Sink {
   pdf?: (result: PdfToolResult) => void;
   info?: (info: PdfInfo) => void;
   thumbs?: (thumbs: Blob[]) => void;
+  words?: (words: Word[][]) => void;
   ocr?: (result: OcrResult) => void;
   edited?: (result: ImageEditResult) => void;
 }
@@ -145,6 +147,8 @@ function runOne(
         sink.info?.(event.data.info);
       } else if ('thumbs' in event.data) {
         sink.thumbs?.(event.data.thumbs);
+      } else if ('words' in event.data) {
+        sink.words?.(event.data.words);
       } else if ('ocr' in event.data) {
         sink.ocr?.(event.data.ocr);
       } else if ('edited' in event.data) {
@@ -437,6 +441,17 @@ export function pdfThumbnails(
   );
 }
 
+/** The words on some pages of a PDF and where they sit, for the annotator. */
+export function pdfWords(
+  file: File,
+  pages: number[],
+): Promise<{ words: Word[][] } | { error: string }> {
+  return queuePdf(
+    { kind: 'pdf-words', jobId: `pdft-${pdfToolCounter++}`, file, pages },
+    (resolve) => ({ words: (words) => resolve({ words }) }),
+  );
+}
+
 let ocrCounter = 0;
 
 /**
@@ -472,5 +487,19 @@ export function editImage(
       error: (error, unreadable) =>
         resolve(unreadable ? { error, unreadable } : { error }),
     }),
+  );
+}
+
+let documentCounter = 0;
+
+/** The document editor's model, written as a Word file or a PDF in the worker. */
+export function writeDocument(
+  blocks: DocBlock[],
+  title: string,
+  to: 'docx' | 'pdf',
+): Promise<{ result: ConversionResult } | { error: string }> {
+  return queuePdf(
+    { kind: 'write-document', jobId: `doc-${documentCounter++}`, blocks, title, to },
+    (resolve) => ({ result: (result) => resolve({ result }) }),
   );
 }

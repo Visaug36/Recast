@@ -18,7 +18,7 @@ describe('the matrix page', () => {
     expect(tools.length).toBeLessThan(WORKSPACES.flatMap((ws) => ws.tools).length);
     expect(document.body).toHaveTextContent(`${tools.length} more tools work on files`);
     expect(document.body).toHaveTextContent(
-      'with Read text (OCR) listed in both and counted once',
+      'with Read text (OCR) listed in both PDF and Images and counted once',
     );
     for (const ws of WORKSPACES.filter((w) => w.tools.length > 0)) {
       const link = screen.getByRole('link', { name: `${ws.tools.length} in ${ws.name}` });

@@ -2,7 +2,16 @@ import type { TileKind } from '@/components/FormatIcon';
 import { FORMATS, FORMAT_LABEL, allRoutes, type Format } from '@/lib/registry';
 
 export type WorkspaceId =
-  'pdf' | 'word' | 'powerpoint' | 'data' | 'images' | 'text' | 'ebooks' | 'opendocument';
+  | 'pdf'
+  | 'word'
+  | 'powerpoint'
+  | 'data'
+  | 'images'
+  | 'text'
+  | 'ebooks'
+  | 'opendocument'
+  | 'qr'
+  | 'media';
 
 /** A tool that is not a registry conversion, such as Images to PDF. */
 export interface Tool {
@@ -120,6 +129,26 @@ export const IMAGE_TOOLS: readonly Tool[] = [
  */
 export const PDF_TOOLS: readonly Tool[] = [
   {
+    id: 'pdf-annotate',
+    name: 'Annotate a PDF',
+    href: '/w/pdf/annotate/',
+    icon: 'pdf',
+    blurb:
+      'Highlight, underline, draw, add text, notes and pictures, saved into the PDF.',
+    keywords:
+      'annotate highlight underline strike strikethrough markup pen draw ink comment sticky note text box stamp study notes',
+  },
+  {
+    id: 'pdf-print',
+    name: 'Print layouts',
+    href: '/w/pdf/print/',
+    icon: 'pdf',
+    blurb:
+      'Handouts with lines for notes, pages per sheet, booklets and the folded tarheyyi sheet.',
+    keywords:
+      'print handout handouts slides notes lines n-up pages per sheet booklet saddle stitch fold folded sheet tarheyyi tarhiyya exam sheet double sided duplex imposition',
+  },
+  {
     id: 'pdf-organize',
     name: 'Organize pages',
     href: '/w/pdf/organize/',
@@ -234,6 +263,116 @@ export const PDF_TOOLS: readonly Tool[] = [
   },
 ];
 
+/** QR Studio: making codes, reading them, and many at once from a list. */
+export const QR_TOOLS: readonly Tool[] = [
+  {
+    id: 'qr-make',
+    name: 'Make a QR code',
+    href: '/w/qr/make/',
+    icon: 'qr',
+    blurb: 'Links, Wi-Fi, contacts, events and more, styled your way, checked to scan.',
+    keywords:
+      'qr code generator make create link url wifi wi-fi contact vcard email sms phone location map event calendar logo colour gradient frame scan me png svg',
+  },
+  {
+    id: 'qr-read',
+    name: 'Read a QR code',
+    href: '/w/qr/read/',
+    icon: 'qr',
+    blurb: 'Scan with the camera, or from a picture or a pasted screenshot.',
+    keywords:
+      'qr code reader scanner scan decode camera screenshot picture what does it say',
+  },
+  {
+    id: 'qr-batch',
+    name: 'QR codes from a list',
+    href: '/w/qr/batch/',
+    icon: 'qr',
+    blurb: 'One code for each line or CSV row, all in the same style, as a ZIP.',
+    keywords: 'qr batch bulk many list csv spreadsheet zip codes',
+  },
+];
+
+/** Utilities in Text and Markdown: counting words and writing a document. */
+export const TEXT_TOOLS: readonly Tool[] = [
+  {
+    id: 'text-count',
+    name: 'Word counter',
+    href: '/w/text/count/',
+    icon: 'txt',
+    blurb: 'Words, characters, sentences and paragraphs, with reading and speaking time.',
+    keywords:
+      'word count counter characters letters sentences paragraphs reading time speaking time essay limit',
+  },
+  {
+    id: 'text-write',
+    name: 'Write a document',
+    href: '/w/text/write/',
+    icon: 'docx',
+    blurb: 'Headings, lists, tables and pictures, saved as Word, PDF or Markdown.',
+    keywords:
+      'write document editor word processor docx pdf markdown heading bold italic list table picture notes essay',
+  },
+];
+
+/** The Media workspace: video and sound, on the browser's own codecs. */
+export const MEDIA_TOOLS: readonly Tool[] = [
+  {
+    id: 'media-convert',
+    name: 'Convert a video',
+    href: '/w/media/convert/',
+    icon: 'media',
+    blurb:
+      'MP4, WebM, MOV and MKV, one into another, copied without loss where it can be.',
+    keywords:
+      'video convert mp4 webm mov mkv m4v .mp4 .webm .mov .mkv quicktime matroska container change format',
+  },
+  {
+    id: 'media-audio',
+    name: 'Video to sound',
+    href: '/w/media/audio/',
+    icon: 'media',
+    blurb: 'The sound from a video or an audio file, as MP3, M4A, Opus or WAV.',
+    keywords:
+      'audio sound music mp3 m4a aac opus wav ogg flac extract audio from video convert audio .mp3 .m4a .wav song podcast',
+  },
+  {
+    id: 'media-trim',
+    name: 'Trim video or audio',
+    href: '/w/media/trim/',
+    icon: 'media',
+    blurb: 'Keep only the part you want, with a preview to find the start and the end.',
+    keywords: 'trim cut clip shorten start end video audio part section',
+  },
+  {
+    id: 'media-compress',
+    name: 'Make a video smaller',
+    href: '/w/media/compress/',
+    icon: 'media',
+    blurb: 'Fit for WhatsApp, fit for email, or under a size you choose.',
+    keywords:
+      'compress reduce shrink smaller size video whatsapp email mb megabytes send share',
+  },
+  {
+    id: 'media-gif',
+    name: 'Video to GIF',
+    href: '/w/media/gif/',
+    icon: 'media',
+    blurb: 'A few seconds of a video as an animated GIF that plays anywhere.',
+    keywords: 'gif animated animation video to gif clip meme loop',
+  },
+];
+
+/** A Media tool's slug: `trim` for `/w/media/trim/`. */
+export function mediaToolSlug(tool: Tool): string {
+  return tool.id.replace(/^media-/, '');
+}
+
+/** The Media tool at `/w/media/<slug>/`. */
+export function mediaTool(slug: string): Tool | undefined {
+  return MEDIA_TOOLS.find((tool) => mediaToolSlug(tool) === slug);
+}
+
 /**
  * The workspaces, in the order the home ledger shows them.
  *
@@ -260,6 +399,26 @@ export const WORKSPACES: readonly Workspace[] = [
       text: 'text-accent-images',
       border: 'border-accent-images',
       bg: 'bg-accent-images',
+    },
+  },
+  {
+    id: 'qr',
+    name: 'QR Studio',
+    formats: [],
+    icon: 'qr',
+    tools: QR_TOOLS,
+    accent: { text: 'text-accent-qr', border: 'border-accent-qr', bg: 'bg-accent-qr' },
+  },
+  {
+    id: 'media',
+    name: 'Media',
+    formats: [],
+    icon: 'media',
+    tools: MEDIA_TOOLS,
+    accent: {
+      text: 'text-accent-media',
+      border: 'border-accent-media',
+      bg: 'bg-accent-media',
     },
   },
   {
@@ -303,7 +462,7 @@ export const WORKSPACES: readonly Workspace[] = [
     name: 'Text and Markdown',
     formats: ['md', 'txt', 'html'],
     icon: 'md',
-    tools: [],
+    tools: TEXT_TOOLS,
     accent: {
       text: 'text-accent-text',
       border: 'border-accent-text',

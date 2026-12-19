@@ -157,8 +157,8 @@ await step('The PDF workspace', async () => {
     `${said} said, ${links.length} linked`,
   );
   check(
-    'there are 14 PDF tools, and Read text',
-    links.filter((p) => p.includes('/w/pdf/')).length === 14 &&
+    'there are 16 PDF tools, and Read text',
+    links.filter((p) => p.includes('/w/pdf/')).length === 16 &&
       links.some((p) => p.endsWith('/w/images/read-text/')),
   );
 });

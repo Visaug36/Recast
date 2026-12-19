@@ -14,9 +14,10 @@ import type {
   ScanPageRequest,
   ScanSettings,
 } from '@/lib/scan/types';
-import type { PdfInfo, PdfToolRequest, PdfToolResult } from '@/lib/pdf/types';
+import type { PdfInfo, PdfToolRequest, PdfToolResult, Word } from '@/lib/pdf/types';
 import type { OcrRequest, OcrResult } from '@/lib/ocr/types';
 import type { ImageEditRequest, ImageEditResult } from '@/lib/images/tools';
+import type { DocBlock } from '@/lib/text/doc';
 
 installPolyfills();
 
@@ -100,6 +101,14 @@ export interface PdfThumbsRequest {
   pages?: number[];
 }
 
+/** The annotator: the words on some pages and where they sit. */
+export interface PdfWordsRequest {
+  kind: 'pdf-words';
+  jobId: string;
+  file: File;
+  pages: number[];
+}
+
 /** Reading text: photos, scans or PDFs into text, a searchable PDF or Word. */
 export interface OcrWorkerRequest {
   kind: 'ocr';
@@ -114,13 +123,24 @@ export interface ImageEditWorkerRequest {
   request: ImageEditRequest;
 }
 
+/** The document editor: the model written as Word or PDF. */
+export interface WriteDocumentRequest {
+  kind: 'write-document';
+  jobId: string;
+  blocks: DocBlock[];
+  title: string;
+  to: 'docx' | 'pdf';
+}
+
 export type WorkerRequest =
   | ConvertRequest
+  | WriteDocumentRequest
   | ImageEditWorkerRequest
   | OcrWorkerRequest
   | PdfToolWorkerRequest
   | PdfInfoRequest
   | PdfThumbsRequest
+  | PdfWordsRequest
   | DetectRequest
   | ImagesPdfRequest
   | ScanDetectRequest
@@ -134,6 +154,7 @@ export type ConvertResponse =
   | { jobId: string; pdf: PdfToolResult }
   | { jobId: string; info: PdfInfo }
   | { jobId: string; thumbs: Blob[] }
+  | { jobId: string; words: Word[][] }
   | { jobId: string; ocr: OcrResult }
   | { jobId: string; edited: ImageEditResult }
   /** `unreadable`: the worker could not decode the picture, so the page may try. */
@@ -183,7 +204,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   if (
     request.kind === 'pdf-tool' ||
     request.kind === 'pdf-info' ||
-    request.kind === 'pdf-thumbs'
+    request.kind === 'pdf-thumbs' ||
+    request.kind === 'pdf-words'
   ) {
     await pdfWorkspace(request, reply);
     return;
@@ -205,6 +227,11 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 
   if (request.kind === 'image-edit') {
     await imageEdit(request, reply);
+    return;
+  }
+
+  if (request.kind === 'write-document') {
+    await writeDocument(request, reply);
     return;
   }
 
@@ -298,6 +325,42 @@ async function imagesPdf(
     reply({
       jobId,
       error: 'The PDF engine did not load. Reload the page and try again.',
+    });
+  }
+}
+
+async function writeDocument(
+  request: WriteDocumentRequest,
+  reply: (message: ConvertResponse) => void,
+) {
+  const { jobId, blocks, title, to } = request;
+  let shared: typeof import('@/lib/registry/shared');
+  try {
+    shared = await import('@/lib/registry/shared');
+    const writer = await import('@/lib/text/write');
+    const { fileStem } = await import('@/lib/text/doc');
+    const name = fileStem(title);
+    if (to === 'docx') {
+      const bytes = await writer.docToDocx(blocks, name);
+      reply({
+        jobId,
+        result: { files: [shared.outputFile(`${name}.x`, 'docx', bytes)] },
+      });
+    } else {
+      const { bytes, warnings } = await writer.docToPdf(blocks, name);
+      reply({
+        jobId,
+        result: { files: [shared.outputFile(`${name}.x`, 'pdf', bytes)], warnings },
+      });
+    }
+  } catch (cause) {
+    console.error('[recast] writing the document failed', cause);
+    reply({
+      jobId,
+      error:
+        cause instanceof Error && cause.name === 'RecastError'
+          ? cause.message
+          : `Recast could not write the ${to === 'docx' ? 'Word file' : 'PDF'}. Try again, and if it happens again, the console has the details.`,
     });
   }
 }
@@ -432,7 +495,7 @@ async function scan(
  * a password tool actually runs.
  */
 async function pdfWorkspace(
-  request: PdfToolWorkerRequest | PdfInfoRequest | PdfThumbsRequest,
+  request: PdfToolWorkerRequest | PdfInfoRequest | PdfThumbsRequest | PdfWordsRequest,
   reply: (message: ConvertResponse) => void,
 ) {
   const { jobId } = request;
@@ -454,6 +517,8 @@ async function pdfWorkspace(
   try {
     if (request.kind === 'pdf-info') {
       reply({ jobId, info: await engine.inspect(request.file) });
+    } else if (request.kind === 'pdf-words') {
+      reply({ jobId, words: await browser.pageWords(request.file, request.pages) });
     } else if (request.kind === 'pdf-thumbs') {
       reply({
         jobId,

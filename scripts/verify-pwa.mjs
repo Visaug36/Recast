@@ -19,9 +19,11 @@
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PDFDocument } from 'pdf-lib';
 import { chromium } from 'playwright';
 import { checker, root, serve } from './static-server.mjs';
 import { drawPage, found } from './ocr-scene.mjs';
+import { readMedia, wavFile } from './media-scene.mjs';
 
 const PORT = 4190;
 const fixtures = join(root, 'test', 'fixtures');
@@ -482,6 +484,74 @@ try {
     'offline: reading text from a photo',
     found(read) === 1,
     `${Math.round(found(read) * 100)}% of words`,
+  );
+
+  // v3: annotating a PDF, offline.
+  await page.goto(`${base}/w/pdf/annotate/`);
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'notes.pdf',
+    mimeType: 'application/pdf',
+    buffer: readFileSync(join(fixtures, 'sample.pdf')),
+  });
+  const annotated = await (async () => {
+    await page.locator('[data-words="ready"]').waitFor({ timeout: 60000 });
+    await page.getByRole('radio', { name: 'Sticky note', exact: true }).click();
+    await page.getByTestId('annotate-stage').focus();
+    await page.keyboard.press('Enter');
+    await page.getByLabel('Sticky note', { exact: true }).fill('Offline note');
+    await page.getByRole('button', { name: 'Save with one mark' }).click();
+    await page.getByRole('button', { name: /^Download/ }).waitFor({ timeout: 90000 });
+    return save(page.getByRole('button', { name: /^Download/ }));
+  })().catch(() => null);
+  const noteCount =
+    annotated === null
+      ? 0
+      : await PDFDocument.load(annotated.bytes).then(
+          (doc) => doc.getPage(0).node.Annots()?.size() ?? 0,
+        );
+  check('offline: annotating a PDF', noteCount === 1, `${noteCount} annotations`);
+
+  // v3: a QR code, made and checked offline.
+  await page.goto(`${base}/w/qr/make/`);
+  await page.getByLabel('Link').fill('example.com');
+  check(
+    'offline: making a QR code',
+    await page
+      .locator('[data-scan="scans"]')
+      .waitFor({ timeout: 30000 })
+      .then(
+        () => true,
+        () => false,
+      ),
+  );
+
+  // v3: an MP3 made offline, so LAME's worker came from the install.
+  await page.goto(`${base}/w/media/audio/`);
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'tone.wav', mimeType: 'audio/wav', buffer: wavFile(2) });
+  const mp3 = await (async () => {
+    await page.getByRole('button', { name: 'Make the MP3', exact: true }).click();
+    await page.getByTestId('media-result').waitFor({ timeout: 90000 });
+    return save(page.getByRole('button', { name: 'Download tone.mp3' }));
+  })().catch(() => null);
+  const mp3Facts = mp3 ? await readMedia(mp3.bytes).catch(() => null) : null;
+  check(
+    'offline: making an MP3 from a sound file',
+    mp3Facts?.audio?.codec === 'mp3',
+    mp3Facts ? `${mp3Facts.duration.toFixed(2)} s` : 'nothing came out',
+  );
+
+  // v3: a document written and saved as Word, offline.
+  await page.goto(`${base}/w/text/write/`);
+  await page.getByRole('textbox', { name: 'Document' }).click();
+  await page.keyboard.type('Written offline');
+  const offlineDoc = await save(page.getByRole('button', { name: 'Save as Word' })).catch(
+    () => null,
+  );
+  check(
+    'offline: saving a document as Word',
+    offlineDoc !== null && offlineDoc.bytes.includes(Buffer.from('word/document.xml')),
   );
 
   check('offline: the server was never reached', server.requests.length === before);

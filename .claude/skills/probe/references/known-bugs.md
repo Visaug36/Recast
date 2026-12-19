@@ -606,6 +606,104 @@ not the size of what comes out.
 
 ---
 
+## Recast 3
+
+### 26. A finger's first touch ended the stroke on phones
+
+**Symptom** In Annotate a PDF, the phone check's pen stroke drew nothing and
+the page reported a script error, on both the iPhone and the Pixel.
+
+**Detected** By `verify:mobile` in CI, on its first run with the annotator.
+
+**Root cause** `setPointerCapture` throws for a pointer the browser is not
+tracking, and the stroke began after it. Real fingers are tracked; a pointer
+the browser lost track of, or a synthetic one, is not.
+
+**Fix** Capture is tried and its failure ignored; the stroke works without it.
+
+**Pinned by** `verify:mobile` → "a finger draws with the pen".
+
+**Shape to remember** A nice-to-have call placed before the essential one
+can take the essential one down with it.
+
+### 27. Two QR corner styles looked right and did not scan
+
+**Symptom** A square outer corner with a round centre, and dots with square
+centres, drew a clean code that jsQR could not find.
+
+**Detected** By the unit test that decodes every offered combination, before
+anything shipped.
+
+**Root cause** The finder pattern's ratio of dark to light, 1:1:3:1:1, is what
+readers look for. Some outer and inner shapes together moved it too far.
+
+**Fix** Each outer corner offers only the centres that keep the ratio, and
+alignment patterns are always drawn solid.
+
+**Pinned by** `qr.test.ts` → the 240 offered combinations, each decoded.
+
+**Shape to remember** "Every style scans" is a claim about a product of
+options, so the test has to walk the product, not a sample.
+
+### 28. MP3s came out at 32 kbps whatever was chosen
+
+**Symptom** An MP3 asked for at 128 kbps was written at 32.
+
+**Detected** By the unit test that reads every frame header of the MP3 back.
+
+**Root cause** `new Quality(128000)` is not a bitrate in Mediabunny 1.66; a
+bitrate is `new Quality({ bitrate })`. The number was read as something else
+and the encoder fell to its floor.
+
+**Fix** Every Quality is built from `{ bitrate }`.
+
+**Pinned by** `media.test.ts` → "writes an MP3 with LAME in its own worker".
+
+**Shape to remember** A constructor that accepts a bare number for several
+meanings will quietly pick one. Read the output, not the argument.
+
+### 29. A GIF could freeze the tab for good
+
+**Symptom** Video to GIF never finished, and the whole tab stopped answering.
+Since Stage E the same could happen to any picture saved as a GIF.
+
+**Detected** By `verify:media` in CI, whose GIF step hung until the step's
+time limit; the run had no other way to say where.
+
+**Root cause** Median cut splits the heaviest box of colours at the point
+where half its pixels are on each side. When the box's most used colour
+sorted last, the count only reached half at the very end, so one side held
+every colour and the other none. The empty side was dropped, the same box was
+picked again, and the loop never ended.
+
+**Fix** The cut always leaves at least one colour on each side.
+
+**Pinned by** `writers.test.ts` → "finishes when the heaviest colour of a box
+sorts last", which hangs with the fix taken out.
+
+**Shape to remember** A loop that ends when a list grows must prove that
+every pass grows it.
+
+### 30. A paste into the document editor fetched its pictures
+
+**Symptom** Pasting from a web page into Write a document made a request to
+that page's server for any picture in it, though the picture was then dropped.
+
+**Detected** By `verify:utilities`'s privacy check, which pastes HTML with an
+outside picture and watches the network.
+
+**Root cause** The pasted HTML was put into an element of the live page to be
+read, and a picture in the live page starts loading at once, shown or not.
+
+**Fix** Pasted, opened and restored HTML is parsed with `DOMParser`, whose
+document never loads anything.
+
+**Pinned by** `verify:utilities` → "no request left the site".
+
+**Shape to remember** `innerHTML` on a live document is not "just parsing".
+
+---
+
 ## Two tests that passed for the wrong reason
 
 Worth recording separately, because a test that passes against broken code is

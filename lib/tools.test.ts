@@ -10,7 +10,7 @@ describe('the tool palette', () => {
     const tools = WORKSPACES.flatMap((ws) => ws.tools.map((t) => t.id));
     expect(tools).toContain('pdf-redact');
     expect(items.find((i) => i.id === 'pdf-merge')?.href).toBe('/w/pdf/merge/');
-    expect(items.filter((i) => i.hint === 'Workspace')).toHaveLength(8);
+    expect(items.filter((i) => i.hint === 'Workspace')).toHaveLength(WORKSPACES.length);
     expect(items.find((i) => i.id === 'images-to-pdf')?.href).toBe('/w/images/to-pdf/');
     expect(items.find((i) => i.id === 'scan-to-pdf')?.href).toBe('/w/images/scan/');
     expect(

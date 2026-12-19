@@ -24,6 +24,7 @@ import { SECRET, SECRET_BOX, bigPdf, letterPdf, pageTexts } from './pdf-scene.mj
 import { TRUE_CORNERS, drawPhoto } from './scan-scene.mjs';
 import { drawPage, found } from './ocr-scene.mjs';
 import { checker, root, serve, watchNetwork } from './static-server.mjs';
+import { readMedia, wavFile } from './media-scene.mjs';
 
 const fixtures = join(root, 'test', 'fixtures');
 const downloads = join(process.env.SCRATCH ?? '/tmp', 'recast-verify-mobile');
@@ -328,6 +329,124 @@ for (const phone of PHONES) {
       tag('Redact removes the account number on a phone'),
       texts.length === 3 && texts.every((t) => !t.includes(digits)),
     );
+
+    // 8. Annotate a PDF with a finger: the pen draws, the page does not
+    // scroll under it, and the saved PDF has the drawing in it.
+    await page.goto(`${base}/w/pdf/annotate/`, { waitUntil: 'networkidle' });
+    await page.locator('input[type=file]').setInputFiles(asPdf(letter));
+    const marking = page.getByTestId('annotate-stage');
+    await page.locator('[data-words="ready"]').waitFor({ timeout: 60000 });
+    await page.getByRole('radio', { name: 'Pen', exact: true }).tap();
+    check(
+      tag('the annotator keeps the page still under a finger'),
+      (await marking.evaluate((el) => getComputedStyle(el).touchAction)) === 'none',
+    );
+    const area = await marking.boundingBox();
+    const touch = (type, x, y) =>
+      marking.dispatchEvent(type, {
+        pointerId: 7,
+        pointerType: 'touch',
+        isPrimary: true,
+        clientX: area.x + x * area.width,
+        clientY: area.y + y * area.height,
+        button: 0,
+        buttons: type === 'pointerup' ? 0 : 1,
+      });
+    await touch('pointerdown', 0.2, 0.5);
+    for (const t of [0.1, 0.2, 0.3, 0.4, 0.5])
+      await touch('pointermove', 0.2 + t, 0.5 + t / 4);
+    await touch('pointerup', 0.7, 0.62);
+    check(
+      tag('a finger draws with the pen'),
+      (await page.getByRole('button', { name: 'Pen drawing', exact: true }).count()) ===
+        1,
+    );
+    check(tag('the annotator fits the screen'), await fits(page));
+    await page.getByRole('button', { name: /^Save with one mark$/ }).tap();
+    const marked = await readPdf(page, page.getByRole('button', { name: 'Download' }));
+    const annots = await PDFDocument.load(marked.bytes).then(
+      (doc) => doc.getPage(0).node.Annots()?.size() ?? 0,
+    );
+    check(
+      tag('the drawing is saved into the PDF'),
+      annots === 1,
+      `${annots} annotations`,
+    );
+
+    // 9. Print layouts: the folded sheet on a phone.
+    await page.goto(`${base}/w/pdf/print/`, { waitUntil: 'networkidle' });
+    await page.locator('input[type=file]').setInputFiles(asPdf(letter));
+    await page.getByRole('radio', { name: 'Folded sheet', exact: true }).tap();
+    check(tag('print layouts fit the screen'), await fits(page));
+    await page.getByRole('button', { name: 'Make 1 sheet to print' }).tap();
+    const folded = await readPdf(page, page.getByRole('button', { name: 'Download' }));
+    check(
+      tag('the folded sheet is two sides'),
+      folded.pages === 2,
+      `${folded.pages} pages`,
+    );
+
+    // 10. QR Studio on a phone: a code is made and checked, and fits.
+    await page.goto(`${base}/w/qr/make/`, { waitUntil: 'networkidle' });
+    await page.getByLabel('Link').fill('example.com');
+    const qrChecked = await page
+      .locator('[data-scan="scans"]')
+      .waitFor({ timeout: 30000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    check(tag('a QR code is made and checked to scan'), qrChecked);
+    check(tag('the QR maker fits the screen'), await fits(page));
+    await page.goto(`${base}/w/qr/read/`, { waitUntil: 'networkidle' });
+    check(tag('the QR reader fits the screen'), await fits(page));
+
+    // 11. Media on a phone: a sound file into an MP3 with taps, read back.
+    // MP3 runs on Recast's own WASM, so it works where WebCodecs does not.
+    await page.goto(`${base}/w/media/audio/`, { waitUntil: 'networkidle' });
+    await page
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'tone.wav', mimeType: 'audio/wav', buffer: wavFile(2) });
+    await page.getByRole('button', { name: 'Make the MP3', exact: true }).tap();
+    await page.getByTestId('media-result').waitFor({ timeout: 120000 });
+    check(tag('the Media tool fits the screen with its result'), await fits(page));
+    const [sound] = await Promise.all([
+      page.waitForEvent('download', { timeout: 60000 }),
+      page.getByRole('button', { name: 'Download tone.mp3' }).tap(),
+    ]);
+    const soundPath = join(downloads, `${Date.now()}-${sound.suggestedFilename()}`);
+    await sound.saveAs(soundPath);
+    const soundFacts = await readMedia(readFileSync(soundPath));
+    check(
+      tag('a WAV becomes an MP3 of the same length'),
+      soundFacts.audio?.codec === 'mp3' && Math.abs(soundFacts.duration - 2) < 0.15,
+      `${soundFacts.audio?.codec}, ${soundFacts.duration.toFixed(2)} s`,
+    );
+
+    // 12. Utilities on a phone: words counted as typed, and a document written
+    // with taps and saved as Word.
+    await page.goto(`${base}/w/text/count/`, { waitUntil: 'networkidle' });
+    await page.getByLabel('Your text').fill('One two three. Four five.');
+    check(
+      tag('the word counter counts on a phone'),
+      (await page.getByTestId('count-words').innerText()) === '5',
+    );
+    check(tag('the word counter fits the screen'), await fits(page));
+    await page.goto(`${base}/w/text/write/`, { waitUntil: 'networkidle' });
+    await page.getByRole('textbox', { name: 'Document' }).tap();
+    await page.getByRole('button', { name: 'Heading 1', exact: true }).tap();
+    await page.keyboard.type('Phone notes');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Written with a thumb.');
+    check(tag('the document editor fits the screen'), await fits(page));
+    const [word] = await Promise.all([
+      page.waitForEvent('download', { timeout: 60000 }),
+      page.getByRole('button', { name: 'Save as Word' }).tap(),
+    ]);
+    const wordPath = join(downloads, `${Date.now()}-${word.suggestedFilename()}`);
+    await word.saveAs(wordPath);
+    const wordXml = readFileSync(wordPath).includes(Buffer.from('word/document.xml'));
+    check(tag('a document written on a phone saves as Word'), wordXml);
 
     // 7. iPhone only: a batch too big for an iOS tab is warned about first.
     if (phone.ios) {

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OCR_DOWNLOAD_MB } from '@/lib/ocr/types';
-import { allTools } from '@/lib/workspaces';
+import { WORKSPACES, allTools } from '@/lib/workspaces';
 import { fixture } from '@/test/fixtures';
 import { useJobs } from '@/lib/jobs/store';
 import { resetWorker } from '@/lib/jobs/runner';
@@ -87,14 +87,14 @@ describe('the screen', () => {
     expect(screen.getByText(/^\.pdf \.docx \.odt /).textContent).toMatch(/\.csv \.json$/);
   });
 
-  it('lists the eight workspaces, each leading to its own page', () => {
+  it('lists every workspace, each leading to its own page', () => {
     render(<Home />);
     const ledger = document.getElementById('workspaces')!;
     const hrefs = within(ledger)
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'))
       .filter((href) => href?.startsWith('/w/'));
-    expect(hrefs).toHaveLength(8);
+    expect(hrefs).toHaveLength(WORKSPACES.length);
     // The build adds the trailing slash (`trailingSlash: true`); tests run without it.
     // Images has three tools now, so its tile opens the workspace that lists them.
     expect(hrefs.map((h) => h!.replace(/\/$/, ''))).toContain('/w/images');
@@ -300,6 +300,8 @@ describe('nothing on the page leads nowhere', () => {
         '/w/text/',
         '/w/ebooks/',
         '/w/opendocument/',
+        '/w/qr/',
+        '/w/media/',
         'https://github.com/Visaug36/Recast',
         'https://github.com/Visaug36/Recast/blob/main/LICENSE',
         'https://github.com/Visaug36/Recast/issues',

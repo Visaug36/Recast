@@ -1,6 +1,8 @@
 import { loadPdfjs } from '@/lib/registry/converters/_pdfread';
 import { fail } from '@/lib/registry/shared';
 import { lockedMessage } from './load';
+import type { Word } from './types';
+import { splitWords, type TextRun } from './words';
 
 /**
  * Drawing PDF pages to pixels with pdf.js, inside Recast's worker.
@@ -81,6 +83,8 @@ export interface Renderer {
   size(index: number): Promise<{ width: number; height: number }>;
   /** The page's own text, as a reader would select it. */
   text(index: number): Promise<string>;
+  /** Each word on the page and the box it sits in, in the reader's frame. */
+  words(index: number): Promise<Word[]>;
   close(): Promise<void>;
 }
 
@@ -124,6 +128,28 @@ export async function openRenderer(bytes: Uint8Array, name: string): Promise<Ren
       const content = await page.getTextContent();
       page.cleanup();
       return content.items.map((item) => ('str' in item ? item.str : '')).join(' ');
+    },
+    async words(index) {
+      const page = await doc.getPage(index + 1);
+      const viewport = page.getViewport({ scale: 1 });
+      const content = await page.getTextContent();
+      page.cleanup();
+      const runs: TextRun[] = [];
+      for (const item of content.items) {
+        if (!('str' in item) || !item.str.trim()) continue;
+        // Where the run's baseline starts on the page as shown, and how big
+        // and which way its letters are.
+        const m = pdfjs.Util.transform(viewport.transform, item.transform);
+        runs.push({
+          text: item.str,
+          x: m[4],
+          y: m[5],
+          size: Math.hypot(m[2], m[3]),
+          angle: Math.atan2(m[1], m[0]),
+          width: item.width,
+        });
+      }
+      return splitWords(runs, viewport.width, viewport.height);
     },
     async render(index, scale) {
       const page = await doc.getPage(index + 1);

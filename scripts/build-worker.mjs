@@ -106,6 +106,20 @@ cpSync(
 // Tesseract is Apache-2.0, which asks for its licence to travel with it.
 cpSync(join(root, 'node_modules/tesseract.js-core/LICENSE'), join(ocrAssets, 'LICENSE'));
 
+// LAME, for MP3 in the Media tools: the @mediabunny/mp3-encoder package's own
+// worker file, copied unchanged and fetched only when someone makes an MP3.
+// LAME is LGPL-2.0, so it stays a separate file anyone can replace, with its
+// licence beside it, and Recast's code only sends it messages.
+const lame = join(outdir, 'lame');
+mkdirSync(lame, { recursive: true });
+const mp3 = join(root, 'node_modules/@mediabunny/mp3-encoder');
+cpSync(
+  join(mp3, 'dist/bundles/mediabunny-mp3-encoder.worker.js'),
+  join(lame, 'mp3-encoder.worker.js'),
+);
+cpSync(join(mp3, 'licenses/lame/COPYING'), join(lame, 'COPYING'));
+cpSync(join(mp3, 'licenses/lame/LICENSE'), join(lame, 'LICENSE'));
+
 const files = readdirSync(outdir)
   .filter((name) => statSync(join(outdir, name)).isFile())
   .map((name) => ({ name, size: statSync(join(outdir, name)).size }))

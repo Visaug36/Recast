@@ -2,7 +2,9 @@ import { PDFDocument } from 'pdf-lib';
 import type { OutputFile, ProgressFn, Warning } from '@/lib/registry/types';
 import { fail, note, readArrayBuffer } from '@/lib/registry/shared';
 import { readPdf } from '@/lib/registry/converters/_pdfread';
+import { annotate } from './annotate';
 import { diffLines } from './compare';
+import { impose } from './impose';
 import { compressImages, type JpegCodec } from './compress';
 import { fillForm, hasXfa, listFields } from './forms';
 import { rotationOf, visibleFrame } from './frame';
@@ -296,6 +298,21 @@ export async function runPdfTool(
       return {
         files: [pdfFile(out, `${stem(request.file.name)}-unlocked.pdf`)],
         warnings: [],
+      };
+    }
+    case 'annotate': {
+      const doc = await openPdf(request.file);
+      const { warnings } = await annotate(doc, request.marks, request.flatten);
+      return { files: [await one(doc, request.file.name, 'annotated')], warnings };
+    }
+    case 'print': {
+      const doc = await openPdf(request.file);
+      const { doc: out, warnings } = await impose(doc, request.layout);
+      const suffix =
+        request.layout.kind === 'folded' ? 'folded-sheet' : request.layout.kind;
+      return {
+        files: [pdfFile(await savePdf(out), `${stem(request.file.name)}-${suffix}.pdf`)],
+        warnings,
       };
     }
     case 'compare': {

@@ -10,6 +10,167 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 
 ---
 
+## 2026-12-19 — Recast 3, Stage 5: Word counter and documents
+
+### The utilities live in Text and Markdown
+
+Both are about words, and that workspace had no tools of its own. The word
+counter and the document editor appear there and in the Ctrl+K palette.
+
+### Words are counted by the browser's own idea of a word
+
+`Intl.Segmenter` knows that Chinese and Japanese have no spaces between
+words and that an emoji with a skin tone is one character. Where it is
+missing, letters and numbers are counted instead. Reading time is at 238
+words a minute (the adult average in Brysbaert's 2019 review), speaking time
+at 150.
+
+### The editor is the browser's own, and what it holds is rebuilt
+
+**Chosen:** a `contenteditable` area with the browser's editing commands,
+which every browser has and which work with a finger, a keyboard and a
+screen reader. What it holds is read into Recast's own small model (headings,
+paragraphs, quotes, lists, tables, pictures, and bold, italic, underline,
+strike, code and links), and the model is what gets saved. A paste goes
+through the same model, so a script, a tracking picture or a page's styles
+never reach the document. **Rejected:** TipTap or ProseMirror (MIT, excellent,
+and 60 to 100 KB more for a page whose model fits in four hundred lines);
+Quill (its tables are a separate module and its look is its own).
+
+### Word and PDF are written in the worker, Markdown in the page
+
+The `docx` and pdfmake writers already live in the conversion worker, so the
+document is sent there and the file comes back. Word keeps right-to-left
+paragraphs for Arabic and Hebrew. Markdown has nowhere to put a picture, so a
+document with pictures is saved as a ZIP: the `.md` file and an `images`
+folder it points at.
+
+### The draft stays on this device
+
+The document is kept in the browser's local storage as it is typed, so a
+closed tab is not lost work. It never leaves the device. A draft too big for
+local storage (large pictures) says so, and asks for the file to be saved.
+
+### Arabic in the PDF is a known gap
+
+The PDF font Recast embeds (Roboto) has no Arabic, and pdfmake cannot join
+Arabic letters. A PDF of an Arabic document says which characters it could
+not draw and suggests Word or Markdown, which keep them. This is the same
+limit as every other PDF Recast writes.
+
+## 2026-12-19 — Recast 3, Stage 4: Media
+
+### Media runs in the page, not in the conversion worker
+
+The codecs already run off the main thread: WebCodecs hands every frame to the
+browser's own encoder. What is left for JavaScript is reading and writing the
+container, which is light, and the GIF tool needs canvases and the trim tool a
+playing preview, both of which live in the page. So Mediabunny is loaded into
+the page, on demand, by the five Media tools only. The worker keeps its
+one-request-at-a-time queue for documents.
+
+### Copied where it can be, re-encoded only where it must be
+
+Converting a WebM to MKV, or an MP4 to MOV, moves the encoded video as it is:
+no quality is lost and it takes seconds. A codec the new container cannot
+hold is re-encoded with the first one this browser can write. MP4 and MOV go
+one step further: they can hold VP8 or Opus, but many players cannot play
+those, so a picture that is not H.264 or H.265 and sound that is not AAC or
+MP3 are re-encoded for them. A trim is
+copied only when its cut falls within a tenth of a second of a key frame;
+otherwise the cut part is re-encoded, so it starts where it was asked to.
+
+### The presets promise a size, and say so when they cannot keep it
+
+"Fit for WhatsApp" is H.264 in MP4, at most 720p, under 16 MB: the size
+WhatsApp sends as a video rather than a document. A browser without an H.264
+encoder is told so; Recast does not send a VP9 file that some phones will not
+play. "Fit for email" is under 19 MB, and "Under a size" takes any number of
+megabytes. The bitrate is worked out from the length, and if the encoder
+overshoots, the run is repeated once, scaled down. Past that, the page says
+the video is too long for that size and suggests trimming it.
+
+### MP3 is Recast's own glue around LAME's unchanged worker
+
+`lib/media/mp3.ts` is adapted from `@mediabunny/mp3-encoder`'s own code and
+keeps its MPL-2.0 header. The change: LAME is not inlined as a string, but
+fetched from `/recast-worker/lame/` as the package's own worker file, beside
+LAME's licence, and only when someone asks for an MP3. See the exception
+above.
+
+### GIFs are short and small on purpose
+
+Twenty seconds at most, 320, 480 or 640 pixels wide, 8, 12 or 15 frames a
+second, written by the GIF encoder from Stage E. Longer or larger GIFs run to
+tens of megabytes; a video file is the better format there.
+
+### Test media is made when the test runs
+
+The browser check records its video in the page with MediaRecorder (a moving
+picture and a tone), and the unit tests and the phone check make WAV tones in
+Node. No video file lives in the repo, and the test never depends on a codec
+the browser cannot write.
+
+## 2026-12-19 — Recast 3: the plan
+
+Naram asked for v3 on 19 Dec and was away while it was built, so these choices
+were made without him and are written down for him to overturn.
+
+### The annotator is Recast's own, on pdf.js pictures, saved with pdf-lib
+
+pdf.js has an annotation editor, and it was the first thing looked at. It was
+**rejected** because it has no underline, strike-out or sticky-note tool, it
+needs pdf.js's whole viewer and its stylesheet on the page (Recast draws pages
+in the worker), and its toolbar is pdf.js's, not Recast's. Recast draws each
+page in the worker as it already does, puts its own layer over it for touch and
+mouse, and writes every mark with pdf-lib as a real PDF annotation with its own
+appearance stream, so readers that draw annotations themselves and readers that
+only paint appearances both show the same thing.
+
+### QR codes are drawn by Recast, and every style is decoded in a test
+
+`qrcode-generator` (MIT, no dependencies) gives the matrix; Recast turns it into
+shapes, then into SVG, PNG and PDF from the same shapes. **Rejected:**
+`qr-code-styling` (MIT). It draws through the DOM, so its output can only be
+checked in a browser, and its own demo offers combinations that do not scan.
+Drawing the shapes ourselves lets a unit test rasterise every combination
+offered and decode it with `jsqr` (Apache-2.0), which is also the reader.
+A combination that fails is not offered. The reader uses `jsqr` everywhere
+rather than `BarcodeDetector`, which Firefox and desktop Safari lack: one
+reader means one behaviour to test.
+
+### Media runs on WebCodecs through Mediabunny, not ffmpeg.wasm
+
+`mediabunny` (MPL-2.0) reads and writes MP4, MOV, WebM, MKV, MP3, WAV, Ogg and
+more in TypeScript and leaves the codecs to the browser's WebCodecs, so it is
+small, fast and needs no SharedArrayBuffer. **Rejected:** ffmpeg.wasm: GPL with
+the codecs that matter, about 30 MB, and its fast build needs cross-origin
+isolation, which GitHub Pages cannot turn on. Where a browser cannot encode a
+codec, the tool says so before it starts rather than failing halfway.
+
+### MP3 uses LAME, which is LGPL, as a separate file: an exception to check
+
+Naram's rule since Stage C is no GPL, LGPL or AGPL code. His v3 request named
+`@mediabunny/mp3-encoder` for MP3, which is MPL-2.0 itself but encodes with
+LAME, which is **LGPL-2.0**. Browsers have no MP3 encoder of their own, and
+every MP3 encoder that runs in a browser is LAME or another LGPL port, so MP3
+needs LAME or nothing. It ships as the package's own worker file, unchanged,
+served as a separate file beside LAME's licence, and is loaded only when
+someone makes an MP3. Recast's own code talks to it by messages and links
+nothing of it, which is the separation the LGPL asks for: anyone can replace
+the file. **This is the one place v3 bends the licence rule, and it is
+Naram's to confirm.** Taking it out is one file and one option: M4A, Opus and
+WAV stay.
+
+### New workspaces get an accent each, and the old eight are unchanged
+
+QR Studio is slate (`#3d4a5c`, `#a9b6c8` dark) and Media is ochre (`#8b5300`,
+`#e0a84f` dark): darker than the PDF red and the PowerPoint orange so no two
+read alike, and over AA on both canvases. The utilities join Text and
+Markdown, which had no tools of its own.
+
+---
+
 ## 2026-12-11 — Recast 2, Stage F: install it, use it offline
 
 ### The service worker is written by hand, not with Workbox

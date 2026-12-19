@@ -11,6 +11,97 @@ would be two places to keep true, and the numbers below are the link.
 
 ---
 
+## v3.5 — Word counter and documents · 19 Dec
+
+**Shipped.** Two tools in Text and Markdown. The word counter: words,
+characters with and without spaces, sentences, paragraphs, reading and
+speaking time, for typed or pasted text or a text file, in any language.
+Write a document: headings, bold, italic, underline, strike out, lists,
+quotes, tables that grow and shrink, and pictures, saved as Word, PDF or
+Markdown, with the draft kept on the device between visits.
+
+**Broke.** A paste from a web page fetched its pictures before dropping them
+(bug 30), found by the privacy check. A picture placed inside a table cell or
+a list would have been dropped on saving, so the caret now moves to just after
+that block first.
+
+**Taught.** Rebuilding the editor's content from a small model makes paste
+safe and every export agree with every other.
+
+---
+
+## v3.4 — Media · 19 Dec
+
+**Shipped.** A Media workspace with five tools: Convert a video (MP4, WebM,
+MOV, MKV), Video to sound (MP3, M4A, Opus, WAV, with an optional part),
+Trim video or audio with a preview, Make a video smaller (fit for WhatsApp,
+fit for email, just smaller, or under a size) and Video to GIF. Mediabunny on
+WebCodecs; LAME for MP3 as a separate file. `verify:media` records its own
+test video in the page and reads every download back.
+
+**Broke.** MP3s came out at 32 kbps (bug 28), found by a unit test. The GIF
+step froze the tab (bug 29): a median-cut loop from Stage E that could never
+end, found only because the browser check hung.
+
+**Taught.** A media test does not need a media file: the browser can record
+one, and Node can write a WAV.
+
+---
+
+## v3.3 — QR Studio · 19 Dec
+
+**Shipped.** A QR Studio workspace: a maker for links, text, Wi-Fi, contact
+cards, email, SMS, phone numbers, places and events, with dot and corner
+shapes, colours, gradients, a logo and a frame with a caption, saved as PNG,
+SVG or PDF; a batch maker from a list into one ZIP; and a reader for the
+camera, a picture or a pasted screenshot that never opens anything by itself.
+
+**Broke.** Two corner styles that did not scan, caught by the test that
+decodes all 240 offered combinations (bug 27). They are not offered.
+
+**Taught.** A promise about every combination needs a test over every
+combination.
+
+---
+
+## v3.1 and v3.2 — Annotate a PDF, Print layouts · 19 Dec
+
+**Shipped.** Annotate a PDF: highlight, underline and strike out across words,
+a pen, text boxes, sticky notes and picture stamps, with undo, saved into the
+PDF as real annotations or locked into the pages. Print layouts: handouts with
+note lines, pages per sheet, booklets in saddle-stitch order, and the folded
+sheet (tarheyyi).
+
+**Broke.** On phones, a pen stroke could die before it began (bug 26), found
+by `verify:mobile` in CI.
+
+**Taught.** Run the phone check on every new drawing tool: a mouse never
+finds what a finger does.
+
+---
+
+## Recast v3 — the plan · 19 Dec
+
+Five features, one stage each, on the `v3` branch and one pull request. Every
+stage ends with the unit tests, lint, typecheck, build, the bundle budget and
+**every** browser check passing, and a commit. Each new tool gets its own
+browser check that drives the real interface in Chromium, reads the download
+back, and fails on any request that leaves the origin or carries a body.
+
+| Stage | Feature                                                                                                                                                                                                                     | Built with                                                                                                                                                      | Why that and not something else                                                                                                                                                                                                              |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v3.1  | **Annotate a PDF**: highlight, underline, strike out, pen, text boxes, sticky notes, picture stamps, undo and redo, saved into the PDF as real annotations                                                                  | pdf.js (already here) to draw the pages and find the words; Recast's own editor on top; pdf-lib (already here) to write each annotation with its own appearance | pdf.js's own editor has no underline, strike-out or sticky-note tool, needs its whole viewer on the main thread, and looks like pdf.js rather than Recast. pdf-lib writes every type the PDF standard has.                                   |
+| v3.2  | **Print layouts**: handouts (2, 3, 4, 6 or 9 per page, lines for notes optional), pages per sheet, booklets in saddle-stitch order, and the folded sheet (tarheyyi)                                                         | pdf-lib's `embedPages`, already here                                                                                                                            | Imposition is arithmetic on page order and placement; no library does it better than forty lines that are tested.                                                                                                                            |
+| v3.3  | **QR Studio**: a maker for nine kinds of code with dot and corner shapes, colours, gradients, a logo and a frame, exported as PNG, SVG and PDF, plus a CSV batch; a reader for the camera, a picture or a pasted screenshot | `qrcode-generator` (MIT) for the matrix; Recast's own drawing; `jsqr` (Apache-2.0) to read                                                                      | `qr-code-styling` (MIT) draws through the DOM, cannot be checked in Node, and bundles the same generator. Drawing the shapes ourselves means every style can be decoded in a unit test, which is the promise: nothing offered fails to scan. |
+| v3.4  | **Media**: video or audio to MP3 and other audio, convert between MP4, WebM, MOV and MKV, trim, compress with presets and a target size, video to GIF                                                                       | `mediabunny` (MPL-2.0) on the browser's WebCodecs; LAME for MP3 from `@mediabunny/mp3-encoder`'s worker file; Recast's own GIF writer from Stage E              | ffmpeg.wasm is GPL with most codecs, about 30 MB, and fast only with SharedArrayBuffer, which GitHub Pages cannot enable. WebCodecs uses the device's own encoders.                                                                          |
+| v3.5  | **Utilities** in Text: a word counter with reading and speaking time, and a document editor that saves Word, PDF and Markdown                                                                                               | `docx` and `pdfmake`, already here                                                                                                                              | Both writers are already shipped and tested; the editor only has to describe the document to them.                                                                                                                                           |
+
+Two new workspaces, QR Studio and Media, take their own accent and tile, in
+the same family as the other eight. Every new page is lazy: the home page
+loads none of their code, and the entry chunk stays inside its 200 KB.
+
+---
+
 ## The mega check (v2) · 12 Dec
 
 **Shipped.** Paste into every tool, four shortcuts on the installed icon, and

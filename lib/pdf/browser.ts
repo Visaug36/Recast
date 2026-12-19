@@ -98,3 +98,25 @@ export async function thumbnails(
   }
   return out;
 }
+
+/** The words on each asked-for page and where they sit, for the annotator. */
+export async function pageWords(
+  file: File,
+  pages: readonly number[],
+): Promise<import('./types').Word[][]> {
+  const bytes = new Uint8Array(await readArrayBuffer(file));
+  const renderer = await openRenderer(bytes, file.name);
+  try {
+    const out: import('./types').Word[][] = [];
+    for (const index of pages) {
+      out.push(
+        Number.isInteger(index) && index >= 0 && index < renderer.pageCount
+          ? await renderer.words(index)
+          : [],
+      );
+    }
+    return out;
+  } finally {
+    await renderer.close();
+  }
+}
