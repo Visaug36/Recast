@@ -64,12 +64,23 @@ const { bytes: letter, widths } = await makeLetter();
 const png = readFileSync(join(process.cwd(), 'public', 'icon-192.png'));
 const stage = page.getByTestId('annotate-stage');
 
+/**
+ * Scrolls a point of the page to the middle of the window, clear of the
+ * toolbar that stays at the top, and says where it is now.
+ */
+async function bring(point) {
+  const box = await stage.boundingBox();
+  const y = box.y + point.y * box.height;
+  await page.evaluate((dy) => window.scrollBy(0, dy), y - 520);
+}
+
 async function at(point) {
   const box = await stage.boundingBox();
   return { x: box.x + point.x * box.width, y: box.y + point.y * box.height };
 }
 
 async function drag(from, to) {
+  await bring({ x: 0, y: (from.y + to.y) / 2 });
   const a = await at(from);
   const b = await at(to);
   await page.mouse.move(a.x, a.y);
@@ -80,6 +91,7 @@ async function drag(from, to) {
 }
 
 async function tap(point) {
+  await bring(point);
   const a = await at(point);
   await page.mouse.click(a.x, a.y);
 }
@@ -119,8 +131,12 @@ await step('Marking page one', async () => {
   await drag(middleOf(1, 'golf', widths), middleOf(1, 'hotel', widths));
   check(
     'underline and strike-out take the words dragged across',
-    (await page.getByRole('button', { name: 'Underline: Echo foxtrot' }).count()) === 1 &&
-      (await page.getByRole('button', { name: 'Strike-out: golf hotel' }).count()) === 1,
+    (await page
+      .getByRole('button', { name: 'Underline: Echo foxtrot', exact: true })
+      .count()) === 1 &&
+      (await page
+        .getByRole('button', { name: 'Strike-out: golf hotel', exact: true })
+        .count()) === 1,
   );
 
   await tool('Pen');

@@ -333,16 +333,16 @@ for (const phone of PHONES) {
     // scroll under it, and the saved PDF has the drawing in it.
     await page.goto(`${base}/w/pdf/annotate/`, { waitUntil: 'networkidle' });
     await page.locator('input[type=file]').setInputFiles(asPdf(letter));
-    const sheet = page.getByTestId('annotate-stage');
+    const marking = page.getByTestId('annotate-stage');
     await page.locator('[data-words="ready"]').waitFor({ timeout: 60000 });
     await page.getByRole('radio', { name: 'Pen', exact: true }).tap();
     check(
       tag('the annotator keeps the page still under a finger'),
-      (await sheet.evaluate((el) => getComputedStyle(el).touchAction)) === 'none',
+      (await marking.evaluate((el) => getComputedStyle(el).touchAction)) === 'none',
     );
-    const area = await sheet.boundingBox();
+    const area = await marking.boundingBox();
     const touch = (type, x, y) =>
-      sheet.dispatchEvent(type, {
+      marking.dispatchEvent(type, {
         pointerId: 7,
         pointerType: 'touch',
         isPrimary: true,
