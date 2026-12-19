@@ -37,6 +37,8 @@
     "verify:qr": "node scripts/verify-qr.mjs",
     "verify:media": "node scripts/verify-media.mjs",
     "verify:utilities": "node scripts/verify-utilities.mjs",
+    "verify:everywhere": "node scripts/verify-everywhere.mjs",
+    "verify:odd": "node scripts/verify-odd.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {

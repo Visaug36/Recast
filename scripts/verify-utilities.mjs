@@ -28,8 +28,11 @@ const dump = async (label) => {
   console.log(`     ${label}: ${html.slice(0, 900)}`);
 };
 
-const counted = async (name) =>
-  (await page.getByTestId(`count-${name}`).innerText()).replace(/[,\s]/g, '');
+// The counts follow typing a moment behind, so each read waits for them.
+const counted = async (name) => {
+  await page.locator('[data-counting="no"]').waitFor({ timeout: 10000 });
+  return (await page.getByTestId(`count-${name}`).innerText()).replace(/[,\s]/g, '');
+};
 
 await step('Word counter', async () => {
   await page.goto(`${base}/w/text/count/`, { waitUntil: 'networkidle' });
@@ -50,6 +53,7 @@ await step('Word counter', async () => {
   );
 
   await box.fill(Array(476).fill('word').join(' '));
+  await page.locator('[data-counting="no"]').waitFor({ timeout: 10000 });
   check(
     'reading time at 238 and speaking time at 150 words a minute',
     (await page.getByTestId('count-reading-time').innerText()) === '2 min' &&

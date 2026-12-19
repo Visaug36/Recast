@@ -31,6 +31,7 @@ export default function WordCounter() {
   const [text, setText] = useState('');
   const [said, setSaid] = useState('');
   const picker = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   // Counting a long text on every keystroke would make typing lag; the counts
   // follow a moment behind instead.
   const counted = useDeferredValue(text);
@@ -103,6 +104,7 @@ export default function WordCounter() {
             Your text
           </label>
           <textarea
+            ref={box}
             id="count-text"
             value={text}
             onChange={(event) => {
@@ -123,7 +125,15 @@ export default function WordCounter() {
               Open a text file
             </button>
             {text ? (
-              <button type="button" className={TOOL} onClick={() => setText('')}>
+              <button
+                type="button"
+                className={TOOL}
+                onClick={() => {
+                  setText('');
+                  // The Clear button goes away; the text box takes the focus.
+                  box.current?.focus();
+                }}
+              >
                 Clear
               </button>
             ) : null}
@@ -133,7 +143,12 @@ export default function WordCounter() {
           </p>
         </div>
 
-        <section aria-label="Counts" className={`${PANEL} h-fit lg:sticky lg:top-6`}>
+        <section
+          aria-label="Counts"
+          aria-busy={counted !== text}
+          data-counting={counted !== text ? 'yes' : 'no'}
+          className={`${PANEL} h-fit lg:sticky lg:top-6`}
+        >
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-1">
             {rows.map(([label, value]) => (
               <div key={label}>
