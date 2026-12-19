@@ -63,6 +63,51 @@ screenshot, a copied picture or a copied file to the tool on screen; a paste
 into a text box stays a paste of text. The installed icon's long press offers
 Images to PDF, Scan to PDF, Merge PDFs and Read text.
 
+## Recast 3
+
+Recast 3 adds two workspaces, QR Studio and Media, two PDF tools and two
+writing tools. Like everything else here, they run in the tab, work offline
+once Recast is installed, take a paste where they take a file, appear in the
+Ctrl or Cmd with K palette, and work with a finger as well as a mouse.
+
+**Annotate a PDF** highlights, underlines and strikes out words by dragging
+across them, draws with a pen, and adds text boxes, sticky notes and picture
+stamps, in six colours or any other, with undo and redo. The marks are saved
+into the PDF as real annotations that other readers show and can edit, or
+locked into the pages so nobody can change them. It works with a finger or a
+stylus on a phone, and the page holds still while you draw.
+
+**Print layouts** arranges a PDF for printing: handouts with 2, 3, 4, 6 or 9
+slides a page and lines for notes beside each, several pages on one sheet, a
+booklet in the order that folds into the right sequence, and the folded sheet
+(tarheyyi): one double sheet printed on both sides and folded in half into
+four sides, front, inside left, inside right and back, in that order. Each
+layout shows which page lands where before you make it.
+
+**QR Studio** makes QR codes for a link, text, a Wi-Fi network, a contact
+card, an email, a text message, a phone number, a place or an event. The dots
+and corners come in several shapes, the colours can be a gradient, a logo can
+sit in the middle and a frame can carry a caption such as "Scan me". Codes
+save as PNG, SVG or PDF, or many at once from a list into one ZIP. Every style
+it offers is checked by decoding it, and a colour too pale to scan is refused
+with a reason. The reader takes the camera, a picture or a pasted screenshot,
+shows what the code says, and never opens a link until you tap it.
+
+**Media** works on video and sound with the browser's own codecs (WebCodecs),
+through Mediabunny. It converts between MP4, WebM, MOV and MKV, copying the
+video without loss where the new container can hold it; takes the sound out
+of a video, or converts sound, as MP3, M4A, Opus or WAV; trims to a start and
+an end found with a preview; makes a video smaller to fit WhatsApp, an email
+or a size you choose; and turns a few seconds of video into a GIF. A browser
+that cannot do a conversion says so before it starts. MP3 is written by LAME,
+loaded only when you ask for an MP3 (see Licence).
+
+**The word counter** counts words, characters with and without spaces,
+sentences and paragraphs in any language, and says how long the text takes to
+read and to say out loud. **Write a document** is a plain editor with
+headings, bold, italic, underline, lists, quotes, tables and pictures, saved
+as Word, PDF or Markdown. The draft is kept on your device as you type.
+
 ## The constraint
 
 **Every conversion runs client-side. No file is ever uploaded anywhere.**
@@ -129,14 +174,19 @@ pnpm verify:images   # Images to PDF in Chromium, failing on any upload
 pnpm verify:image-tools # the five image tools, each download measured, failing on any upload
 pnpm verify:image-edges # the same tools on one pixel, 144 MP, CMYK, EXIF turns, broken files, 60 at once
 pnpm verify:scan     # Scan to PDF in Chromium, failing on any upload
-pnpm verify:pdf      # all 14 PDF tools, each download read back, failing on any upload
+pnpm verify:pdf      # all 16 PDF tools, each download read back, failing on any upload
 pnpm verify:ocr      # Read text on a photo and a scanned PDF, all three outputs read back
 pnpm verify:mobile   # photo and PDF tools as an iPhone (WebKit) and a Pixel (Chromium)
 pnpm verify:a11y     # Tab, focus rings, names, AA contrast and reduced motion
 pnpm verify:pwa      # install, update, share to, open with, then offline with the server shut
+pnpm verify:annotate # every kind of mark, saved and read back as annotations, then locked in
+pnpm verify:print    # handouts, pages per sheet, booklet and folded sheet, page order read back
+pnpm verify:qr       # styled codes decoded from the PNG, SVG and PDF; the reader on a paste, a file and a camera
+pnpm verify:media    # every Media tool on a recorded video and a WAV, each download parsed
+pnpm verify:utilities # the word counter, and a document saved as Word, PDF and Markdown and read back
 ```
 
-All ten browser checks also run on every pull request, in
+All fifteen browser checks also run on every pull request, in
 `.github/workflows/browser-checks.yml`.
 
 `pnpm verify:browser` is the one that matters most. It serves the built export
@@ -850,3 +900,10 @@ Nadim Awar. Every library and every line of code it ships is MIT-compatible. A f
 font files, pdf.js's Liberation fonts, come unchanged under GPL-2.0 with a font
 exception, beside their licence. `docs/DECISIONS.md` lists each dependency and data
 file added since the licence was set, with its own licence.
+
+One exception to the rule above is MP3. Browsers have no MP3 encoder, and every
+one that runs in a browser is LAME or a port of it, which is LGPL-2.0. Recast
+ships LAME's worker from `@mediabunny/mp3-encoder` unchanged, as a separate file
+in `recast-worker/lame/` beside LAME's licence, fetched only when someone makes
+an MP3. Recast's own code only sends it messages, so the file can be replaced
+or removed on its own. Mediabunny itself is MPL-2.0.
