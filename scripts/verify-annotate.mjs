@@ -121,7 +121,7 @@ await step('Marking page one', async () => {
   check(
     'dragging across words highlights those words',
     (await page
-      .getByRole('button', { name: 'Highlight: bravo charlie delta' })
+      .getByRole('button', { name: 'Highlight: bravo charlie delta', exact: true })
       .count()) === 1,
   );
 
