@@ -162,7 +162,7 @@ export default function MatrixPage() {
         <p className="mt-12">
           <Link
             href="/"
-            className="recast-motion inline-flex h-11 items-center rounded-control bg-plum px-5 text-[15px] font-semibold text-on-plum"
+            className="recast-motion inline-flex h-11 items-center rounded-control bg-plum px-5 text-[15px] font-semibold text-on-plum hover:bg-plum-deep"
           >
             Convert a document
           </Link>

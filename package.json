@@ -40,6 +40,7 @@
     "verify:everywhere": "node scripts/verify-everywhere.mjs",
     "verify:odd": "node scripts/verify-odd.mjs",
     "verify:design": "node scripts/verify-design.mjs",
+    "verify:look": "node scripts/verify-look.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {

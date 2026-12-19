@@ -63,10 +63,10 @@ export default function JobRow({
   return (
     <li
       className={[
-        'recast-row-enter rounded-control border px-4 py-4 sm:px-5',
+        'recast-row-enter rounded-card border px-4 py-4 sm:px-5',
         running
-          ? 'border-plum-edge border-l-[3px] border-l-plum bg-plum-wash'
-          : 'border-separator bg-surface',
+          ? 'border-plum-edge bg-plum-wash'
+          : 'border-separator bg-surface shadow-card',
       ].join(' ')}
     >
       <div className="flex flex-col gap-y-3 sm:flex-row sm:items-center sm:justify-between sm:gap-x-6">
@@ -90,7 +90,7 @@ export default function JobRow({
               type="button"
               onClick={onStart}
               aria-label={`Convert ${job.file.name} to .${job.to}`}
-              className="recast-motion h-11 rounded-control bg-plum px-5 text-[15px] font-semibold text-on-plum"
+              className="recast-motion h-11 rounded-control bg-plum px-5 text-[15px] font-semibold text-on-plum not-disabled:hover:bg-plum-deep"
             >
               Convert
             </button>
@@ -123,7 +123,7 @@ export default function JobRow({
               type="button"
               onClick={onDownload}
               aria-label={downloadTitle}
-              className="recast-motion h-11 rounded-control bg-plum px-5 text-[15px] font-semibold text-on-plum"
+              className="recast-motion recast-settle h-11 rounded-control bg-plum px-5 text-[15px] font-semibold text-on-plum not-disabled:hover:bg-plum-deep"
             >
               {downloadLabel}
             </button>

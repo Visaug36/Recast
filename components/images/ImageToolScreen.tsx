@@ -546,7 +546,7 @@ export default function ImageToolScreen({ slug }: { slug: ImageToolSlug }) {
                 </div>
 
                 {slug === 'crop' && adjusted ? (
-                  <div className="rounded-control border border-separator bg-surface p-4">
+                  <div className="rounded-card border border-separator bg-surface p-4 shadow-card">
                     <p className="mb-3 text-[15px] font-semibold text-label">
                       Crop of {adjusted.file.name}
                     </p>

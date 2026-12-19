@@ -212,6 +212,13 @@ jobs:
           export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
           pnpm verify:odd
 
+      - name: The v4 look, light and dark, laptop and phone
+        if: always()
+        timeout-minutes: 10
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          SCRATCH="$RUNNER_TEMP" DUMP_SHOTS=1 pnpm verify:look
+
       - name: The v4 options board
         if: always()
         timeout-minutes: 10

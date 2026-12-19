@@ -10,6 +10,63 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 
 ---
 
+## 2026-12-19 — Recast 4: the "Lilac calm" restyle
+
+### The owner picked Lilac calm, with the font closest to option one
+
+**Chosen:** direction C on the options board, Lilac calm: the Amethyst purple,
+duotone icons, airy spacing, round corners, expressive motion and the folded
+loop mark. His message asked for "a font closer to option number one". The
+font list's option one is Schibsted Grotesk with Spline Sans Mono, so v4 keeps
+that pair in place of Lilac calm's own Hanken Grotesk and IBM Plex Mono. It is
+already self-hosted, so the change costs no bytes and no risk.
+
+**Rejected reading:** direction A (Folio), whose fonts are Fraunces with Source
+Sans 3. The directions are lettered A to E, not numbered, and his sentence is
+about the font, so the first font pairing is the closer reading. Fonts are one
+pair of tokens (`--font-sans`, `--font-mono`), so switching later is a small
+change.
+
+### The pinned design is unpinned once, on the owner's request
+
+The design was pinned to `design/Recast.dc.html` so that no design skill could
+talk Recast out of its look. A full style overhaul was the owner's own ask, so
+the pin moves to `docs/design/v4-system.md` and stays a pin: the same rule now
+protects the v4 look.
+
+### Purple is kept for the one thing that matters on a screen
+
+**Chosen:** no solid purple hero. The page is a faintly lilac canvas with white
+cards, and purple is the main button, the focus ring, a converting row and the
+tool icon squares. **Rejected:** keeping the plum field. It made every screen
+loud before anything was dropped, and the research (docs/design/v4-research.md)
+found that calm, restrained colour is what reads as trustworthy and premium.
+
+### Tools get their own drawn icons
+
+Each of the 34 tools has a duotone icon drawn for Recast (`components/ToolIcon.tsx`),
+on a soft purple square, so a tool is found by shape before its name is read.
+Workspaces keep their format tiles, which carry each format's own colour. A
+tool without a drawing falls back to its format tile, so a new tool never
+shows a blank.
+
+### A new mark: the folded loop
+
+**Chosen:** a page whose corner folds over and whose loop arrow turns it into
+another file, drawn once in `lib/mark.ts` and used by the header, the favicon
+and the app icons. The staff from v1 to v3 is retired with the plum field it
+was drawn for. `scripts/make-pwa-icons.mjs` is removed: `pnpm icons` now writes
+every icon, including the installed-app ones, from the same drawing.
+
+### Colours are mixed in OKLCH and shipped as hex
+
+The palette was mixed in OKLCH so every step is even to the eye, then written as
+sRGB hex, because an `oklch()` value is not read by every browser Recast still
+supports. Every text colour clears WCAG AA in both themes; the numbers are in
+`tokens.md`.
+
+---
+
 ## 2026-12-19 — Recast 3, Stage 5: Word counter and documents
 
 ### The utilities live in Text and Markdown
@@ -1609,7 +1666,10 @@ constraint is enforced by the toolchain, not only by discipline.
 
 ### The design is pinned
 
-`design/Recast.dc.html` is the approved design. The ink-plum palette, Schibsted
+(Superseded for v4 by "The pinned design is unpinned once, on the owner's
+request" above: the pin now points at `docs/design/v4-system.md`.)
+
+`design/Recast.dc.html` was the approved design. The ink-plum palette, Schibsted
 Grotesk with Spline Sans Mono, and the 250 ms `cubic-bezier(0.32, 0.72, 0, 1)`
 curve are deliberate. If an installed skill or general best practice suggests
 otherwise, Recast's design wins.

@@ -79,10 +79,14 @@ describe('tokens.md and globals.css agree', () => {
   });
 
   it('documents the radii the stylesheet defines', () => {
-    expect(md).toContain('--radius-control: 8px;');
-    expect(md).toContain('--radius-chip: 4px;');
-    expect(css).toContain('--radius-control: 8px;');
-    expect(css).toContain('--radius-chip: 4px;');
+    for (const radius of [
+      '--radius-chip: 8px;',
+      '--radius-control: 14px;',
+      '--radius-card: 20px;',
+    ]) {
+      expect(md).toContain(radius);
+      expect(css).toContain(radius);
+    }
   });
 
   it('documents the one motion curve', () => {

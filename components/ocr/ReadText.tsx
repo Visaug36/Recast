@@ -242,7 +242,7 @@ export default function ReadText() {
             ) : null}
           </div>
 
-          <div className="space-y-4 rounded-control border border-separator bg-surface p-4 sm:p-5">
+          <div className="space-y-4 rounded-card border border-separator bg-surface p-4 shadow-card sm:p-6">
             <Segmented
               label="Make"
               value={output}
