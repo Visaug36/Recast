@@ -385,6 +385,21 @@ for (const phone of PHONES) {
       `${folded.pages} pages`,
     );
 
+    // 10. QR Studio on a phone: a code is made and checked, and fits.
+    await page.goto(`${base}/w/qr/make/`, { waitUntil: 'networkidle' });
+    await page.getByLabel('Link').fill('example.com');
+    const qrChecked = await page
+      .locator('[data-scan="scans"]')
+      .waitFor({ timeout: 30000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    check(tag('a QR code is made and checked to scan'), qrChecked);
+    check(tag('the QR maker fits the screen'), await fits(page));
+    await page.goto(`${base}/w/qr/read/`, { waitUntil: 'networkidle' });
+    check(tag('the QR reader fits the screen'), await fits(page));
+
     // 7. iPhone only: a batch too big for an iOS tab is warned about first.
     if (phone.ios) {
       await page.goto(`${base}/w/images/to-pdf/`, { waitUntil: 'networkidle' });

@@ -54,6 +54,8 @@
   --accent-text: #44607f;
   --accent-ebooks: #17666b;
   --accent-opendocument: #35659f;
+  --accent-qr: #3d4a5c;
+  --accent-media: #8b5300;
 
   /* Derived once, so it follows whichever palette is active. */
   --canvas-blur: color-mix(in srgb, var(--surface) 82%, transparent);
@@ -95,6 +97,8 @@
     --accent-text: #9ab5d6;
     --accent-ebooks: #5cc4c9;
     --accent-opendocument: #8fb2e0;
+    --accent-qr: #a9b6c8;
+    --accent-media: #e0a84f;
 
     color-scheme: dark;
   }
@@ -132,6 +136,8 @@
   --accent-text: #9ab5d6;
   --accent-ebooks: #5cc4c9;
   --accent-opendocument: #8fb2e0;
+  --accent-qr: #a9b6c8;
+  --accent-media: #e0a84f;
 
   color-scheme: dark;
 }
@@ -171,6 +177,8 @@
   --color-accent-text: var(--accent-text);
   --color-accent-ebooks: var(--accent-ebooks);
   --color-accent-opendocument: var(--accent-opendocument);
+  --color-accent-qr: var(--accent-qr);
+  --color-accent-media: var(--accent-media);
 
   --font-sans: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-spline-mono), ui-monospace, monospace;

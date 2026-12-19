@@ -7,7 +7,7 @@ matches it.
 
 ## Colour
 
-Surfaces, text weights, the brand's plum family, the eight workspace accents,
+Surfaces, text weights, the brand's plum family, the ten workspace accents,
 the Markdown tile's pair and one derived value. Every colour in the interface
 is one of these, except the format tiles, which are each format's own and live
 in `components/FormatIcon.tsx`.
@@ -41,6 +41,8 @@ in `components/FormatIcon.tsx`.
 | `accent-text`         | `text-accent-text`         | `#44607f` | `#9ab5d6` | The Text and Markdown workspace's colour |
 | `accent-ebooks`       | `text-accent-ebooks`       | `#17666b` | `#5cc4c9` | The eBooks workspace's colour            |
 | `accent-opendocument` | `text-accent-opendocument` | `#35659f` | `#8fb2e0` | The OpenDocument workspace's colour      |
+| `accent-qr`           | `text-accent-qr`           | `#3d4a5c` | `#a9b6c8` | The QR Studio workspace's colour         |
+| `accent-media`        | `text-accent-media`        | `#8b5300` | `#e0a84f` | The Media workspace's colour             |
 
 `format-md` is the only format tile with a theme, and deliberately so. The other
 thirteen keep one colour in both, and all fourteen live in
@@ -58,7 +60,7 @@ plum, which is itself a token, so they follow it rather than the page.
 
 ### Workspace accents
 
-The eight `accent-*` values are each workspace's own colour, approved with the
+The ten `accent-*` values are each workspace's own colour, approved with the
 v2 mockups (`design/v2/`). They mark a workspace and nothing else: its icon on
 the home ledger, the rule under its name, the underline of its active tab.
 Every one clears WCAG AA as text on `canvas` and `surface` in its theme (4.9:1

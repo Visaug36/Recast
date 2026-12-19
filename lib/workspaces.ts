@@ -2,7 +2,16 @@ import type { TileKind } from '@/components/FormatIcon';
 import { FORMATS, FORMAT_LABEL, allRoutes, type Format } from '@/lib/registry';
 
 export type WorkspaceId =
-  'pdf' | 'word' | 'powerpoint' | 'data' | 'images' | 'text' | 'ebooks' | 'opendocument';
+  | 'pdf'
+  | 'word'
+  | 'powerpoint'
+  | 'data'
+  | 'images'
+  | 'text'
+  | 'ebooks'
+  | 'opendocument'
+  | 'qr'
+  | 'media';
 
 /** A tool that is not a registry conversion, such as Images to PDF. */
 export interface Tool {
@@ -254,6 +263,36 @@ export const PDF_TOOLS: readonly Tool[] = [
   },
 ];
 
+/** QR Studio: making codes, reading them, and many at once from a list. */
+export const QR_TOOLS: readonly Tool[] = [
+  {
+    id: 'qr-make',
+    name: 'Make a QR code',
+    href: '/w/qr/make/',
+    icon: 'qr',
+    blurb: 'Links, Wi-Fi, contacts, events and more, styled your way, checked to scan.',
+    keywords:
+      'qr code generator make create link url wifi wi-fi contact vcard email sms phone location map event calendar logo colour gradient frame scan me png svg',
+  },
+  {
+    id: 'qr-read',
+    name: 'Read a QR code',
+    href: '/w/qr/read/',
+    icon: 'qr',
+    blurb: 'Scan with the camera, or from a picture or a pasted screenshot.',
+    keywords:
+      'qr code reader scanner scan decode camera screenshot picture what does it say',
+  },
+  {
+    id: 'qr-batch',
+    name: 'QR codes from a list',
+    href: '/w/qr/batch/',
+    icon: 'qr',
+    blurb: 'One code for each line or CSV row, all in the same style, as a ZIP.',
+    keywords: 'qr batch bulk many list csv spreadsheet zip codes',
+  },
+];
+
 /**
  * The workspaces, in the order the home ledger shows them.
  *
@@ -281,6 +320,14 @@ export const WORKSPACES: readonly Workspace[] = [
       border: 'border-accent-images',
       bg: 'bg-accent-images',
     },
+  },
+  {
+    id: 'qr',
+    name: 'QR Studio',
+    formats: [],
+    icon: 'qr',
+    tools: QR_TOOLS,
+    accent: { text: 'text-accent-qr', border: 'border-accent-qr', bg: 'bg-accent-qr' },
   },
   {
     id: 'word',

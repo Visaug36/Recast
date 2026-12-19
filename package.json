@@ -34,6 +34,7 @@
     "verify:pwa": "node scripts/verify-pwa.mjs",
     "verify:annotate": "node scripts/verify-annotate.mjs",
     "verify:print": "node scripts/verify-print.mjs",
+    "verify:qr": "node scripts/verify-qr.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
@@ -41,6 +42,7 @@
     "@neslinesli93/qpdf-wasm": "0.3.1",
     "@tesseract.js-data/eng": "1.0.0",
     "docx": "^9.7.1",
+    "jsqr": "1.4.0",
     "jszip": "^3.10.2",
     "mammoth": "^1.12.3",
     "marked": "^18.0.13",
@@ -49,6 +51,7 @@
     "pdfjs-dist": "^6.3.289",
     "pdfmake": "^0.3.11",
     "pptxgenjs": "^4.0.1",
+    "qrcode-generator": "2.0.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "tesseract.js-core": "7.0.0",

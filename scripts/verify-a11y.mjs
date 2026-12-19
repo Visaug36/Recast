@@ -189,6 +189,17 @@ const SCREENS = [
     },
   },
   {
+    name: 'QR maker, with a styled link',
+    path: '/w/qr/make/',
+    async setup(page) {
+      await page.getByLabel('Link').fill('example.com');
+      await page.getByLabel('A frame with a caption').check();
+      await page.locator('[data-scan="scans"]').waitFor({ timeout: 30000 });
+    },
+  },
+  { name: 'QR reader', path: '/w/qr/read/' },
+  { name: 'QR Studio workspace', path: '/w/qr/' },
+  {
     name: 'Compare, with differences',
     path: '/w/pdf/compare/',
     async setup(page) {

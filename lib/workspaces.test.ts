@@ -36,6 +36,7 @@ describe('the workspaces', () => {
         'opendocument',
         'pdf',
         'powerpoint',
+        'qr',
         'text',
         'word',
       ].sort(),

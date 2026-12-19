@@ -83,7 +83,14 @@ export default function MatrixPage() {
               </span>
             ))}
             {shared.length > 0
-              ? `, with ${shared.map((t) => t.name).join(' and ')} listed in ${withTools.length === 2 ? 'both' : 'more than one'} and counted once`
+              ? `, with ${shared
+                  .map((t) => {
+                    const homes = WORKSPACES.filter((ws) => ws.tools.includes(t)).map(
+                      (ws) => ws.name,
+                    );
+                    return `${t.name} listed in ${homes.length === 2 ? `both ${homes.join(' and ')}` : homes.join(', ')}`;
+                  })
+                  .join(' and ')} and counted once`
               : ''}
             .
           </p>

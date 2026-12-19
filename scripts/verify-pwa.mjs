@@ -510,6 +510,20 @@ try {
         );
   check('offline: annotating a PDF', noteCount === 1, `${noteCount} annotations`);
 
+  // v3: a QR code, made and checked offline.
+  await page.goto(`${base}/w/qr/make/`);
+  await page.getByLabel('Link').fill('example.com');
+  check(
+    'offline: making a QR code',
+    await page
+      .locator('[data-scan="scans"]')
+      .waitFor({ timeout: 30000 })
+      .then(
+        () => true,
+        () => false,
+      ),
+  );
+
   check('offline: the server was never reached', server.requests.length === before);
 } catch (error) {
   check(
