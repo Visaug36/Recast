@@ -302,7 +302,13 @@ await step('A browser without WebCodecs', async () => {
   await tab.goto(`${base}/w/media/compress/`, { waitUntil: 'networkidle' });
   check(
     'the page says this browser cannot convert video, before anything is chosen',
-    (await tab.getByText(/This browser cannot convert video or sound/).count()) === 1,
+    await tab
+      .getByText(/This browser cannot convert video or sound/)
+      .waitFor({ timeout: 15000 })
+      .then(
+        () => true,
+        () => false,
+      ),
   );
   await bare.close();
 });

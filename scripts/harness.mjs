@@ -53,14 +53,35 @@ export async function harness(name, port, { launch = {}, context: extra = {} } =
     for (const line of said.slice(-8)) console.log(`     ${line}`);
   }
 
-  async function step(title, run) {
+  // A check that stops answering must still end, and say where it stopped.
+  const watchdog = setTimeout(
+    () => {
+      console.log(`\nFAIL ${name}: still running after ten minutes, so stopped here.`);
+      process.exit(1);
+    },
+    10 * 60 * 1000,
+  );
+  watchdog.unref();
+
+  async function step(title, run, limit = 240000) {
     console.log(`\n${title}`);
     said.length = 0;
+    let timer;
     try {
-      await run();
+      await Promise.race([
+        run(),
+        new Promise((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error(`stopped after ${limit / 1000} s`)),
+            limit,
+          );
+        }),
+      ]);
     } catch (e) {
       check(`${title} ran to the end`, false, e.message.split('\n')[0]);
-      await explain();
+      await explain().catch(() => {});
+    } finally {
+      clearTimeout(timer);
     }
   }
 

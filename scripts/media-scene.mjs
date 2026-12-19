@@ -159,7 +159,7 @@ export function gifFacts(bytes) {
     if (kind === 0x21) {
       if (b[pos + 1] === 0xf9) ms += (b[pos + 4] | (b[pos + 5] << 8)) * 10;
       pos += 2;
-      while (b[pos] !== 0) pos += b[pos] + 1;
+      while (pos < b.length && b[pos] !== 0) pos += b[pos] + 1;
       pos += 1;
     } else if (kind === 0x2c) {
       frames++;
@@ -167,7 +167,7 @@ export function gifFacts(bytes) {
       pos += 10;
       if (packed & 0x80) pos += 3 * (1 << ((packed & 7) + 1));
       pos += 1; // LZW minimum code size
-      while (b[pos] !== 0) pos += b[pos] + 1;
+      while (pos < b.length && b[pos] !== 0) pos += b[pos] + 1;
       pos += 1;
     } else break;
   }

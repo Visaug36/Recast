@@ -383,7 +383,7 @@ export default function MediaToolScreen({ slug }: { slug: Slug }) {
                 controls
                 playsInline
                 preload="metadata"
-                className="max-h-[50vh] w-full rounded-control bg-black"
+                className="max-h-[50vh] w-full rounded-control bg-black focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-plum"
                 aria-label={`Preview of ${file.name}`}
               />
             ) : (
@@ -392,7 +392,7 @@ export default function MediaToolScreen({ slug }: { slug: Slug }) {
                 src={preview}
                 controls
                 preload="metadata"
-                className="w-full"
+                className="w-full focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-plum"
                 aria-label={`Preview of ${file.name}`}
               />
             )
@@ -591,7 +591,7 @@ export default function MediaToolScreen({ slug }: { slug: Slug }) {
             <audio
               src={state.url}
               controls
-              className="w-full"
+              className="w-full focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-plum"
               aria-label="Play the result"
             />
           ) : (
@@ -599,7 +599,7 @@ export default function MediaToolScreen({ slug }: { slug: Slug }) {
               src={state.url}
               controls
               playsInline
-              className="max-h-[50vh] w-full rounded-control bg-black"
+              className="max-h-[50vh] w-full rounded-control bg-black focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-plum"
               aria-label="Play the result"
             />
           )}

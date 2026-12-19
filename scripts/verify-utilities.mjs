@@ -140,9 +140,19 @@ await step('Writing a document', async () => {
       }),
     );
   });
+  const pastedBold = await page.evaluate(() => {
+    const walker = document.createTreeWalker(
+      document.querySelector('[aria-label="Document"]'),
+      NodeFilter.SHOW_TEXT,
+    );
+    for (let node = walker.nextNode(); node; node = walker.nextNode())
+      if (node.textContent.includes('Pasted'))
+        return Number(getComputedStyle(node.parentElement).fontWeight) >= 600;
+    return false;
+  });
   check(
     'a paste keeps its bold, and no script or outside picture comes with it',
-    (await doc.locator('b', { hasText: 'Pasted' }).count()) === 1 &&
+    pastedBold &&
       (await doc.locator('script').count()) === 0 &&
       (await doc.locator('img[src^="http"]').count()) === 0,
   );
