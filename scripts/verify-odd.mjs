@@ -213,7 +213,7 @@ async function give(path, file, { expectRefusal = true } = {}) {
   const text = fresh.join(' | ');
   // A file of another kind handed on to the tool that takes it (a photo
   // dropped on Word goes to Images to PDF) is an answer too.
-  const handedOn = !page.url().startsWith(`${base}${path}`);
+  const handedOn = new URL(page.url()).pathname !== new URL(`${base}${path}`).pathname;
   return {
     crashed: errors.length > errorsBefore,
     raw: RAW.test(text),

@@ -84,7 +84,15 @@ async function load(page, path) {
 function watch(page, label) {
   const net = watchNetwork(page, origin);
   const errors = [];
-  page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
+  page.on('pageerror', (e) => {
+    // WebKit reports a fetch cut short by leaving the page as an uncaught
+    // error. Next's router prefetches each linked page's data (`?_rsc=`), so
+    // every quick navigation leaves a few. Nothing on screen changes; it is
+    // the console noise of an abandoned prefetch, and it is the only error
+    // left out here.
+    if (/_rsc=.*due to access control checks/.test(e.message)) return;
+    errors.push(`${label}: ${e.message}`);
+  });
   return { net, errors };
 }
 
