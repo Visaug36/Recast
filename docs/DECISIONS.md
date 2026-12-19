@@ -55,7 +55,7 @@ shows a blank.
 **Chosen:** a page whose corner folds over and whose loop arrow turns it into
 another file, drawn once in `lib/mark.ts` and used by the header, the favicon
 and the app icons. The staff from v1 to v3 is retired with the plum field it
-was drawn for. `scripts/make-pwa-icons.mjs` is removed: `pnpm icons` now writes
+was drawn for. The separate PWA icon script (make-pwa-icons) is removed: `pnpm icons` now writes
 every icon, including the installed-app ones, from the same drawing.
 
 ### Colours are mixed in OKLCH and shipped as hex
@@ -297,7 +297,8 @@ only of the site.
 
 ### The icons are drawn by a script, not exported
 
-`scripts/make-pwa-icons.mjs` draws the 192 and maskable 512 icons from the same
+(Superseded in v4: `scripts/make-icons.mjs` now draws every icon.) The
+make-pwa-icons script drew the 192 and maskable 512 icons from the same
 shapes as the existing icon, with its own PNG writer, so no image tool or
 dependency is needed. The maskable one fills the square and keeps the mark
 inside the safe circle.
