@@ -47,7 +47,7 @@ export default function Segmented<T extends string | number>({
       <div
         role="radiogroup"
         aria-labelledby={labelId}
-        className="mt-1.5 inline-flex flex-wrap rounded-control border border-control p-0.5"
+        className="mt-1.5 inline-flex flex-wrap gap-0.5 rounded-control bg-fill p-1"
       >
         {options.map((option, index) => {
           const selected = option.value === value;
@@ -73,9 +73,11 @@ export default function Segmented<T extends string | number>({
                 }
               }}
               className={[
-                'recast-motion min-h-9 rounded-[6px] px-3 text-[14px] font-medium',
+                'recast-motion min-h-9 rounded-[10px] px-3 text-[14px] font-medium',
                 'disabled:cursor-not-allowed disabled:opacity-50',
-                selected ? 'bg-plum text-on-plum' : 'text-secondary hover:text-label',
+                selected
+                  ? 'bg-surface text-label shadow-card ring-1 ring-control'
+                  : 'text-secondary hover:text-label',
               ].join(' ')}
             >
               {option.label}

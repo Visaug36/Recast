@@ -86,11 +86,16 @@ function watch(page, label) {
   const errors = [];
   page.on('pageerror', (e) => {
     // WebKit reports a fetch cut short by leaving the page as an uncaught
-    // error. Next's router prefetches each linked page's data (`?_rsc=`), so
-    // every quick navigation leaves a few. Nothing on screen changes; it is
-    // the console noise of an abandoned prefetch, and it is the only error
-    // left out here.
-    if (/_rsc=.*due to access control checks/.test(e.message)) return;
+    // error. Next's router prefetches each linked page (sometimes with
+    // `?_rsc=`, sometimes the page's own address), so every quick navigation
+    // leaves a few. A same-origin fetch cannot fail an access control check
+    // for real, so one that names our own origin is the console noise of an
+    // abandoned prefetch, and it is the only error left out here.
+    if (
+      /due to access control checks/.test(e.message) &&
+      (e.message.includes('_rsc=') || e.message.includes(origin))
+    )
+      return;
     errors.push(`${label}: ${e.message}`);
   });
   return { net, errors };

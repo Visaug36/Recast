@@ -54,7 +54,7 @@ export default function FormatPicker({
   }
 
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1">
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
       {options.map((format, index) => {
         const selected = format === value;
         return (
@@ -72,11 +72,11 @@ export default function FormatPicker({
             onClick={() => onChange(format)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={[
-              'recast-motion rounded-control border px-2.5 py-1 font-mono text-[13px] leading-5',
+              'recast-motion rounded-full border px-3 py-1.5 font-mono text-[13px] leading-5',
               'disabled:cursor-not-allowed disabled:opacity-50',
               selected
                 ? 'border-plum bg-plum text-on-plum'
-                : 'border-control text-secondary hover:border-plum hover:text-label',
+                : 'border-control bg-surface text-secondary hover:border-plum hover:text-label',
             ].join(' ')}
           >
             .{format}

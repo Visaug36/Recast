@@ -5,35 +5,36 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---------------------------------------------------------------------------
-   Palette, from `design/Recast.dc.html`. Components reference the Tailwind
-   names below, never a literal value.
+   Palette: v4, "Lilac calm" (docs/design/v4-system.md).
 
-   The brand is an ink-plum — mixed for this product, not a framework's default
-   violet. It is the one hue in the interface; everything else is a neutral
-   carrying a trace of it, so the greys sit with the purple instead of beside
-   it.
+   One purple, Amethyst, mixed in OKLCH at hue 302 and written here as sRGB
+   hex so every browser Recast supports reads it. The neutrals carry a trace of
+   the same hue, so the greys sit with the purple instead of beside it. Purple
+   is kept for the one thing that matters on a screen: the main button, the
+   focus ring, a converting row. Components reference the Tailwind names below,
+   never a literal value.
    --------------------------------------------------------------------------- */
 
 :root {
-  --canvas: #f7f6f9;
+  --canvas: #faf8ff;
   --surface: #ffffff;
-  --fill: #f3f1f7;
-  --separator: #e4e1eb;
-  --control: #d6d2e0;
+  --fill: #f3edfd;
+  --separator: #e4deee;
+  --control: #cec6db;
 
-  --label: #16141c;
-  --ink: #35303f;
-  --secondary: #5d5866;
-  --tertiary: #726c7d;
+  --label: #1a1622;
+  --ink: #3a3543;
+  --secondary: #5d5867;
+  --tertiary: #6b6674;
 
-  --plum: #5b1d8e;
-  --plum-deep: #4a1570;
-  --plum-text: #6b2199;
-  --plum-edge: #d8bff0;
-  --plum-wash: #faf6fe;
-  --plum-track: #eee3f8;
-  --on-plum: #f8f5ff;
-  --on-plum-soft: #f0e7ff;
+  --plum: #793cbb;
+  --plum-deep: #672ca3;
+  --plum-text: #753db3;
+  --plum-edge: #cdb8f0;
+  --plum-wash: #f6f0ff;
+  --plum-track: #ebe0ff;
+  --on-plum: #fdfbff;
+  --on-plum-soft: #ece3fc;
 
   /* The one format tile that needs a theme. Markdown's field is near-black —
      which is its identity, and which disappears against a dark card. It is
@@ -58,33 +59,38 @@
   --accent-media: #8b5300;
 
   /* Derived once, so it follows whichever palette is active. */
-  --canvas-blur: color-mix(in srgb, var(--surface) 82%, transparent);
+  --canvas-blur: color-mix(in srgb, var(--canvas) 84%, transparent);
   --ease-recast: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Lifted cards cast a soft purple-tinted shadow in light mode. Dark mode
+     has none: a shadow on near-black is invisible, so the hairline does it. */
+  --elevation-card: 0 1px 2px rgb(52 28 84 / 0.05), 0 8px 24px rgb(52 28 84 / 0.06);
+  --elevation-lift: 0 1px 2px rgb(52 28 84 / 0.06), 0 12px 32px rgb(52 28 84 / 0.1);
 
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
-    --canvas: #121016;
-    --surface: #1a1720;
-    --fill: #2c2836;
-    --separator: #2c2836;
-    --control: #3a3546;
+    --canvas: #100d14;
+    --surface: #19151f;
+    --fill: #241f2c;
+    --separator: #2b2634;
+    --control: #403a4a;
 
-    --label: #f3f1f7;
-    --ink: #cdc6d8;
-    --secondary: #a29cb0;
-    --tertiary: #968fa3;
+    --label: #f1eff5;
+    --ink: #d3cfd9;
+    --secondary: #ada8b7;
+    --tertiary: #9e98a7;
 
-    --plum: #7a34b8;
-    --plum-deep: #5a1f8a;
-    --plum-text: #c9a2f2;
-    --plum-edge: #4a2a6b;
-    --plum-wash: #1f1530;
-    --plum-track: #2a1d3d;
-    --on-plum: #f8f5ff;
-    --on-plum-soft: #f0e7ff;
+    --plum: #8953ca;
+    --plum-deep: #7743b2;
+    --plum-text: #d0b5fb;
+    --plum-edge: #513a70;
+    --plum-wash: #20162d;
+    --plum-track: #322248;
+    --on-plum: #fdfbff;
+    --on-plum-soft: #ece3fc;
 
     --format-md: #f3f1f7;
     --format-md-ink: #1f1d26;
@@ -100,30 +106,33 @@
     --accent-qr: #a9b6c8;
     --accent-media: #e0a84f;
 
+    --elevation-card: none;
+    --elevation-lift: none;
+
     color-scheme: dark;
   }
 }
 
 :root.dark {
-  --canvas: #121016;
-  --surface: #1a1720;
-  --fill: #2c2836;
-  --separator: #2c2836;
-  --control: #3a3546;
+  --canvas: #100d14;
+  --surface: #19151f;
+  --fill: #241f2c;
+  --separator: #2b2634;
+  --control: #403a4a;
 
-  --label: #f3f1f7;
-  --ink: #cdc6d8;
-  --secondary: #a29cb0;
-  --tertiary: #968fa3;
+  --label: #f1eff5;
+  --ink: #d3cfd9;
+  --secondary: #ada8b7;
+  --tertiary: #9e98a7;
 
-  --plum: #7a34b8;
-  --plum-deep: #5a1f8a;
-  --plum-text: #c9a2f2;
-  --plum-edge: #4a2a6b;
-  --plum-wash: #1f1530;
-  --plum-track: #2a1d3d;
-  --on-plum: #f8f5ff;
-  --on-plum-soft: #f0e7ff;
+  --plum: #8953ca;
+  --plum-deep: #7743b2;
+  --plum-text: #d0b5fb;
+  --plum-edge: #513a70;
+  --plum-wash: #20162d;
+  --plum-track: #322248;
+  --on-plum: #fdfbff;
+  --on-plum-soft: #ece3fc;
 
   --format-md: #f3f1f7;
   --format-md-ink: #1f1d26;
@@ -138,6 +147,9 @@
   --accent-opendocument: #8fb2e0;
   --accent-qr: #a9b6c8;
   --accent-media: #e0a84f;
+
+  --elevation-card: none;
+  --elevation-lift: none;
 
   color-scheme: dark;
 }
@@ -229,10 +241,17 @@
   --text-lost--line-height: 1.4;
   --text-lost--font-weight: 500;
 
-  --radius-control: 8px;
-  --radius-chip: 4px;
+  /* Round corners: 8 on small things, 14 on controls, 20 on cards. */
+  --radius-chip: 8px;
+  --radius-control: 14px;
+  --radius-card: 20px;
+
+  --shadow-card: var(--elevation-card);
+  --shadow-lift: var(--elevation-lift);
 
   --ease-recast: cubic-bezier(0.32, 0.72, 0, 1);
+  /* The settle: a small overshoot when something arrives or finishes. */
+  --ease-settle: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 /* ---------------------------------------------------------------------------
@@ -261,10 +280,11 @@
     border-color: var(--separator);
   }
 
+  /* The ring follows each element's own corners, so a round button gets a
+     round ring. */
   :focus-visible {
     outline: 2px solid var(--plum);
     outline-offset: 2px;
-    border-radius: 4px;
   }
 
   /* The disclosure marker is drawn, not inherited. */
@@ -279,8 +299,10 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Motion. One curve for transitions; two named animations the design specifies
-   for a conversion in flight, and nothing else.
+   Motion, "expressive" in v4: one curve for transitions, a small overshoot
+   (the settle) when a row arrives or a result is ready, a gentle lift on
+   cards, and the two animations for a conversion in flight. Nothing loops
+   except a conversion that is running.
    --------------------------------------------------------------------------- */
 
 @layer components {
@@ -296,7 +318,30 @@
   }
 
   .recast-row-enter {
-    animation: recast-rise 250ms var(--ease-recast) both;
+    animation: recast-rise 380ms var(--ease-settle) both;
+  }
+
+  /* A result that has just become ready. */
+  .recast-settle {
+    animation: recast-settle 380ms var(--ease-settle) both;
+  }
+
+  /* A card that leads somewhere rises a little under the pointer. */
+  .recast-lift {
+    transition-property: color, background-color, border-color, box-shadow, transform;
+    transition-duration: 250ms;
+    transition-timing-function: var(--ease-recast);
+  }
+
+  @media (hover: hover) {
+    .recast-lift:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--elevation-lift);
+    }
+  }
+
+  .recast-lift:active {
+    transform: translateY(0) scale(0.99);
   }
 
   /* The caret on a notes disclosure, which turns rather than swaps. */
@@ -323,10 +368,19 @@
 @keyframes recast-rise {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes recast-settle {
+  0% {
+    transform: scale(0.96);
+  }
+  100% {
     transform: none;
   }
 }
@@ -360,6 +414,19 @@
 
   .recast-caret {
     transition-property: none;
+  }
+
+  .recast-lift {
+    transition-property: color, background-color, border-color, box-shadow;
+  }
+
+  .recast-lift:hover,
+  .recast-lift:active {
+    transform: none;
+  }
+
+  .recast-settle {
+    animation: none;
   }
 
   .recast-row-enter {

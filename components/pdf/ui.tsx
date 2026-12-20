@@ -6,13 +6,13 @@ import { useId, type ReactNode } from 'react';
 export const BUTTON =
   'recast-motion inline-flex h-11 items-center justify-center rounded-control border border-control px-4 text-[15px] font-semibold text-label hover:border-plum disabled:cursor-not-allowed disabled:opacity-50';
 export const PRIMARY =
-  'recast-motion inline-flex h-11 items-center justify-center rounded-control bg-plum px-5 text-[15px] font-semibold text-on-plum disabled:cursor-not-allowed disabled:opacity-50';
+  'recast-motion inline-flex h-11 items-center justify-center rounded-control bg-plum px-5 text-[15px] font-semibold text-on-plum not-disabled:hover:bg-plum-deep disabled:cursor-not-allowed disabled:opacity-50';
 export const TOOL =
   'recast-motion inline-flex min-h-9 items-center justify-center rounded-control border border-control px-3 text-[14px] font-medium text-label hover:border-plum disabled:cursor-not-allowed disabled:opacity-50';
 export const INPUT =
-  'recast-motion h-11 w-full rounded-control border border-control bg-canvas px-3 text-[15px] text-label placeholder:text-tertiary disabled:opacity-50';
+  'recast-motion h-11 w-full rounded-control border border-control bg-canvas px-3.5 text-[15px] text-label placeholder:text-tertiary focus:border-plum disabled:opacity-50';
 export const PANEL =
-  'space-y-4 rounded-control border border-separator bg-surface p-4 sm:p-5';
+  'space-y-4 rounded-card border border-separator bg-surface p-4 shadow-card sm:p-6';
 export const HINT = 'text-[14px] text-secondary';
 
 /** A labelled text field, with an optional line of help under it. */

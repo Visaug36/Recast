@@ -3,7 +3,7 @@
 import PasteHint from '@/components/PasteHint';
 import { useEffect, useId, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
-import FormatIcon from '@/components/FormatIcon';
+import ToolHeading from '@/components/ToolHeading';
 import JobWarnings from '@/components/JobWarnings';
 import Segmented from '@/components/images/Segmented';
 import { BUTTON, HINT, Note, PRIMARY, plural, readable } from '@/components/pdf/ui';
@@ -19,7 +19,7 @@ import {
 } from '@/lib/ocr/types';
 import { remember } from '@/lib/recent';
 import type { Progress } from '@/lib/registry/types';
-import { READ_TEXT, workspace } from '@/lib/workspaces';
+import { READ_TEXT } from '@/lib/workspaces';
 import { useHandOff } from '@/lib/handoff';
 import { usePastedFiles } from '@/lib/paste';
 
@@ -34,8 +34,6 @@ const OUTPUTS = [
   { value: 'pdf', label: 'Searchable PDF' },
   { value: 'docx', label: 'Word' },
 ] as const satisfies readonly { value: OcrOutput; label: string }[];
-
-const accent = workspace('images')!.accent;
 
 /** A picture Recast can decode, or a PDF, by the bytes rather than the name. */
 async function canRead(file: File): Promise<boolean> {
@@ -146,13 +144,9 @@ export default function ReadText() {
         trail={[{ name: 'Images', href: '/w/images/' }, { name: READ_TEXT.name }]}
       />
 
-      <div className="mt-4 flex items-center gap-3">
-        <FormatIcon format="img" size={36} />
-        <div>
-          <h1 className="text-title text-label">{READ_TEXT.name}</h1>
-          <p className={`text-[14px] ${accent.text}`}>{READ_TEXT.blurb}</p>
-        </div>
-      </div>
+      <ToolHeading id={READ_TEXT.id} fallback="img" title={READ_TEXT.name}>
+        <p className={`mt-0.5 text-[14.5px] text-secondary`}>{READ_TEXT.blurb}</p>
+      </ToolHeading>
 
       {notices.length > 0 ? (
         <ul role="status" className="mt-4 space-y-1">
@@ -168,8 +162,10 @@ export default function ReadText() {
         <section
           aria-label="Add photos or PDFs"
           className={[
-            'recast-motion mt-6 flex flex-col items-center rounded-control border-2 border-dashed px-6 py-14 text-center',
-            dropping ? 'border-accent-images bg-fill' : 'border-control',
+            'recast-motion mt-6 flex flex-col items-center rounded-card border-[1.5px] border-dashed px-6 py-14 text-center',
+            dropping
+              ? 'border-accent-images bg-plum-track'
+              : 'border-plum-edge bg-plum-wash',
           ].join(' ')}
         >
           <p className="text-[19px] font-semibold text-label">
@@ -242,7 +238,7 @@ export default function ReadText() {
             ) : null}
           </div>
 
-          <div className="space-y-4 rounded-control border border-separator bg-surface p-4 sm:p-5">
+          <div className="space-y-4 rounded-card border border-separator bg-surface p-4 shadow-card sm:p-6">
             <Segmented
               label="Make"
               value={output}

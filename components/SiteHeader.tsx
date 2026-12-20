@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import PaletteButton from '@/components/PaletteButton';
-import StaffMark from '@/components/StaffMark';
+import RecastMark from '@/components/RecastMark';
 import { REPO_URL } from '@/lib/site';
 
 /**
@@ -16,7 +16,7 @@ export default function SiteHeader() {
     <header className="sticky top-0 z-10 border-b border-separator bg-canvas-blur backdrop-blur-[20px]">
       <div className="mx-auto flex h-[68px] max-w-6xl items-center gap-4 px-4 sm:gap-7 sm:px-10">
         <Link href="/" className="flex items-center gap-2.5 py-3">
-          <StaffMark size={28} />
+          <RecastMark size={28} />
           <span className="text-wordmark text-label">Recast</span>
         </Link>
 

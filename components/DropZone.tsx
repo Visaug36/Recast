@@ -91,8 +91,8 @@ export default function DropZone({ onFiles, children }: DropZoneProps) {
         aria-label="Choose a document to convert, or drop one anywhere on the page"
         onClick={() => inputRef.current?.click()}
         className={[
-          'recast-motion block w-full rounded-control border-2 border-dashed',
-          'bg-plum-wash px-4 py-6 text-center sm:px-6 sm:py-8',
+          'recast-motion block w-full rounded-card border-[1.5px] border-dashed',
+          'bg-plum-wash px-4 py-7 text-center sm:px-6 sm:py-9',
           dragging ? 'recast-dropzone--active' : 'border-plum-edge hover:border-plum',
         ].join(' ')}
       >

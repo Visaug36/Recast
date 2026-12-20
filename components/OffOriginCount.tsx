@@ -48,9 +48,9 @@ export default function OffOriginCount() {
   }, []);
 
   return (
-    <p className="mt-5 font-mono text-[14px]/[1.6] text-on-plum-soft">
+    <p className="mt-5 font-mono text-[14px]/[1.6] text-secondary">
       requests to another server since you opened this page:{' '}
-      <span className="font-medium text-on-plum">{count ?? '…'}</span>
+      <span className="font-medium text-label">{count ?? '…'}</span>
     </p>
   );
 }

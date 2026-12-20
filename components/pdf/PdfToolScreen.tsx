@@ -4,7 +4,7 @@ import PasteHint from '@/components/PasteHint';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
-import FormatIcon from '@/components/FormatIcon';
+import ToolHeading from '@/components/ToolHeading';
 import JobWarnings from '@/components/JobWarnings';
 import CompareView from '@/components/pdf/CompareView';
 import { PANELS } from '@/components/pdf/panels';
@@ -15,7 +15,7 @@ import { inspectPdf, runPdfTool } from '@/lib/jobs/runner';
 import type { PdfInfo, PdfToolRequest, PdfToolResult } from '@/lib/pdf/types';
 import { remember } from '@/lib/recent';
 import type { Progress } from '@/lib/registry/types';
-import { pdfTool, workspace } from '@/lib/workspaces';
+import { pdfTool } from '@/lib/workspaces';
 import { useHandOff } from '@/lib/handoff';
 import { mayDiscardMarks } from '@/lib/pdf/unsaved';
 import { usePastedFiles } from '@/lib/paste';
@@ -53,8 +53,6 @@ type Reading =
   | { state: 'reading' }
   | { state: 'ready'; info: PdfInfo }
   | { state: 'failed'; message: string };
-
-const accent = workspace('pdf')!.accent;
 
 /** A real PDF starts with `%PDF` near the top, whatever the file is called. */
 async function looksLikePdf(file: File): Promise<boolean> {
@@ -234,13 +232,9 @@ export default function PdfToolScreen({ slug }: { slug: string }) {
       />
       <Breadcrumb trail={[{ name: 'PDF', href: '/w/pdf/' }, { name: tool.name }]} />
 
-      <div className="mt-4 flex items-center gap-3">
-        <FormatIcon format="pdf" size={36} />
-        <div>
-          <h1 className="text-title text-label">{tool.name}</h1>
-          <p className={`text-[14px] ${accent.text}`}>{tool.blurb}</p>
-        </div>
-      </div>
+      <ToolHeading id={tool.id} fallback="pdf" title={tool.name}>
+        <p className={`mt-0.5 text-[14.5px] text-secondary`}>{tool.blurb}</p>
+      </ToolHeading>
 
       {notices.length > 0 ? (
         <ul role="status" className="mt-4 space-y-1">
@@ -256,8 +250,10 @@ export default function PdfToolScreen({ slug }: { slug: string }) {
         <section
           aria-label="Add PDFs"
           className={[
-            'recast-motion mt-6 flex flex-col items-center rounded-control border-2 border-dashed px-6 py-14 text-center',
-            dropping ? 'border-accent-pdf bg-fill' : 'border-control',
+            'recast-motion mt-6 flex flex-col items-center rounded-card border-[1.5px] border-dashed px-6 py-14 text-center',
+            dropping
+              ? 'border-accent-pdf bg-plum-track'
+              : 'border-plum-edge bg-plum-wash',
           ].join(' ')}
         >
           <p className="text-[19px] font-semibold text-label">

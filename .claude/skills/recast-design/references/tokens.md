@@ -1,148 +1,156 @@
 # Recast's tokens, verbatim
 
-The canonical written copy of every design value, taken from `app/globals.css`,
-which takes them from `design/Recast.dc.html`. If any two disagree,
-`globals.css` is what ships — and `test/tokens.test.ts` fails until this file
-matches it.
+The canonical written copy of every design value in `app/globals.css`. This is
+v4, "Lilac calm": the system is described in `docs/design/v4-system.md`, which
+says why each value is what it is. If any two disagree, `globals.css` is what
+ships, and `test/tokens.test.ts` fails until this file matches it.
 
 ## Colour
 
-Surfaces, text weights, the brand's plum family, the ten workspace accents,
-the Markdown tile's pair and one derived value. Every colour in the interface
-is one of these, except the format tiles, which are each format's own and live
-in `components/FormatIcon.tsx`.
+Surfaces, text weights, the purple family (still named `plum` in code so no
+component had to change its class names), the ten workspace accents, the
+Markdown tile's pair and one derived value. Every colour in the interface is one
+of these, except the format tiles, which are each format's own and live in
+`components/FormatIcon.tsx`, and the mark, whose two colours are copies of
+`plum` and `on-plum` in `lib/mark.ts`.
 
-| Token                 | Tailwind                   | Light     | Dark      | Use                                      |
-| --------------------- | -------------------------- | --------- | --------- | ---------------------------------------- |
-| `canvas`              | `bg-canvas`                | `#f7f6f9` | `#121016` | Page background                          |
-| `surface`             | `bg-surface`               | `#ffffff` | `#1a1720` | Header, cards, footer                    |
-| `fill`                | `bg-fill`                  | `#f3f1f7` | `#2c2836` | Inset wells                              |
-| `separator`           | `border-separator`         | `#e4e1eb` | `#2c2836` | Every hairline                           |
-| `control`             | `border-control`           | `#d6d2e0` | `#3a3546` | Buttons and inputs, one step stronger    |
-| `label`               | `text-label`               | `#16141c` | `#f3f1f7` | Primary text, and the Lost block         |
-| `ink`                 | `text-ink`                 | `#35303f` | `#cdc6d8` | Running prose                            |
-| `secondary`           | `text-secondary`           | `#5d5866` | `#a29cb0` | Supporting text                          |
-| `tertiary`            | `text-tertiary`            | `#726c7d` | `#968fa3` | Hints, the step on a routed warning      |
-| `plum`                | `bg-plum`                  | `#5b1d8e` | `#7a34b8` | The hero field, buttons, focus ring      |
-| `plum-deep`           | `bg-plum-deep`             | `#4a1570` | `#5a1f8a` | Chips sitting on the plum field          |
-| `plum-text`           | `text-plum-text`           | `#6b2199` | `#c9a2f2` | Plum carrying text on canvas             |
-| `plum-edge`           | `border-plum-edge`         | `#d8bff0` | `#4a2a6b` | The drop zone's dashed border            |
-| `plum-wash`           | `bg-plum-wash`             | `#faf6fe` | `#1f1530` | Drop zone interior, converting card      |
-| `plum-track`          | `bg-plum-track`            | `#eee3f8` | `#2a1d3d` | The progress bar's groove                |
-| `on-plum`             | `text-on-plum`             | `#f8f5ff` | `#f8f5ff` | Text on a plum field                     |
-| `on-plum-soft`        | `text-on-plum-soft`        | `#f0e7ff` | `#f0e7ff` | Supporting text on a plum field          |
-| `format-md`           | (SVG `fill`)               | `#1f1d26` | `#f3f1f7` | The Markdown tile's field                |
-| `format-md-ink`       | (SVG `fill`)               | `#ffffff` | `#1f1d26` | The Markdown tile's letterform           |
-| `accent-pdf`          | `text-accent-pdf`          | `#c8332b` | `#f0766d` | The PDF workspace's colour               |
-| `accent-word`         | `text-accent-word`         | `#23509c` | `#7aa5ec` | The Word workspace's colour              |
-| `accent-powerpoint`   | `text-accent-powerpoint`   | `#b8431a` | `#f08a5d` | The PowerPoint workspace's colour        |
-| `accent-data`         | `text-accent-data`         | `#1a6f41` | `#5cc48a` | The Excel and data workspace's colour    |
-| `accent-images`       | `text-accent-images`       | `#a3306b` | `#e47bb0` | The Images workspace's colour            |
-| `accent-text`         | `text-accent-text`         | `#44607f` | `#9ab5d6` | The Text and Markdown workspace's colour |
-| `accent-ebooks`       | `text-accent-ebooks`       | `#17666b` | `#5cc4c9` | The eBooks workspace's colour            |
-| `accent-opendocument` | `text-accent-opendocument` | `#35659f` | `#8fb2e0` | The OpenDocument workspace's colour      |
-| `accent-qr`           | `text-accent-qr`           | `#3d4a5c` | `#a9b6c8` | The QR Studio workspace's colour         |
-| `accent-media`        | `text-accent-media`        | `#8b5300` | `#e0a84f` | The Media workspace's colour             |
+The purple is Amethyst, mixed in OKLCH at hue 302 and written as sRGB hex so
+every supported browser reads it. The neutrals carry a trace of the same hue.
+
+| Token                 | Tailwind                   | Light     | Dark      | Use                                               |
+| --------------------- | -------------------------- | --------- | --------- | ------------------------------------------------- |
+| `canvas`              | `bg-canvas`                | `#faf8ff` | `#100d14` | Page background, faintly lilac                    |
+| `surface`             | `bg-surface`               | `#ffffff` | `#19151f` | Cards, panels, the palette                        |
+| `fill`                | `bg-fill`                  | `#f3edfd` | `#241f2c` | Inset wells, the segmented control                |
+| `separator`           | `border-separator`         | `#e4deee` | `#2b2634` | Every hairline                                    |
+| `control`             | `border-control`           | `#cec6db` | `#403a4a` | Buttons and inputs, one step stronger             |
+| `label`               | `text-label`               | `#1a1622` | `#f1eff5` | Primary text, and the Lost block                  |
+| `ink`                 | `text-ink`                 | `#3a3543` | `#d3cfd9` | Running prose                                     |
+| `secondary`           | `text-secondary`           | `#5d5867` | `#ada8b7` | Supporting text                                   |
+| `tertiary`            | `text-tertiary`            | `#6b6674` | `#9e98a7` | Hints, arrows at rest                             |
+| `plum`                | `bg-plum`                  | `#793cbb` | `#8953ca` | Main buttons, focus ring, the progress bar        |
+| `plum-deep`           | `bg-plum-deep`             | `#672ca3` | `#7743b2` | A main button under the pointer                   |
+| `plum-text`           | `text-plum-text`           | `#753db3` | `#d0b5fb` | Purple carrying text                              |
+| `plum-edge`           | `border-plum-edge`         | `#cdb8f0` | `#513a70` | Dashed drop zone border, a card under the pointer |
+| `plum-wash`           | `bg-plum-wash`             | `#f6f0ff` | `#20162d` | Drop zone, tool icon squares, a converting row    |
+| `plum-track`          | `bg-plum-track`            | `#ebe0ff` | `#322248` | The progress bar's groove                         |
+| `on-plum`             | `text-on-plum`             | `#fdfbff` | `#fdfbff` | Text on purple                                    |
+| `on-plum-soft`        | `text-on-plum-soft`        | `#ece3fc` | `#ece3fc` | Supporting text on purple                         |
+| `format-md`           | (SVG `fill`)               | `#1f1d26` | `#f3f1f7` | The Markdown tile's field                         |
+| `format-md-ink`       | (SVG `fill`)               | `#ffffff` | `#1f1d26` | The Markdown tile's letterform                    |
+| `accent-pdf`          | `text-accent-pdf`          | `#c8332b` | `#f0766d` | The PDF workspace's colour                        |
+| `accent-word`         | `text-accent-word`         | `#23509c` | `#7aa5ec` | The Word workspace's colour                       |
+| `accent-powerpoint`   | `text-accent-powerpoint`   | `#b8431a` | `#f08a5d` | The PowerPoint workspace's colour                 |
+| `accent-data`         | `text-accent-data`         | `#1a6f41` | `#5cc48a` | The Excel and data workspace's colour             |
+| `accent-images`       | `text-accent-images`       | `#a3306b` | `#e47bb0` | The Images workspace's colour                     |
+| `accent-text`         | `text-accent-text`         | `#44607f` | `#9ab5d6` | The Text and Markdown workspace's colour          |
+| `accent-ebooks`       | `text-accent-ebooks`       | `#17666b` | `#5cc4c9` | The eBooks workspace's colour                     |
+| `accent-opendocument` | `text-accent-opendocument` | `#35659f` | `#8fb2e0` | The OpenDocument workspace's colour               |
+| `accent-qr`           | `text-accent-qr`           | `#3d4a5c` | `#a9b6c8` | The QR Studio workspace's colour                  |
+| `accent-media`        | `text-accent-media`        | `#8b5300` | `#e0a84f` | The Media workspace's colour                      |
 
 `format-md` is the only format tile with a theme, and deliberately so. The other
 thirteen keep one colour in both, and all fourteen live in
 `components/FormatIcon.tsx`; Markdown's field is near-black, which is the
 format's identity and is invisible against a dark card, so it inverts rather
-than greying into the neighbouring `txt` tile.
-
-This is a rule with a test behind it: `components/FormatIcon.test.tsx` fails if
-a second tile becomes themed, if Markdown greys instead of inverting, or if
-either of its values lands on another format's colour. Adding a themed tile
-means changing that test on purpose. The reasoning is in `docs/DECISIONS.md`.
+than greying into the neighbouring `txt` tile. `components/FormatIcon.test.tsx`
+holds that rule.
 
 `on-plum` and `on-plum-soft` are the same in both themes on purpose: they sit on
-plum, which is itself a token, so they follow it rather than the page.
+purple, which is itself a token, so they follow it rather than the page.
+
+### Contrast
+
+Every text colour clears WCAG AA on `canvas`, `surface`, `fill` and `plum-wash`
+in its theme. The weakest pairs are `tertiary` on `fill` (4.86:1 light, 5.74:1
+dark) and white on the dark theme's `plum` (4.92:1).
 
 ### Workspace accents
 
-The ten `accent-*` values are each workspace's own colour, approved with the
-v2 mockups (`design/v2/`). They mark a workspace and nothing else: its icon on
-the home ledger, the rule under its name, the underline of its active tab.
-Every one clears WCAG AA as text on `canvas` and `surface` in its theme (4.9:1
-or better in light, 6.3:1 or better in dark), so a label may wear one. Plum is
-still the brand: the hero, primary buttons, the converting card and the focus
-ring never take an accent, so a page in any workspace still reads as Recast.
+The ten `accent-*` values are each workspace's own colour. They mark a workspace
+and nothing else: its dot on the home page and its format line. Purple is still the brand: main buttons, the converting row and
+the focus ring never take an accent.
 
 ### Why `ink` is not called `body`
 
 Tailwind resolves `text-<name>` against both the font-size and the colour
 namespaces. With a `--text-body` size **and** a `--color-body`, `text-body`
-means whichever one Tailwind reaches first — so the colour is `ink` and the
-size keeps `body`. The two never collide.
+means whichever one Tailwind reaches first, so the colour is `ink` and the size
+keeps `body`.
 
 ### The Lost block
 
 It has no tokens of its own. It is `bg-label` with `text-surface`, which makes
-it the theme inverted — a dark block in light mode, a light one in dark. The
-detail line inside it is `text-separator`, which is legible against `label` in
-both.
+it the theme inverted: a dark block in light mode, a light one in dark.
 
 ### Derived
 
 ```css
---canvas-blur: color-mix(in srgb, var(--surface) 82%, transparent);
+--canvas-blur: color-mix(in srgb, var(--canvas) 84%, transparent);
 ```
 
-Derived from `--surface`, so the sticky header follows whichever palette is
-active.
+The sticky header's glass, derived from `--canvas` so it follows the theme.
 
 ## Type
 
 Schibsted Grotesk for the interface, Spline Sans Mono for filenames, format
-codes and anything counted. Both self-hosted through `next/font` — **no font
-CDN is ever contacted**, which is a privacy requirement rather than a
-performance one, and is asserted by `pnpm verify:browser`.
+codes and anything counted. Both self-hosted through `next/font`: **no font CDN
+is ever contacted**, which is a privacy requirement, asserted by
+`pnpm verify:browser`.
 
 | Token      | Size   | Line | Weight | Tracking | Use                             |
 | ---------- | ------ | ---- | ------ | -------- | ------------------------------- |
-| `hero`     | 44px   | 1.08 | 800    | -0.025em | The one h1                      |
-| `title`    | 29px   | 1.2  | 700    | -0.02em  | Section heading                 |
-| `section`  | 26px   | 1.2  | 700    | -0.02em  | Page heading below the hero     |
-| `heading`  | 19px   | 1.3  | 700    | —        | About, and subheads             |
+| `hero`     | 44px   | 1.08 | 800    | -0.025em | The one h1 on the home page     |
+| `title`    | 29px   | 1.2  | 700    | -0.02em  | A page's heading                |
+| `section`  | 26px   | 1.2  | 700    | -0.02em  | A section below the hero        |
+| `heading`  | 19px   | 1.3  | 700    | none     | Subheads                        |
 | `wordmark` | 21px   | 1    | 700    | -0.015em | "Recast" in the header          |
-| `lead`     | 17px   | 1.6  | 400    | —        | The hero paragraph              |
-| `prose`    | 15.5px | 1.65 | 400    | —        | Running prose                   |
-| `body`     | 15px   | 20px | 400    | —        | Controls and labels             |
-| `small`    | 14.5px | 1.55 | 400    | —        | Captions, caveats, notices      |
-| `lost`     | 19px   | 1.4  | 500    | —        | A `lost` warning, and only that |
-
-`lost` is a type token because the hierarchy is the point: the sentence saying
-something is gone is set larger than any other warning text on the row.
+| `lead`     | 17px   | 1.6  | 400    | none     | The hero paragraph              |
+| `prose`    | 15.5px | 1.65 | 400    | none     | Running prose                   |
+| `body`     | 15px   | 20px | 400    | none     | Controls and labels             |
+| `small`    | 14.5px | 1.55 | 400    | none     | Captions, caveats, notices      |
+| `lost`     | 19px   | 1.4  | 500    | none     | A `lost` warning, and only that |
 
 ## Shape
 
 ```css
---radius-control: 8px; /* cards, buttons, inputs, the drop zone */
---radius-chip: 4px; /* hero chips, the Lost block, the progress bar */
+--radius-chip: 8px; /* tool icon squares, the Lost block, the progress bar */
+--radius-control: 14px; /* buttons, inputs, the segmented control */
+--radius-card: 20px; /* cards, panels, the drop zone, job rows */
 ```
 
-Two radii, and nothing else has one.
+Pills (format choices, recent tools, the hero label) use `rounded-full`.
+
+## Elevation
+
+```css
+--elevation-card: 0 1px 2px rgb(52 28 84 / 0.05), 0 8px 24px rgb(52 28 84 / 0.06);
+--elevation-lift: 0 1px 2px rgb(52 28 84 / 0.06), 0 12px 32px rgb(52 28 84 / 0.1);
+```
+
+Exposed as `shadow-card` and `shadow-lift`. Both are `none` in dark mode, where
+a shadow on near-black is invisible and the hairline does the work.
 
 ## Motion
 
-One curve for transitions, and two named animations the design specifies for a
-conversion in flight.
-
 ```css
 --ease-recast: cubic-bezier(0.32, 0.72, 0, 1); /* 250ms, via .recast-motion */
+--ease-settle: cubic-bezier(0.34, 1.56, 0.64, 1); /* a small overshoot */
 ```
 
-| Class               | What                                           |
-| ------------------- | ---------------------------------------------- |
-| `.recast-motion`    | 250ms on colour, border, opacity and transform |
-| `.recast-caret`     | 150ms rotation on a notes disclosure           |
-| `.recast-pulse`     | 2.2s ease-in-out, the word "Converting"        |
-| `.recast-sheen`     | 2.4s linear, the highlight crossing the bar    |
-| `.recast-row-enter` | 250ms rise as a row appears                    |
+| Class               | What                                                    |
+| ------------------- | ------------------------------------------------------- |
+| `.recast-motion`    | 250ms on colour, border, opacity and transform          |
+| `.recast-lift`      | A card rises 2px and its shadow grows under the pointer |
+| `.recast-settle`    | 380ms settle as a download button appears               |
+| `.recast-caret`     | 150ms rotation on a notes disclosure                    |
+| `.recast-pulse`     | 2.2s ease-in-out, the word "Converting"                 |
+| `.recast-sheen`     | 2.4s linear, the highlight crossing the bar             |
+| `.recast-row-enter` | 380ms settle as a row appears                           |
 
-Under `prefers-reduced-motion: reduce`, transitions keep colour and opacity and
-drop transform, the row entrance becomes a linear fade, the caret stops
-animating, and the travelling sheen is removed entirely. The pulse stays: a
+Under `prefers-reduced-motion: reduce`, nothing moves: transitions keep colour
+and opacity, cards do not lift, the settle is dropped, the row entrance becomes
+a linear fade and the travelling sheen is removed. The pulse stays: a
 conversion in flight still has to look like one.
 
 ## Focus
@@ -151,8 +159,7 @@ conversion in flight still has to look like one.
 :focus-visible {
   outline: 2px solid var(--plum);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 ```
 
-Never removed.
+The ring follows each element's own corners. Never removed.

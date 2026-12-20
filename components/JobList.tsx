@@ -47,7 +47,7 @@ export default function JobList({
           <button
             type="button"
             onClick={onStartAll}
-            className="recast-motion h-11 rounded-control bg-plum px-5 text-[15px] font-semibold text-on-plum"
+            className="recast-motion h-11 rounded-control bg-plum px-5 text-[15px] font-semibold text-on-plum not-disabled:hover:bg-plum-deep"
           >
             Convert all {waiting}
           </button>

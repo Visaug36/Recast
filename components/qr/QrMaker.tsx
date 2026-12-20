@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
-import FormatIcon from '@/components/FormatIcon';
+import ToolHeading from '@/components/ToolHeading';
 import Segmented from '@/components/images/Segmented';
 import {
   BUTTON,
@@ -41,10 +41,8 @@ import {
   TooLongError,
   layout,
 } from '@/lib/qr/shapes';
-import { QR_TOOLS, workspace } from '@/lib/workspaces';
+import { QR_TOOLS } from '@/lib/workspaces';
 import { MAX_BATCH, batchRows } from '@/lib/qr/batch';
-
-const accent = workspace('qr')!.accent;
 
 const KINDS: { value: QrKind; label: string }[] = [
   { value: 'link', label: 'Link' },
@@ -503,13 +501,9 @@ export default function QrMaker({ batch = false }: { batch?: boolean }) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-10">
       <Breadcrumb trail={[{ name: 'QR Studio', href: '/w/qr/' }, { name: tool.name }]} />
-      <div className="mt-4 flex items-center gap-3">
-        <FormatIcon format="qr" size={36} />
-        <div>
-          <h1 className="text-title text-label">{tool.name}</h1>
-          <p className={`text-[14px] ${accent.text}`}>{tool.blurb}</p>
-        </div>
-      </div>
+      <ToolHeading id={tool.id} fallback="qr" title={tool.name}>
+        <p className={`mt-0.5 text-[14.5px] text-secondary`}>{tool.blurb}</p>
+      </ToolHeading>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_380px] lg:items-start">
         <div className="min-w-0 space-y-6">

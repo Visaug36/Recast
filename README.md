@@ -5,6 +5,22 @@ target format, download the result. Recast handles fourteen formats — PDF, Wor
 OpenDocument, RTF, HTML, EPUB, Markdown, plain text, PowerPoint, Excel, CSV and
 JSON — in 114 combinations.
 
+Recast 4 is a new look, "Lilac calm": a quiet lilac page, white cards with
+round corners, one purple button where it matters, its own icon for every tool
+and a new mark. Every feature works as it did. The design system is written up
+in [docs/design/v4-system.md](docs/design/v4-system.md).
+
+| Home, light                                                          | Home, dark                                                     |
+| -------------------------------------------------------------------- | -------------------------------------------------------------- |
+| ![Home page, light](docs/screenshots/v4/home-light-laptop.png)       | ![Home page, dark](docs/screenshots/v4/home-dark-laptop.png)   |
+| **PDF workspace**                                                    | **Make a QR code, dark**                                       |
+| ![PDF workspace](docs/screenshots/v4/workspace-pdf-light-laptop.png) | ![QR maker, dark](docs/screenshots/v4/qr-make-dark-laptop.png) |
+
+<p>
+  <img src="docs/screenshots/v4/home-light-phone.png" alt="Home page on a phone" width="260">
+  <img src="docs/screenshots/v4/pdf-annotate-dark-phone.png" alt="Annotate a PDF on a phone, dark" width="260">
+</p>
+
 Recast 2 organises them into eight workspaces (PDF, Images, Word, PowerPoint,
 Data, Text, Ebooks, OpenDocument), each at its own page, with a "Just convert"
 lane on the home page for anything dropped there and a Ctrl or Cmd with K

@@ -4,7 +4,16 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { FORMATS } from '@/lib/registry';
 import FormatIcon from './FormatIcon';
-import StaffMark from './StaffMark';
+import RecastMark from './RecastMark';
+import {
+  MARK_BRAND,
+  MARK_FOLD,
+  MARK_HEAD,
+  MARK_LOOP,
+  MARK_ON_BRAND,
+  MARK_PAGE,
+  MARK_TILE,
+} from '@/lib/mark';
 
 const globals = readFileSync(join(process.cwd(), 'app', 'globals.css'), 'utf8');
 
@@ -160,33 +169,39 @@ describe('the one tile with a theme', () => {
   });
 });
 
-describe('the staff', () => {
+describe('the mark', () => {
   it('draws the same mark the favicon does', () => {
-    // `scripts/make-icons.mjs` writes public/icon.svg and this component draws
-    // it inline. Two copies of one drawing is one copy that goes stale, so the
-    // geometry is compared rather than trusted.
+    // `scripts/make-icons.mjs` writes public/icon.svg from lib/mark.ts and this
+    // component draws it inline. Two copies of one drawing is one copy that goes
+    // stale, so the shapes are compared rather than trusted.
     const favicon = readFileSync(join(process.cwd(), 'public', 'icon.svg'), 'utf8');
-    const { container } = render(<StaffMark />);
+    const { container } = render(<RecastMark />);
     const inline = container.innerHTML;
 
     for (const part of [
-      'rotate(12 32 30)',
-      'd="M32 3 44 15 32 27 20 15z"',
-      '#5b1d8e',
-      '#f6f0fc',
+      MARK_PAGE,
+      MARK_FOLD,
+      MARK_LOOP,
+      MARK_HEAD,
+      MARK_BRAND,
+      MARK_ON_BRAND,
     ]) {
       expect(favicon, `favicon: ${part}`).toContain(part);
       expect(inline, `inline: ${part}`).toContain(part);
     }
   });
 
-  it('is tilted, and within the range the tilt was asked for', () => {
-    const favicon = readFileSync(join(process.cwd(), 'public', 'icon.svg'), 'utf8');
-    const angle = Number(/rotate\((\d+(?:\.\d+)?)/.exec(favicon)?.[1]);
-
-    // Upright reads as a diagram of a staff. Past 12 the stone swings clear of
-    // the shaft and the silhouette becomes an axe — see make-icons.mjs.
-    expect(angle).toBeGreaterThan(0);
-    expect(angle).toBeLessThanOrEqual(12);
+  it("is drawn in the light theme's own purple", () => {
+    // The favicon cannot read a CSS variable, so its colours are copies.
+    const css = readFileSync(join(process.cwd(), 'app', 'globals.css'), 'utf8');
+    const root = css.slice(
+      css.indexOf(':root {'),
+      css.indexOf('\n}', css.indexOf(':root {')),
+    );
+    const variable = (_: string, name: string) =>
+      new RegExp(`--${name}:\\s*(#[0-9a-f]{6});`).exec(root)?.[1];
+    expect(variable(':root {', 'plum')).toBe(MARK_BRAND);
+    expect(variable(':root {', 'on-plum')).toBe(MARK_ON_BRAND);
+    expect(variable(':root {', 'plum-wash')).toBe(MARK_TILE);
   });
 });

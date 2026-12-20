@@ -9,7 +9,7 @@ import JobList from '@/components/JobList';
 import OffOriginCount from '@/components/OffOriginCount';
 import SiteFooter from '@/components/SiteFooter';
 import SiteHeader from '@/components/SiteHeader';
-import StaffMark from '@/components/StaffMark';
+import RecastMark from '@/components/RecastMark';
 import { REPO_URL } from '@/lib/site';
 import { downloadBlob, downloadResult, zipFiles } from '@/lib/files/download';
 import { handOff, useHandOff } from '@/lib/handoff';
@@ -90,46 +90,34 @@ export default function Home() {
       <SiteHeader />
 
       <main className="flex-1">
-        {/* The plum field. Everything above the fold sits on it, so the first
-            thing seen is the one thing that distinguishes this converter. */}
-        <section className="bg-plum px-4 py-8 sm:px-10 sm:py-12">
-          <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1fr_540px] lg:items-start lg:gap-11">
-            <div className="min-w-0">
-              <p className="font-mono text-[13px]/[1.4] text-on-plum-soft">
-                Recast 2 · everything runs in this tab
+        {/* v4: a calm, tinted page. Purple is kept for the one thing that
+            matters here, the button that opens the file chooser. */}
+        <section className="mx-auto max-w-6xl px-4 pt-8 pb-10 sm:px-10 sm:pt-14 sm:pb-14">
+          {/* On a phone the drop card comes straight after the promise, so the
+              one thing to do is on the first screen; on a laptop it sits at
+              right, beside the promise and the numbers. */}
+          <div className="grid gap-8 lg:grid-cols-[1fr_500px] lg:gap-x-14 lg:gap-y-0">
+            <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-end">
+              <p className="inline-flex items-center gap-2 rounded-full bg-plum-wash px-3 py-1.5 font-mono text-[13px]/[1.3] text-plum-text">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-plum" />
+                Recast 4 · everything runs in this tab
               </p>
               {/* 30px on a 390 phone and 44 on a 1280 desktop; 44px across
                   four lines is a wall. */}
-              <h1 className="mt-3 max-w-[560px] text-[30px]/[1.12] font-extrabold tracking-[-0.025em] text-on-plum sm:text-hero">
+              <h1 className="mt-4 max-w-[560px] text-[30px]/[1.12] font-extrabold tracking-[-0.025em] text-label sm:text-hero">
                 Convert, combine and fix files without uploading them.
               </h1>
-              <p className="mt-4 max-w-[500px] text-lead text-on-plum-soft">
+              <p className="mt-4 max-w-[500px] text-lead text-secondary">
                 Your browser reads and rewrites every file. Close the tab and nothing is
                 left on any server, because nothing was ever sent.
               </p>
-
-              <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-3">
-                {[
-                  [String(counts.formats), 'formats'],
-                  [String(counts.pairs), 'pairs'],
-                  [String(allTools().length), 'tools'],
-                  ['0', 'uploads'],
-                ].map(([value, label]) => (
-                  <li key={label} className="flex items-baseline gap-2">
-                    <span className="font-mono text-[28px]/[1] font-semibold text-on-plum">
-                      {value}
-                    </span>
-                    <span className="text-[14.5px] text-on-plum-soft">{label}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <OffOriginCount />
             </div>
 
-            <div className="rounded-control bg-surface p-4 sm:p-5">
-              <div className="mb-3 flex items-baseline justify-between gap-3">
-                <h2 className="text-[17px] font-bold text-label">Just convert</h2>
+            <div className="rounded-card border border-separator bg-surface p-4 shadow-card sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <h2 className="shrink-0 text-[17px] font-bold text-label">
+                  Just convert
+                </h2>
                 <span className="text-small text-secondary">
                   any file, any format it can become
                 </span>
@@ -147,7 +135,7 @@ export default function Home() {
                 <span className="mt-1.5 hidden text-[14px] text-secondary pointer-fine:block">
                   Or paste with Ctrl or Cmd and V.
                 </span>
-                <span className="mt-4 inline-flex h-[46px] items-center justify-center rounded-control bg-plum px-5 text-[15.5px] font-semibold text-on-plum">
+                <span className="mt-5 inline-flex h-12 items-center justify-center rounded-control bg-plum px-6 text-[15.5px] font-semibold text-on-plum shadow-card">
                   Choose files
                 </span>
                 <span className="mt-3 block font-mono text-[13px]/[1.5] break-words text-secondary">
@@ -175,7 +163,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => camera.current?.click()}
-                className="recast-motion mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-control border border-control text-[15px] font-semibold text-label hover:border-plum"
+                className="recast-motion mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-control border border-control bg-surface text-[15px] font-semibold text-label hover:border-plum hover:bg-plum-wash"
               >
                 <CameraMark />
                 Take a photo
@@ -198,13 +186,33 @@ export default function Home() {
                     <Link
                       key={tool.id}
                       href={tool.href}
-                      className="recast-motion flex h-9 items-center rounded-chip border border-separator px-3 text-[14px] font-medium text-label hover:border-plum"
+                      className="recast-motion flex h-9 items-center rounded-full border border-separator bg-surface px-3.5 text-[14px] font-medium text-label hover:border-plum hover:bg-plum-wash"
                     >
                       {tool.name}
                     </Link>
                   ))}
                 </div>
               )}
+            </div>
+
+            <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start">
+              <ul className="flex flex-wrap gap-x-8 gap-y-3 lg:mt-7">
+                {[
+                  [String(counts.formats), 'formats'],
+                  [String(counts.pairs), 'pairs'],
+                  [String(allTools().length), 'tools'],
+                  ['0', 'uploads'],
+                ].map(([value, label]) => (
+                  <li key={label} className="flex items-baseline gap-2">
+                    <span className="font-mono text-[28px]/[1] font-semibold text-label">
+                      {value}
+                    </span>
+                    <span className="text-[14.5px] text-secondary">{label}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <OffOriginCount />
             </div>
           </div>
         </section>
@@ -233,7 +241,10 @@ export default function Home() {
           </section>
         )}
 
-        <section id="workspaces" className="mx-auto max-w-6xl px-4 pt-11 sm:px-10">
+        <section
+          id="workspaces"
+          className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-4 sm:px-10"
+        >
           <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
             <div>
               <h2 className="text-title text-label">Workspaces</h2>
@@ -251,7 +262,7 @@ export default function Home() {
             </Link>
           </div>
 
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-7 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {WORKSPACES.map((ws) => (
               <li key={ws.id}>
                 <Link
@@ -260,39 +271,58 @@ export default function Home() {
                       ? ws.tools[0]!.href
                       : hrefOf(ws)
                   }
-                  className="recast-motion block h-full rounded-control border border-separator bg-surface p-4 hover:border-control"
+                  className="recast-lift group flex h-full gap-4 rounded-card border border-separator bg-surface p-5 shadow-card hover:border-plum-edge"
                 >
-                  <div className="flex items-center gap-3">
-                    <FormatIcon format={ws.icon} size={30} />
-                    <span className="text-[17px]/[1.2] font-bold text-label">
-                      {ws.name}
+                  <span className="shrink-0">
+                    <FormatIcon format={ws.icon} size={40} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="text-[17px]/[1.25] font-bold text-label">
+                        {ws.name}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${ws.accent.bg}`}
+                      />
                     </span>
-                  </div>
+                    <span className="mt-1.5 block text-[14px]/[1.5] text-secondary">
+                      {summary(ws)}
+                    </span>
+                    {ws.formats.length > 0 && (
+                      <span
+                        className={`mt-2.5 block font-mono text-[12.5px]/[1.4] ${ws.accent.text}`}
+                      >
+                        {ws.formats.map((f) => `.${f}`).join(' ')}
+                      </span>
+                    )}
+                    {ws.id === 'images' && (
+                      <span
+                        className={`mt-2.5 block font-mono text-[12.5px]/[1.4] ${ws.accent.text}`}
+                      >
+                        .jpg .png .webp .gif .avif .heic
+                      </span>
+                    )}
+                  </span>
                   <span
                     aria-hidden="true"
-                    className={`mt-3 block h-0.5 w-8 rounded-chip ${ws.accent.bg}`}
-                  />
-                  <p className="mt-3 text-[14px]/[1.45] text-secondary">{summary(ws)}</p>
-                  {ws.formats.length > 0 && (
-                    <p className={`mt-2 font-mono text-[12.5px]/[1.3] ${ws.accent.text}`}>
-                      {ws.formats.map((f) => `.${f}`).join(' ')}
-                    </p>
-                  )}
-                  {ws.id === 'images' && (
-                    <p className={`mt-2 font-mono text-[12.5px]/[1.3] ${ws.accent.text}`}>
-                      .jpg .png .webp .gif .avif .heic
-                    </p>
-                  )}
+                    className="recast-motion mt-1 shrink-0 self-start text-tertiary group-hover:translate-x-0.5 group-hover:text-plum-text"
+                  >
+                    <RightArrow />
+                  </span>
                 </Link>
               </li>
             ))}
           </ul>
         </section>
 
-        <section id="about" className="mx-auto max-w-6xl px-4 py-10 sm:px-10">
-          <div className="flex max-w-[760px] gap-4">
+        <section
+          id="about"
+          className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-10"
+        >
+          <div className="flex max-w-[760px] gap-4 rounded-card bg-plum-wash p-5 sm:gap-5 sm:p-8">
             <span className="mt-0.5 shrink-0">
-              <StaffMark size={30} />
+              <RecastMark size={30} />
             </span>
             <div>
               <h2 className="text-heading text-label">About</h2>

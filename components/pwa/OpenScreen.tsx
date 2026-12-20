@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import FormatIcon from '@/components/FormatIcon';
+import ToolIcon from '@/components/ToolIcon';
 import { HINT, plural, readable } from '@/components/pdf/ui';
 import { acceptAttribute } from '@/lib/files/detect';
 import { handOff } from '@/lib/handoff';
@@ -148,9 +148,9 @@ export default function OpenScreen() {
               <button
                 type="button"
                 onClick={() => choose(choice)}
-                className="recast-motion flex h-full w-full items-start gap-3 rounded-control border border-separator bg-surface p-4 text-left hover:border-control"
+                className="recast-lift flex h-full w-full items-start gap-4 rounded-card border border-separator bg-surface p-5 text-left shadow-card hover:border-plum-edge"
               >
-                <FormatIcon format={choice.tool.icon} size={30} />
+                <ToolIcon id={choice.tool.id} fallback={choice.tool.icon} size={44} />
                 <span>
                   <span className="block text-[17px] font-bold text-label">
                     {choice.tool.name}

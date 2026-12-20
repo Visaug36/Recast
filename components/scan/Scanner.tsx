@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
-import FormatIcon from '@/components/FormatIcon';
+import ToolHeading from '@/components/ToolHeading';
 import JobWarnings from '@/components/JobWarnings';
 import PageStrip, { type StripPage } from '@/components/images/PageStrip';
 import Segmented from '@/components/images/Segmented';
@@ -88,7 +88,7 @@ const MARGIN_OPTIONS = MARGINS.map((m) => ({ value: m, label: MARGIN_LABEL[m] })
 const BUTTON =
   'recast-motion inline-flex h-11 items-center justify-center rounded-control border border-control px-4 text-[15px] font-semibold text-label hover:border-plum disabled:cursor-not-allowed disabled:opacity-50';
 const PRIMARY =
-  'recast-motion inline-flex h-11 items-center justify-center rounded-control bg-plum px-5 text-[15px] font-semibold text-on-plum disabled:cursor-not-allowed disabled:opacity-50';
+  'recast-motion inline-flex h-11 items-center justify-center rounded-control bg-plum px-5 text-[15px] font-semibold text-on-plum not-disabled:hover:bg-plum-deep disabled:cursor-not-allowed disabled:opacity-50';
 const TOOL =
   'recast-motion inline-flex min-h-9 items-center justify-center rounded-control border border-control px-3 text-[14px] font-medium text-label hover:border-plum disabled:opacity-50';
 
@@ -311,15 +311,11 @@ export default function Scanner() {
         trail={[{ name: 'Images', href: '/w/images/' }, { name: SCAN_TO_PDF.name }]}
       />
 
-      <div className="mt-4 flex items-center gap-3">
-        <FormatIcon format="img" size={36} />
-        <div>
-          <h1 className="text-title text-label">Scan to PDF</h1>
-          <p className={`font-mono text-[13px] ${accent.text}`}>
-            photo of a page → flat page → .pdf
-          </p>
-        </div>
-      </div>
+      <ToolHeading id={'scan-to-pdf'} fallback="img" title="Scan to PDF">
+        <p className={`mt-0.5 font-mono text-[13px] ${accent.text}`}>
+          photo of a page → flat page → .pdf
+        </p>
+      </ToolHeading>
 
       <div aria-live="polite">
         {reading > 0 ? (
@@ -342,8 +338,10 @@ export default function Scanner() {
         <section
           aria-label="Add pages"
           className={[
-            'recast-motion mt-6 grid gap-6 rounded-control border-2 border-dashed px-6 py-10 sm:grid-cols-[1fr_auto] sm:items-center sm:px-10',
-            dropping ? 'border-accent-images bg-fill' : 'border-control',
+            'recast-motion mt-6 grid gap-6 rounded-card border-[1.5px] border-dashed px-6 py-10 sm:grid-cols-[1fr_auto] sm:items-center sm:px-10',
+            dropping
+              ? 'border-accent-images bg-plum-track'
+              : 'border-plum-edge bg-plum-wash',
           ].join(' ')}
         >
           <div>
@@ -501,7 +499,7 @@ export default function Scanner() {
 
           <aside
             aria-label="PDF settings"
-            className="space-y-4 rounded-control border border-separator bg-surface p-4 sm:p-5"
+            className="space-y-4 rounded-card border border-separator bg-surface p-4 shadow-card sm:p-6"
           >
             <Segmented
               label="Page size"

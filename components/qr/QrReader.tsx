@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
-import FormatIcon from '@/components/FormatIcon';
+import ToolHeading from '@/components/ToolHeading';
 import PasteHint from '@/components/PasteHint';
 import { BUTTON, HINT, Note, PANEL, PRIMARY, TOOL } from '@/components/pdf/ui';
 import { downloadBlob } from '@/lib/files/download';
@@ -17,9 +17,7 @@ import {
   type Scanned,
 } from '@/lib/qr/content';
 import { remember } from '@/lib/recent';
-import { QR_TOOLS, workspace } from '@/lib/workspaces';
-
-const accent = workspace('qr')!.accent;
+import { QR_TOOLS } from '@/lib/workspaces';
 
 const KIND_NAME: Record<Scanned['kind'], string> = {
   link: 'A link',
@@ -185,13 +183,9 @@ export default function QrReader() {
       }}
     >
       <Breadcrumb trail={[{ name: 'QR Studio', href: '/w/qr/' }, { name: tool.name }]} />
-      <div className="mt-4 flex items-center gap-3">
-        <FormatIcon format="qr" size={36} />
-        <div>
-          <h1 className="text-title text-label">{tool.name}</h1>
-          <p className={`text-[14px] ${accent.text}`}>{tool.blurb}</p>
-        </div>
-      </div>
+      <ToolHeading id={tool.id} fallback="qr" title={tool.name}>
+        <p className={`mt-0.5 text-[14.5px] text-secondary`}>{tool.blurb}</p>
+      </ToolHeading>
       <input
         ref={picker}
         type="file"
@@ -209,8 +203,8 @@ export default function QrReader() {
       <section
         aria-label="Scan a code"
         className={[
-          'recast-motion mt-6 flex flex-col items-center rounded-control border-2 border-dashed px-6 py-10 text-center',
-          dropping ? 'border-accent-qr bg-fill' : 'border-control',
+          'recast-motion mt-6 flex flex-col items-center rounded-card border-[1.5px] border-dashed px-6 py-10 text-center',
+          dropping ? 'border-accent-qr bg-plum-track' : 'border-plum-edge bg-plum-wash',
         ].join(' ')}
       >
         {camera !== 'off' ? (

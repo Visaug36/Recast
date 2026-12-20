@@ -225,3 +225,33 @@ jobs:
           name: design-board-shots
           path: ${{ runner.temp }}/recast-design-shots
           retention-days: 14
+
+  # The main screens in light and dark, on a laptop and a phone, with small
+  # screenshots written into the log. Its own job so a restyle gets its
+  # pictures in minutes, not after every other check.
+  look:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build static export
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          pnpm build
+
+      - name: The v4 look, light and dark, laptop and phone
+        timeout-minutes: 10
+        run: |
+          export NEXT_PUBLIC_BASE_PATH="/${GITHUB_REPOSITORY#*/}"
+          SCRATCH="$RUNNER_TEMP" DUMP_SHOTS=1 DUMP_README=1 pnpm verify:look

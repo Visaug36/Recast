@@ -7,6 +7,6 @@
  * They mirror `--canvas` in each theme. Change one, change the other.
  */
 export const THEME_COLOR = {
-  light: '#f7f6f9',
-  dark: '#121016',
+  light: '#faf8ff',
+  dark: '#100d14',
 } as const;

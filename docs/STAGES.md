@@ -11,6 +11,29 @@ would be two places to keep true, and the numbers below are the link.
 
 ---
 
+## v4 — Lilac calm · 19 Dec
+
+**Shipped.** The look picked from the options board: Amethyst purple mixed in
+OKLCH, a lilac page with white round-cornered cards, soft shadows in light
+mode, a small settle when a row arrives or a result is ready, a drawn duotone
+icon for each of the 34 tools, one heading for every tool screen, and a new
+mark (a page whose corner folds into a loop) for the header, favicon and app
+icons. On a phone the drop card now comes straight after the heading. Fonts
+stay Schibsted Grotesk and Spline Sans Mono. A new `verify:look` check opens
+nine screens in light and dark on a laptop and a phone, and writes small
+screenshots into the CI log.
+
+**Broke.** One thing, caught by the contrast check: stage 1 gave the shared
+button classes a white fill, and where a chosen option layers purple on top
+the white could win, leaving white text on white (1.03:1). Fixed, with
+`test/button-fills.test.ts`.
+
+**Taught.** A token restyle is safe only where every class has one owner. Two
+background utilities on one element leave the winner to stylesheet order, so a
+shared class must not paint what its callers paint.
+
+---
+
 ## v3 review · 19 Dec
 
 **Shipped.** A full review of everything v3 added, about forty fixes, each with

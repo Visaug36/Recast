@@ -14,6 +14,13 @@ Things nothing in this repo can do. The default branch flip and the
 `github-pages` branch policy are both done — see `DECISIONS.md` for what they
 cost and what now guards against a repeat.
 
+### The v4 look on real phones
+
+`docs/V4-TESTING.md` walks a tester through every screen in light and dark on a
+phone and a laptop, and the new app icon on a home screen. The screens were
+checked in Chromium emulation (`verify:look`) and the three desktop engines;
+how they look on a real iPhone and Android phone is still for a person to see.
+
 ### The v3 review's real-phone list
 
 `docs/V3-REVIEW.md` ends with what only a real iPhone and a real Android phone
