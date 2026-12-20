@@ -12,6 +12,14 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 
 ## 2026-12-19 — Recast 4: the "Lilac calm" restyle
 
+### A quieter hero
+
+On 2026-12-20 the owner asked for three things off the home page: the request
+counter, the "Recast 4 · everything runs in this tab" label and the "0
+uploads" number. The hero is now the heading, the promise, the drop card and
+three numbers (formats, pairs, tools). The About section says in words that
+nothing is fetched from another server.
+
 ### The owner picked Lilac calm, with the font closest to option one
 
 **Chosen:** direction C on the options board, Lilac calm: the Amethyst purple,
@@ -1058,6 +1066,11 @@ two values equals another format's. A second themed tile is a decision rather
 than a detail, so it has to arrive with its own reason and move that test.
 
 ### The network counter counts off-origin requests, not all of them
+
+(Removed on 2026-12-20 with the "Recast 4" label and the "0 uploads" stat, at
+the owner's request: the hero keeps the heading, the promise and three
+numbers. `verify:browser` still fails on any off-origin request, so the rule
+the counter showed is still enforced.)
 
 The design's line reads "network requests since you opened this page: 0". That
 number would be false: opening Recast fetches its own scripts and fonts, and

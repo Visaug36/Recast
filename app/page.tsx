@@ -6,7 +6,6 @@ import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 're
 import DropZone from '@/components/DropZone';
 import FormatIcon from '@/components/FormatIcon';
 import JobList from '@/components/JobList';
-import OffOriginCount from '@/components/OffOriginCount';
 import SiteFooter from '@/components/SiteFooter';
 import SiteHeader from '@/components/SiteHeader';
 import RecastMark from '@/components/RecastMark';
@@ -98,13 +97,9 @@ export default function Home() {
               right, beside the promise and the numbers. */}
           <div className="grid gap-8 lg:grid-cols-[1fr_500px] lg:gap-x-14 lg:gap-y-0">
             <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-end">
-              <p className="inline-flex items-center gap-2 rounded-full bg-plum-wash px-3 py-1.5 font-mono text-[13px]/[1.3] text-plum-text">
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-plum" />
-                Recast 4 · everything runs in this tab
-              </p>
               {/* 30px on a 390 phone and 44 on a 1280 desktop; 44px across
                   four lines is a wall. */}
-              <h1 className="mt-4 max-w-[560px] text-[30px]/[1.12] font-extrabold tracking-[-0.025em] text-label sm:text-hero">
+              <h1 className="max-w-[560px] text-[30px]/[1.12] font-extrabold tracking-[-0.025em] text-label sm:text-hero">
                 Convert, combine and fix files without uploading them.
               </h1>
               <p className="mt-4 max-w-[500px] text-lead text-secondary">
@@ -201,7 +196,6 @@ export default function Home() {
                   [String(counts.formats), 'formats'],
                   [String(counts.pairs), 'pairs'],
                   [String(allTools().length), 'tools'],
-                  ['0', 'uploads'],
                 ].map(([value, label]) => (
                   <li key={label} className="flex items-baseline gap-2">
                     <span className="font-mono text-[28px]/[1] font-semibold text-label">
@@ -211,8 +205,6 @@ export default function Home() {
                   </li>
                 ))}
               </ul>
-
-              <OffOriginCount />
             </div>
           </div>
         </section>
@@ -348,8 +340,8 @@ export default function Home() {
                 engine for a pair the first time you convert with it, a Chinese or
                 Japanese font the first time a document needs one, and the English text
                 reader, about {OCR_DOWNLOAD_MB} MB, the first time you read text from a
-                photo or scan. Everything else is already in the page, which is why the
-                request count at the top of this page stays at zero.
+                photo or scan. Everything else is already in the page, so nothing is
+                fetched from another server.
               </p>
               <p className="mt-2.5 text-prose text-ink">
                 After the first visit Recast keeps a copy of itself on this device, so it

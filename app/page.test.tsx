@@ -74,7 +74,12 @@ describe('the screen', () => {
         name: 'Convert, combine and fix files without uploading them.',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText('uploads')).toBeInTheDocument();
+    expect(screen.getByText('formats')).toBeInTheDocument();
+    expect(screen.getByText('pairs')).toBeInTheDocument();
+    // Taken off the hero at the owner's request on 2026-12-20.
+    expect(screen.queryByText('uploads')).not.toBeInTheDocument();
+    expect(screen.queryByText(/requests to another server/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/everything runs in this tab/)).not.toBeInTheDocument();
     // Counted once though Read text is listed in two workspaces.
     expect(screen.getByText('tools').previousElementSibling).toHaveTextContent(
       String(allTools().length),

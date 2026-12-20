@@ -119,7 +119,7 @@ is ever contacted**, which is a privacy requirement, asserted by
 --radius-card: 20px; /* cards, panels, the drop zone, job rows */
 ```
 
-Pills (format choices, recent tools, the hero label) use `rounded-full`.
+Pills (format choices, recent tools) use `rounded-full`.
 
 ## Elevation
 

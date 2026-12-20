@@ -63,8 +63,7 @@ origin. The scale is unchanged from v3 (`hero` 44, `title` 29, `heading` 19,
 
 - Headings are `label`, never purple.
 - Supporting text is `secondary`.
-- Mono is for data, never for decoration, with one exception: the small label
-  above the home page heading, which names the version.
+- Mono is for data, never for decoration.
 
 ## 3. Spacing
 
@@ -78,7 +77,7 @@ between them on a laptop. Targets are at least 44px tall on a phone.
 | `rounded-chip`    | 8px    | Tool icon squares, the Lost block, progress bar |
 | `rounded-control` | 14px   | Buttons, inputs, the segmented control          |
 | `rounded-card`    | 20px   | Cards, panels, the drop zone, job rows          |
-| `rounded-full`    | pill   | Format choices, recent tools, the version label |
+| `rounded-full`    | pill   | Format choices, recent tools                    |
 
 ## 5. Elevation
 
