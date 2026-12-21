@@ -19,7 +19,6 @@ import { useJobs } from '@/lib/jobs/store';
 import { parseRecent, recentRaw } from '@/lib/recent';
 import { FORMATS } from '@/lib/registry';
 import { totals } from '@/lib/registry/matrix';
-import { OCR_DOWNLOAD_MB } from '@/lib/ocr/types';
 import { IMAGES_TO_PDF, WORKSPACES, allTools, hrefOf, summary } from '@/lib/workspaces';
 
 const FORMAT_LINE = FORMATS.map((f) => `.${f}`).join(' ');
@@ -319,36 +318,18 @@ export default function Home() {
             <div>
               <h2 className="text-heading text-label">About</h2>
               <p className="mt-2 text-prose text-ink">
-                Recast converts documents and photos in your browser. There is no server,
-                no upload and no account. It is a static bundle, and once the page has
-                loaded there is nothing on the other end to receive a file.
+                Recast converts files right in your browser. Nothing is uploaded, there is
+                no account, and after the first visit it works offline.
               </p>
               <p className="mt-2.5 text-prose text-ink">
-                That is also what limits it. A conversion whose value is its visual layout
-                needs a rendering engine too large to ship, so Recast refuses it rather
-                than faking it, and{' '}
+                A few layouts are too complex to convert faithfully here, and{' '}
                 <Link
                   href="/matrix"
                   className="recast-motion font-medium text-plum-text underline decoration-plum-edge underline-offset-4 hover:decoration-plum-text"
                 >
                   the full matrix
                 </Link>{' '}
-                says which pairs those are and why.
-              </p>
-              <p className="mt-2.5 text-prose text-ink">
-                Three things are still fetched while you work, all from this site: the
-                engine for a pair the first time you convert with it, a Chinese or
-                Japanese font the first time a document needs one, and the English text
-                reader, about {OCR_DOWNLOAD_MB} MB, the first time you read text from a
-                photo or scan. Everything else is already in the page, so nothing is
-                fetched from another server.
-              </p>
-              <p className="mt-2.5 text-prose text-ink">
-                After the first visit Recast keeps a copy of itself on this device, so it
-                opens and works with no connection. It can be added to a phone&apos;s home
-                screen or installed on a computer like an app, and on Android and in
-                Chrome or Edge a file can be shared to it or opened with it. Files still
-                never leave the device; the copy is only of the site.
+                says which.
               </p>
               <a
                 href={REPO_URL}

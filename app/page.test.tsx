@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { OCR_DOWNLOAD_MB } from '@/lib/ocr/types';
 import { WORKSPACES, allTools } from '@/lib/workspaces';
 import { fixture } from '@/test/fixtures';
 import { useJobs } from '@/lib/jobs/store';
@@ -84,9 +83,12 @@ describe('the screen', () => {
     expect(screen.getByText('tools').previousElementSibling).toHaveTextContent(
       String(allTools().length),
     );
-    expect(document.getElementById('about')).toHaveTextContent(
-      `the English text reader, about ${OCR_DOWNLOAD_MB} MB`,
-    );
+    // Kept short at the owner's request on 2026-12-21: the promise, and where
+    // the limits are listed. The text reader's size is on its own screen.
+    const about = document.getElementById('about')!;
+    expect(about).toHaveTextContent('Nothing is uploaded');
+    expect(about).toHaveTextContent('works offline');
+    expect(about.textContent!.split(/\s+/).length).toBeLessThan(70);
     expect(screen.getByRole('heading', { name: 'Just convert' })).toBeInTheDocument();
     // Derived from the registry, so it cannot fall behind the format list.
     expect(screen.getByText(/^\.pdf \.docx \.odt /).textContent).toMatch(/\.csv \.json$/);

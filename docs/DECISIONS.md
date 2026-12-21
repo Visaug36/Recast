@@ -17,8 +17,11 @@ narrative goes in `STAGES.md`; unresolved questions go in `OPEN.md`.
 On 2026-12-20 the owner asked for three things off the home page: the request
 counter, the "Recast 4 · everything runs in this tab" label and the "0
 uploads" number. The hero is now the heading, the promise, the drop card and
-three numbers (formats, pairs, tools). The About section says in words that
-nothing is fetched from another server.
+three numbers (formats, pairs, tools).
+
+On 2026-12-21 the About section was cut to two sentences at his request: that
+nothing is uploaded and it works offline, and where the full matrix lists the
+limits. The text reader's download size is still stated on its own screen.
 
 ### The owner picked Lilac calm, with the font closest to option one
 
