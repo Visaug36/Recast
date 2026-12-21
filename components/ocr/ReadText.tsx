@@ -1,7 +1,7 @@
 'use client';
 
 import PasteHint from '@/components/PasteHint';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
 import ToolHeading from '@/components/ToolHeading';
 import JobWarnings from '@/components/JobWarnings';
@@ -17,7 +17,6 @@ import {
   type OcrOutput,
   type OcrResult,
 } from '@/lib/ocr/types';
-import { remember } from '@/lib/recent';
 import type { Progress } from '@/lib/registry/types';
 import { READ_TEXT } from '@/lib/workspaces';
 import { useHandOff } from '@/lib/handoff';
@@ -65,10 +64,6 @@ export default function ReadText() {
   const [status, setStatus] = useState<Status>({ state: 'idle' });
   const [notices, setNotices] = useState<string[]>([]);
   const [dropping, setDropping] = useState(false);
-
-  useEffect(() => {
-    remember(READ_TEXT);
-  }, []);
 
   function setFiles(next: File[]) {
     setFilesState(next);

@@ -48,7 +48,6 @@ import {
   type Rect,
 } from '@/lib/images/types';
 import { editImage } from '@/lib/jobs/runner';
-import { remember } from '@/lib/recent';
 import { imageTool } from '@/lib/workspaces';
 import { useHandOff } from '@/lib/handoff';
 import { usePastedFiles } from '@/lib/paste';
@@ -312,10 +311,6 @@ export default function ImageToolScreen({ slug }: { slug: ImageToolSlug }) {
   useEffect(() => {
     itemsRef.current = items;
   }, [items]);
-
-  useEffect(() => {
-    remember(tool);
-  }, [tool]);
 
   // Object URLs belong to this page; they go when it does.
   useEffect(

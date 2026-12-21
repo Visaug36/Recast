@@ -77,7 +77,7 @@ between them on a laptop. Targets are at least 44px tall on a phone.
 | `rounded-chip`    | 8px    | Tool icon squares, the Lost block, progress bar |
 | `rounded-control` | 14px   | Buttons, inputs, the segmented control          |
 | `rounded-card`    | 20px   | Cards, panels, the drop zone, job rows          |
-| `rounded-full`    | pill   | Format choices, recent tools                    |
+| `rounded-full`    | pill   | Format choices                                  |
 
 ## 5. Elevation
 

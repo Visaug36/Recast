@@ -1,12 +1,11 @@
 'use client';
 
-import { useDeferredValue, useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
 import ToolHeading from '@/components/ToolHeading';
 import { BUTTON, HINT, PANEL, TOOL } from '@/components/pdf/ui';
 import { useHandOff } from '@/lib/handoff';
 import { usePastedFiles } from '@/lib/paste';
-import { remember } from '@/lib/recent';
 import { htmlToText, readableDuration, textStats } from '@/lib/text/count';
 import { TEXT_TOOLS } from '@/lib/workspaces';
 
@@ -25,7 +24,6 @@ function htmlText(source: string): string {
 
 export default function WordCounter() {
   const tool = TEXT_TOOLS.find((t) => t.id === 'text-count')!;
-  useEffect(() => remember(tool), [tool]);
   const [text, setText] = useState('');
   const [said, setSaid] = useState('');
   const picker = useRef<HTMLInputElement>(null);

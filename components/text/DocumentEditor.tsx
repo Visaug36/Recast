@@ -6,7 +6,6 @@ import ToolHeading from '@/components/ToolHeading';
 import { BUTTON, Field, HINT, INPUT, Note, PANEL, TOOL } from '@/components/pdf/ui';
 import { downloadBlob } from '@/lib/files/download';
 import { useHandOff } from '@/lib/handoff';
-import { remember } from '@/lib/recent';
 import { readableDuration, textStats } from '@/lib/text/count';
 import {
   blocksToHtml,
@@ -121,7 +120,6 @@ function readDraft(): { title: string; html: string } | null {
 
 export default function DocumentEditor() {
   const tool = TEXT_TOOLS.find((t) => t.id === 'text-write')!;
-  useEffect(() => remember(tool), [tool]);
 
   const editor = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);

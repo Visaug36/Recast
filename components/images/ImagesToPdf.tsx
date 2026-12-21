@@ -35,7 +35,6 @@ import {
   type QuarterTurn,
 } from '@/lib/images/types';
 import { makePdf } from '@/lib/jobs/runner';
-import { remember } from '@/lib/recent';
 import type { ConversionResult, Progress } from '@/lib/registry/types';
 import { IMAGES_TO_PDF, workspace } from '@/lib/workspaces';
 
@@ -252,7 +251,6 @@ export default function ImagesToPdf() {
 
   async function make() {
     if (pages.length === 0) return;
-    remember(IMAGES_TO_PDF);
     setStatus({ state: 'working' });
     const outcome = await makePdf(
       pages.map(({ file, kind, edit }) => ({ file, kind, edit })),

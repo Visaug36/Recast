@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import DropZone from '@/components/DropZone';
 import FormatIcon from '@/components/FormatIcon';
 import JobList from '@/components/JobList';
@@ -16,15 +16,11 @@ import { usePastedFiles } from '@/lib/paste';
 import { intake } from '@/lib/jobs/intake';
 import { enqueue } from '@/lib/jobs/runner';
 import { useJobs } from '@/lib/jobs/store';
-import { parseRecent, recentRaw } from '@/lib/recent';
 import { FORMATS } from '@/lib/registry';
 import { totals } from '@/lib/registry/matrix';
-import { OCR_DOWNLOAD_MB } from '@/lib/ocr/types';
 import { IMAGES_TO_PDF, WORKSPACES, allTools, hrefOf, summary } from '@/lib/workspaces';
 
 const FORMAT_LINE = FORMATS.map((f) => `.${f}`).join(' ');
-
-const noSubscription = () => () => {};
 
 export default function Home() {
   const router = useRouter();
@@ -36,11 +32,6 @@ export default function Home() {
   const [notices, setNotices] = useState<string[]>([]);
   const camera = useRef<HTMLInputElement>(null);
   const counts = totals();
-
-  // The page is prerendered, and the server has no storage, so the server's
-  // answer is "none" and the browser's is whatever this tab has stored.
-  const recentText = useSyncExternalStore(noSubscription, recentRaw, () => '');
-  const recent = useMemo(() => parseRecent(recentText), [recentText]);
 
   const onFiles = useCallback(
     async (files: File[]) => {
@@ -93,10 +84,11 @@ export default function Home() {
             matters here, the button that opens the file chooser. */}
         <section className="mx-auto max-w-6xl px-4 pt-8 pb-10 sm:px-10 sm:pt-14 sm:pb-14">
           {/* On a phone the drop card comes straight after the promise, so the
-              one thing to do is on the first screen; on a laptop it sits at
-              right, beside the promise and the numbers. */}
-          <div className="grid gap-8 lg:grid-cols-[1fr_500px] lg:gap-x-14 lg:gap-y-0">
-            <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-end">
+              one thing to do is on the first screen. On a laptop it sits at
+              right, and the promise and the numbers are centred beside it as
+              one block: the empty rows above and below take the slack. */}
+          <div className="grid gap-8 lg:grid-cols-[1fr_500px] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14 lg:gap-y-0">
+            <div className="min-w-0 lg:col-start-1 lg:row-start-2">
               {/* 30px on a 390 phone and 44 on a 1280 desktop; 44px across
                   four lines is a wall. */}
               <h1 className="max-w-[560px] text-[30px]/[1.12] font-extrabold tracking-[-0.025em] text-label sm:text-hero">
@@ -108,7 +100,7 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="rounded-card border border-separator bg-surface p-4 shadow-card sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+            <div className="rounded-card border border-separator bg-surface p-4 shadow-card sm:p-6 lg:col-start-2 lg:row-span-4 lg:row-start-1">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                 <h2 className="shrink-0 text-[17px] font-bold text-label">
                   Just convert
@@ -173,24 +165,9 @@ export default function Home() {
                   ))}
                 </ul>
               )}
-
-              {recent.length > 0 && (
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <span className="text-small text-secondary">Recent</span>
-                  {recent.map((tool) => (
-                    <Link
-                      key={tool.id}
-                      href={tool.href}
-                      className="recast-motion flex h-9 items-center rounded-full border border-separator bg-surface px-3.5 text-[14px] font-medium text-label hover:border-plum hover:bg-plum-wash"
-                    >
-                      {tool.name}
-                    </Link>
-                  ))}
-                </div>
-              )}
             </div>
 
-            <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start">
+            <div className="min-w-0 lg:col-start-1 lg:row-start-3">
               <ul className="flex flex-wrap gap-x-8 gap-y-3 lg:mt-7">
                 {[
                   [String(counts.formats), 'formats'],
@@ -319,36 +296,18 @@ export default function Home() {
             <div>
               <h2 className="text-heading text-label">About</h2>
               <p className="mt-2 text-prose text-ink">
-                Recast converts documents and photos in your browser. There is no server,
-                no upload and no account. It is a static bundle, and once the page has
-                loaded there is nothing on the other end to receive a file.
+                Recast converts files right in your browser. Nothing is uploaded, there is
+                no account, and after the first visit it works offline.
               </p>
               <p className="mt-2.5 text-prose text-ink">
-                That is also what limits it. A conversion whose value is its visual layout
-                needs a rendering engine too large to ship, so Recast refuses it rather
-                than faking it, and{' '}
+                A few layouts are too complex to convert faithfully here, and{' '}
                 <Link
                   href="/matrix"
                   className="recast-motion font-medium text-plum-text underline decoration-plum-edge underline-offset-4 hover:decoration-plum-text"
                 >
                   the full matrix
                 </Link>{' '}
-                says which pairs those are and why.
-              </p>
-              <p className="mt-2.5 text-prose text-ink">
-                Three things are still fetched while you work, all from this site: the
-                engine for a pair the first time you convert with it, a Chinese or
-                Japanese font the first time a document needs one, and the English text
-                reader, about {OCR_DOWNLOAD_MB} MB, the first time you read text from a
-                photo or scan. Everything else is already in the page, so nothing is
-                fetched from another server.
-              </p>
-              <p className="mt-2.5 text-prose text-ink">
-                After the first visit Recast keeps a copy of itself on this device, so it
-                opens and works with no connection. It can be added to a phone&apos;s home
-                screen or installed on a computer like an app, and on Android and in
-                Chrome or Edge a file can be shared to it or opened with it. Files still
-                never leave the device; the copy is only of the site.
+                says which.
               </p>
               <a
                 href={REPO_URL}

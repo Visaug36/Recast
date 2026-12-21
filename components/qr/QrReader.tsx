@@ -16,7 +16,6 @@ import {
   savedName,
   type Scanned,
 } from '@/lib/qr/content';
-import { remember } from '@/lib/recent';
 import { QR_TOOLS } from '@/lib/workspaces';
 
 const KIND_NAME: Record<Scanned['kind'], string> = {
@@ -35,7 +34,6 @@ type Found = { raw: string; scanned: Scanned; from: string };
 
 export default function QrReader() {
   const tool = QR_TOOLS.find((t) => t.id === 'qr-read')!;
-  useEffect(() => remember(tool), [tool]);
   const [found, setFound] = useState<Found | null>(null);
   const [said, setSaid] = useState('');
   const [camera, setCamera] = useState<'off' | 'starting' | 'on'>('off');

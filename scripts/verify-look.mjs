@@ -52,7 +52,35 @@ const SIZES = {
   },
 };
 
+/** The home page at the edges of the laptop layout, where the hero is most
+ *  likely to look unbalanced: just past the breakpoint, and very wide. */
+const EDGES = {
+  medium: { viewport: { width: 1024, height: 768 } },
+  wide: { viewport: { width: 1920, height: 1080 } },
+};
+
 const browser = await chromium.launch();
+for (const scheme of ['light', 'dark']) {
+  for (const [size, options] of Object.entries(EDGES)) {
+    const context = await browser.newContext({
+      ...options,
+      colorScheme: scheme,
+      reducedMotion: 'reduce',
+    });
+    const page = await context.newPage();
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    check(
+      `home ${scheme} ${size}: fits the width`,
+      overflow <= 1,
+      `${overflow}px too wide`,
+    );
+    await page.screenshot({ path: join(shots, `home-${scheme}-${size}.png`) });
+    await context.close();
+  }
+}
 for (const scheme of ['light', 'dark']) {
   for (const [size, options] of Object.entries(SIZES)) {
     const context = await browser.newContext({

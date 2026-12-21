@@ -45,7 +45,7 @@ counted are **Spline Sans Mono**. Both are self-hosted through `next/font`:
 - **Corners are round:** 20 (`rounded-card`) on cards, panels, the drop zone
   and job rows; 14 (`rounded-control`) on buttons, inputs and the segmented
   control; 8 (`rounded-chip`) on icon squares, the Lost block and the progress
-  bar; `rounded-full` on pills (format choices, recent tools).
+  bar; `rounded-full` on pills (format choices).
 - **Cards are white on the lilac page**, with a hairline and `shadow-card`. A
   card that leads somewhere takes `.recast-lift` and its border turns
   `plum-edge` under the pointer. Dark mode has no shadows.
