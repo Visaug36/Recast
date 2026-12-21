@@ -166,7 +166,6 @@ describe('Images to PDF', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Download all as ZIP' }));
     expect(downloadResult).toHaveBeenCalledWith(expect.any(Array), 'recast-pages.zip');
-    expect(localStorage.getItem('recast:recent')).toContain('/w/images/to-pdf/');
   });
 
   it('says plainly when the PDF could not be made', async () => {

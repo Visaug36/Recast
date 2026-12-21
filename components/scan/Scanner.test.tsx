@@ -208,9 +208,6 @@ describe('Scan to PDF', () => {
       [expect.objectContaining({ filename: 'scan-2026-12-11.pdf' })],
       'recast-scan.zip',
     );
-    expect(JSON.parse(localStorage.getItem('recast:recent') ?? '[]')).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: 'scan-to-pdf' })]),
-    );
   });
 
   it('says what went wrong when the PDF cannot be made', async () => {

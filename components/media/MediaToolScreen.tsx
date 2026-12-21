@@ -37,7 +37,6 @@ import {
   type Preset,
 } from '@/lib/media/plan';
 import { usePastedFiles } from '@/lib/paste';
-import { remember } from '@/lib/recent';
 import { mediaTool } from '@/lib/workspaces';
 
 type Slug = 'convert' | 'audio' | 'trim' | 'compress' | 'gif';
@@ -75,7 +74,6 @@ function length(seconds: number): string {
 
 export default function MediaToolScreen({ slug }: { slug: Slug }) {
   const tool = mediaTool(slug)!;
-  useEffect(() => remember(tool), [tool]);
 
   const [state, setState] = useState<State>({ kind: 'empty' });
   const [file, setFile] = useState<File | null>(null);

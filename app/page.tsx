@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import DropZone from '@/components/DropZone';
 import FormatIcon from '@/components/FormatIcon';
 import JobList from '@/components/JobList';
@@ -16,14 +16,11 @@ import { usePastedFiles } from '@/lib/paste';
 import { intake } from '@/lib/jobs/intake';
 import { enqueue } from '@/lib/jobs/runner';
 import { useJobs } from '@/lib/jobs/store';
-import { parseRecent, recentRaw } from '@/lib/recent';
 import { FORMATS } from '@/lib/registry';
 import { totals } from '@/lib/registry/matrix';
 import { IMAGES_TO_PDF, WORKSPACES, allTools, hrefOf, summary } from '@/lib/workspaces';
 
 const FORMAT_LINE = FORMATS.map((f) => `.${f}`).join(' ');
-
-const noSubscription = () => () => {};
 
 export default function Home() {
   const router = useRouter();
@@ -35,11 +32,6 @@ export default function Home() {
   const [notices, setNotices] = useState<string[]>([]);
   const camera = useRef<HTMLInputElement>(null);
   const counts = totals();
-
-  // The page is prerendered, and the server has no storage, so the server's
-  // answer is "none" and the browser's is whatever this tab has stored.
-  const recentText = useSyncExternalStore(noSubscription, recentRaw, () => '');
-  const recent = useMemo(() => parseRecent(recentText), [recentText]);
 
   const onFiles = useCallback(
     async (files: File[]) => {
@@ -92,10 +84,11 @@ export default function Home() {
             matters here, the button that opens the file chooser. */}
         <section className="mx-auto max-w-6xl px-4 pt-8 pb-10 sm:px-10 sm:pt-14 sm:pb-14">
           {/* On a phone the drop card comes straight after the promise, so the
-              one thing to do is on the first screen; on a laptop it sits at
-              right, beside the promise and the numbers. */}
-          <div className="grid gap-8 lg:grid-cols-[1fr_500px] lg:gap-x-14 lg:gap-y-0">
-            <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-end">
+              one thing to do is on the first screen. On a laptop it sits at
+              right, and the promise and the numbers are centred beside it as
+              one block: the empty rows above and below take the slack. */}
+          <div className="grid gap-8 lg:grid-cols-[1fr_500px] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14 lg:gap-y-0">
+            <div className="min-w-0 lg:col-start-1 lg:row-start-2">
               {/* 30px on a 390 phone and 44 on a 1280 desktop; 44px across
                   four lines is a wall. */}
               <h1 className="max-w-[560px] text-[30px]/[1.12] font-extrabold tracking-[-0.025em] text-label sm:text-hero">
@@ -107,7 +100,7 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="rounded-card border border-separator bg-surface p-4 shadow-card sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+            <div className="rounded-card border border-separator bg-surface p-4 shadow-card sm:p-6 lg:col-start-2 lg:row-span-4 lg:row-start-1">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                 <h2 className="shrink-0 text-[17px] font-bold text-label">
                   Just convert
@@ -172,24 +165,9 @@ export default function Home() {
                   ))}
                 </ul>
               )}
-
-              {recent.length > 0 && (
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <span className="text-small text-secondary">Recent</span>
-                  {recent.map((tool) => (
-                    <Link
-                      key={tool.id}
-                      href={tool.href}
-                      className="recast-motion flex h-9 items-center rounded-full border border-separator bg-surface px-3.5 text-[14px] font-medium text-label hover:border-plum hover:bg-plum-wash"
-                    >
-                      {tool.name}
-                    </Link>
-                  ))}
-                </div>
-              )}
             </div>
 
-            <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start">
+            <div className="min-w-0 lg:col-start-1 lg:row-start-3">
               <ul className="flex flex-wrap gap-x-8 gap-y-3 lg:mt-7">
                 {[
                   [String(counts.formats), 'formats'],

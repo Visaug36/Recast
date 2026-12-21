@@ -13,7 +13,6 @@ import { IMAGE_ACCEPT, detectImage } from '@/lib/images/detect';
 import { duplicatePage, movePage, removePage } from '@/lib/images/pages';
 import { MARGINS } from '@/lib/images/types';
 import { detectScan, makeScanPdf, previewScan } from '@/lib/jobs/runner';
-import { remember } from '@/lib/recent';
 import type { ConversionResult, Progress } from '@/lib/registry/types';
 import { WHOLE } from '@/lib/scan/quad';
 import {
@@ -232,7 +231,6 @@ export default function Scanner() {
 
   async function make() {
     if (pages.length === 0) return;
-    remember(SCAN_TO_PDF);
     setStatus({ state: 'working' });
     const outcome = await makeScanPdf(
       pages.map(({ file, quad, filter }) => ({ file, quad, filter })),

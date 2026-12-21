@@ -23,6 +23,12 @@ On 2026-12-21 the About section was cut to two sentences at his request: that
 nothing is uploaded and it works offline, and where the full matrix lists the
 limits. The text reader's download size is still stated on its own screen.
 
+The same day he asked for the "Recent" row under the drop card to go, as a
+whole. It is gone with what fed it: the recent-tools store and every tool's call to
+remember itself. Without it the drop card is shorter, and on a laptop the
+heading and the numbers are centred beside the card as one block, so there is
+no empty band under them.
+
 ### The owner picked Lilac calm, with the font closest to option one
 
 **Chosen:** direction C on the options board, Lilac calm: the Amethyst purple,

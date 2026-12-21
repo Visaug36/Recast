@@ -19,7 +19,6 @@ import {
 import { downloadBlob, zipFiles } from '@/lib/files/download';
 import { usePastedFiles } from '@/lib/paste';
 import { useHandOff } from '@/lib/handoff';
-import { remember } from '@/lib/recent';
 import { ContentError, encode, type QrContent, type QrKind } from '@/lib/qr/content';
 import {
   canvasToPng,
@@ -185,7 +184,6 @@ function contentOf(kind: QrKind, f: Fields): QrContent {
 
 export default function QrMaker({ batch = false }: { batch?: boolean }) {
   const tool = QR_TOOLS.find((t) => t.id === (batch ? 'qr-batch' : 'qr-make'))!;
-  useEffect(() => remember(tool), [tool]);
 
   const [kind, setKind] = useState<QrKind>('link');
   const [fields, setFields] = useState<Record<QrKind, Fields>>(EMPTY);

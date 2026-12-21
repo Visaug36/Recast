@@ -79,6 +79,8 @@ describe('the screen', () => {
     expect(screen.queryByText('uploads')).not.toBeInTheDocument();
     expect(screen.queryByText(/requests to another server/)).not.toBeInTheDocument();
     expect(screen.queryByText(/everything runs in this tab/)).not.toBeInTheDocument();
+    // The Recent row was taken off on 2026-12-21, with the store that fed it.
+    expect(screen.queryByText('Recent')).not.toBeInTheDocument();
     // Counted once though Read text is listed in two workspaces.
     expect(screen.getByText('tools').previousElementSibling).toHaveTextContent(
       String(allTools().length),

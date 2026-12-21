@@ -14,11 +14,9 @@ import { handOff } from '@/lib/handoff';
 import { intake } from '@/lib/jobs/intake';
 import { enqueue } from '@/lib/jobs/runner';
 import { useJobs } from '@/lib/jobs/store';
-import { remember } from '@/lib/recent';
-import { FORMATS, FORMAT_LABEL, find, type Format } from '@/lib/registry';
+import { FORMATS, find, type Format } from '@/lib/registry';
 import {
   IMAGES_TO_PDF,
-  hrefOf,
   pairsFrom,
   pairsInto,
   workspace,
@@ -27,8 +25,6 @@ import {
 } from '@/lib/workspaces';
 
 type Tab = 'from' | 'to';
-
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const noSubscription = () => () => {};
 
@@ -99,20 +95,7 @@ export default function WorkspaceScreen({ id }: { id: WorkspaceId }) {
     [addJob, chosen, router],
   );
 
-  const start = useCallback(
-    (jobId: string) => {
-      const job = useJobs.getState().jobs.find((j) => j.id === jobId);
-      if (job) {
-        remember({
-          id: `${job.from}-${job.to}`,
-          name: `${capital(FORMAT_LABEL[job.from])} to ${FORMAT_LABEL[job.to]}`,
-          href: `${hrefOf(ws)}?to=${job.to}`,
-        });
-      }
-      enqueue(jobId);
-    },
-    [ws],
-  );
+  const start = useCallback((jobId: string) => enqueue(jobId), []);
 
   const onStartAll = useCallback(() => {
     for (const job of useJobs.getState().jobs) if (job.state === 'queued') start(job.id);

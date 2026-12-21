@@ -13,7 +13,6 @@ import { pdfCaution } from '@/lib/files/capacity';
 import { downloadResult } from '@/lib/files/download';
 import { inspectPdf, runPdfTool } from '@/lib/jobs/runner';
 import type { PdfInfo, PdfToolRequest, PdfToolResult } from '@/lib/pdf/types';
-import { remember } from '@/lib/recent';
 import type { Progress } from '@/lib/registry/types';
 import { pdfTool } from '@/lib/workspaces';
 import { useHandOff } from '@/lib/handoff';
@@ -76,10 +75,6 @@ export default function PdfToolScreen({ slug }: { slug: string }) {
   const [status, setStatus] = useState<Status>({ state: 'idle' });
   const [notices, setNotices] = useState<string[]>([]);
   const [dropping, setDropping] = useState(false);
-
-  useEffect(() => {
-    remember(tool);
-  }, [tool]);
 
   // Every change of files reads the first one again, and clears a result that
   // no longer matches them.
